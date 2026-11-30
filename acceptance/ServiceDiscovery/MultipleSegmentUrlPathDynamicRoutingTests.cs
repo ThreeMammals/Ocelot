@@ -189,12 +189,8 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var services = new Dictionary<string, IEnumerable<string>> { { "service/api", serviceUrls } };
         var initial = GivenDynamicRouting(services);
         initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
-        initial.GlobalConfiguration.DynamicRouting.Router =
-            typeof(ReloadableMultipleSegmentRouter).FullName;
         var updated = GivenDynamicRouting(services);
         updated.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter('@');
-        updated.GlobalConfiguration.DynamicRouting.Router =
-            typeof(ReloadableMultipleSegmentRouter).FullName;
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
         await GivenThereIsAJsonConfigurationAsync(initial, new() { Delimiter = ':' });
         GivenOcelotIsRunning(
@@ -231,12 +227,8 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var services = new Dictionary<string, IEnumerable<string>> { { "service/api", serviceUrls } };
         var initial = GivenDynamicRouting(services);
         initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
-        initial.GlobalConfiguration.DynamicRouting.Router =
-            typeof(ReloadableMultipleSegmentRouter).FullName;
         var updated = GivenDynamicRouting(services);
         updated.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter('@');
-        updated.GlobalConfiguration.DynamicRouting.Router =
-            typeof(ReloadableMultipleSegmentRouter).FullName;
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
         await GivenThereIsAJsonConfigurationAsync(
             initial, new() { Delimiter = ':' }, configurationFile);
@@ -264,16 +256,10 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
 
         await GivenThereIsAJsonConfigurationAsync(
             initial, new() { Delimiter = ':' }, configurationFile);
-        var router = OcelotServices
-            .GetRequiredService<IDynamicRouting>()
-            .ShouldBeOfType<ReloadableMultipleSegmentRouter>();
-        await Wait.For(10000).UntilAsync(
-            _ => Task.FromResult(router.ConfigurationDelimiter == ":"),
-            CancelMe);
+        await ThenConfigurationOptionsShouldReload(':');
         await WhenIGetUrlOnTheApiGateway("/service/api:path");
         ThenTheStatusCodeShouldBeOk();
         ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
-        router.ConfigurationDelimiter.ShouldBe(":");
 
         var json = System.Text.Json.JsonSerializer.Serialize(updated, JsonWebIndented);
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -281,8 +267,101 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
             $"{administrationPath}/configuration", content, CancelMe);
         administrationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         await ThenGlobalOptionsShouldReload('@');
-        await ThenConfigurationOptionsShouldBeRemoved(router);
+        await ThenConfigurationOptionsShouldBeRemoved();
         await WhenIGetUrlOnTheApiGateway("/service/api@path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(2);
+    }
+
+    [Fact]
+    public async Task DynamicRoutingConfiguration_ShouldSwitchRouterFromJsonProvider()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var initial = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
+        var updated = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        updated.GlobalConfiguration.DynamicRouting = new()
+        {
+            Router = typeof(FullyQualifiedDynamicRouter).FullName,
+        };
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAConfiguration(initial);
+        GivenOcelotIsRunning(
+            (context, configuration) => configuration
+                .SetBasePath(context.HostingEnvironment.ContentRootPath)
+                .AddOcelot(ocelotConfigFileName, false, true),
+            WithDiscovery);
+
+        await WhenIGetUrlOnTheApiGateway("/service/api:path");
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+
+        GivenThereIsAConfiguration(updated);
+        await ThenRouterShouldReload(typeof(FullyQualifiedDynamicRouter).FullName);
+        await WhenIGetUrlOnTheApiGateway("/service/api%23path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(2);
+    }
+
+    [Fact]
+    public async Task DynamicRoutingConfiguration_ShouldSwitchRouterFromAdministrationApi()
+    {
+        const string administrationPath = "/administration";
+        var configFolder = Path.Combine(
+            AppContext.BaseDirectory,
+            Path.GetFileNameWithoutExtension(ocelotConfigFileName));
+        Directory.CreateDirectory(configFolder);
+        Folders.Add(configFolder);
+        var configurationFile = Path.Combine(
+            configFolder, ConfigurationBuilderExtensions.PrimaryConfigFile);
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var services = new Dictionary<string, IEnumerable<string>> { { "service/api", serviceUrls } };
+        var initial = GivenDynamicRouting(services);
+        initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
+        var updated = GivenDynamicRouting(services);
+        updated.GlobalConfiguration.DynamicRouting = new()
+        {
+            Router = typeof(FullyQualifiedDynamicRouter).FullName,
+        };
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAConfiguration(initial, configurationFile);
+        GivenOcelotIsRunning(
+            (context, configuration) => configuration
+                .SetBasePath(context.HostingEnvironment.ContentRootPath)
+                .AddOcelot(configurationFile, false, false),
+            servicesCollection =>
+            {
+                servicesCollection
+                    .AddSingleton(DynamicRoutingDiscoveryFinder)
+                    .AddOcelot()
+                    .AddAdministration(administrationPath, "secret");
+                servicesCollection.RemoveAll<IFileConfigurationRepository>();
+                servicesCollection.AddSingleton<IFileConfigurationRepository>(provider =>
+                    new DiskFileConfigurationRepository(
+                        provider.GetRequiredService<IWebHostEnvironment>(),
+                        provider.GetRequiredService<IOcelotConfigurationChangeTokenSource>(),
+                        configFolder));
+                servicesCollection.AddAuthorization(options =>
+                    options.DefaultPolicy = new AuthorizationPolicyBuilder()
+                        .RequireAssertion(_ => true)
+                        .Build());
+            });
+
+        await WhenIGetUrlOnTheApiGateway("/service/api:path");
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+
+        var json = System.Text.Json.JsonSerializer.Serialize(updated, JsonWebIndented);
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        var administrationResponse = await ocelotClient.PostAsync(
+            $"{administrationPath}/configuration", content, CancelMe);
+        administrationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await ThenRouterShouldReload(typeof(FullyQualifiedDynamicRouter).FullName);
+        await WhenIGetUrlOnTheApiGateway("/service/api%23path");
 
         ThenTheStatusCodeShouldBeOk();
         ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
@@ -327,6 +406,15 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         reloaded.ShouldBeTrue();
     }
 
+    private async Task ThenRouterShouldReload(string router)
+    {
+        var options = OcelotServices.GetRequiredService<IOptionsMonitor<FileGlobalConfiguration>>();
+        var reloaded = await Wait.For(10000).UntilAsync(
+            _ => Task.FromResult(options.CurrentValue.DynamicRouting?.Router == router),
+            CancelMe);
+        reloaded.ShouldBeTrue();
+    }
+
     private async Task ThenConfigurationOptionsShouldReload(char delimiter)
     {
         var configuration = OcelotServices.GetRequiredService<IConfiguration>();
@@ -338,11 +426,13 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         reloaded.ShouldBeTrue();
     }
 
-    private async Task ThenConfigurationOptionsShouldBeRemoved(
-        ReloadableMultipleSegmentRouter router)
+    private async Task ThenConfigurationOptionsShouldBeRemoved()
     {
+        var configuration = OcelotServices.GetRequiredService<IConfiguration>();
+        var path = $"GlobalConfiguration:{nameof(MultipleSegmentUrlPathDynamicRouter)}:"
+            + nameof(MultipleSegmentUrlPathDynamicRouterOptions.Delimiter);
         var removed = await Wait.For(10000).UntilAsync(
-            _ => Task.FromResult(router.ConfigurationDelimiter is null),
+            _ => Task.FromResult(configuration[path] is null),
             CancelMe);
         removed.ShouldBeTrue();
     }
@@ -540,21 +630,4 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         protected override int Segments => 2;
     }
 
-    public sealed class ReloadableMultipleSegmentRouter
-        : MultipleSegmentUrlPathDynamicRouter
-    {
-        private readonly IConfiguration _configuration;
-
-        public ReloadableMultipleSegmentRouter(
-            IHttpContextAccessor contextAccessor,
-            IConfiguration configuration,
-            IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options,
-            IOptionsMonitor<FileGlobalConfiguration> globalOptions)
-            : base(contextAccessor, configuration, options, globalOptions)
-            => _configuration = configuration;
-
-        public string ConfigurationDelimiter => _configuration[
-                $"GlobalConfiguration:{nameof(MultipleSegmentUrlPathDynamicRouter)}:"
-                + nameof(MultipleSegmentUrlPathDynamicRouterOptions.Delimiter)];
-    }
 }

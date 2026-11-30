@@ -13,6 +13,7 @@ namespace Ocelot.ServiceDiscovery;
 /// <param name="contextAccessor">The current <see cref="HttpContext"/> to access.</param>
 /// <param name="configuration">The current configuration provider.</param>
 /// <param name="options">User defined options.</param>
+/// <param name="globalOptions">The live global configuration options.</param>
 public class MultipleSegmentUrlPathDynamicRouter(
     IHttpContextAccessor contextAccessor, IConfiguration configuration,
     IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null,

@@ -23,9 +23,6 @@ public static class ServiceCollectionExtensions
         where TDynamicRouter : class, IDynamicRouting
         => services.RemoveAll<IDynamicRouting>().AddSingleton<IDynamicRouting, TDynamicRouter>();
 
-    internal static IServiceCollection AddOcelotDynamicRouting(this IServiceCollection services, Type routerType)
-        => services.RemoveAll<IDynamicRouting>().AddSingleton(typeof(IDynamicRouting), routerType);
-
     /// <summary>
     /// Forcibly adds a custom <see cref="IDynamicRouting"/> implementation and configures multiple-segment routing options.
     /// </summary>

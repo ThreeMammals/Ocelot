@@ -202,16 +202,19 @@ Set its fully qualified name in JSON:
     }
   }
 
-Calling ``services.AddOcelot(configuration)`` registers that concrete type as the singleton :class:`IDynamicRouting` service when Ocelot reads the configuration:
+Calling ``services.AddOcelot(configuration)`` registers a configurable singleton :class:`IDynamicRouting` service:
 
 .. code-block:: csharp
 
   services.AddOcelot(configuration);
 
-The assembly containing ``MyGateway.Routing.TenantRouter`` must already be loaded before ``AddOcelot`` resolves the router type.
+The service reads ``DynamicRouting.Router`` on each request and activates the named concrete type through the existing dependency injection container.
+Activated router instances are cached and reused while the Ocelot service provider is alive, so changing ``Router`` switches subsequent requests to a different instance without rebuilding the container.
+The assembly containing ``MyGateway.Routing.TenantRouter`` must already be loaded before the configurable router resolves its type.
 Ocelot rejects the configuration during startup when ``DynamicRouting`` exists but ``Router`` is empty, unknown, abstract, or does not implement :class:`IDynamicRouting`.
 
 Alternatively, an application can explicitly attach a custom router to DI with ``AddDynamicRouting<TenantRouter>()`` or ``AddOcelotDynamicRouting<TenantRouter>()``.
+An explicit registration replaces the configurable dispatcher, so ``DynamicRouting.Router`` is not switched at runtime in that setup.
 Explicitly registered routers continue to use the router-specific custom JSON options or their configured code options.
 
 For the :class:`MultipleSegmentUrlPathDynamicRouter`, a router-specific custom ``MultipleSegmentUrlPathDynamicRouter`` global section read directly from :class:`IConfiguration` has the highest property-level priority.
@@ -519,8 +522,9 @@ For the schema-backed ``DynamicRouting`` alternative, including automatic router
   This makes the router and its URL path options configurable through ``ocelot.json`` alone.
   The JSON content can be managed through the :doc:`../features/administration` API or by replacing the file when the configuration provider uses
   ``reloadOnChange: true``.
-  Changes to ``DynamicRouting.UrlPath`` are observed by the live options monitor after either update path.
-  Router type selection occurs while Ocelot builds its services, so replacing ``Router`` takes effect after the application is restarted with the new configuration.
+  Changes to ``DynamicRouting.Router`` and ``DynamicRouting.UrlPath`` are observed by the live options monitor after either update path.
+  Changing ``Router`` switches the active cached router for subsequent requests without restarting Ocelot.
+  The DI container remains unchanged; the configurable :class:`IDynamicRouting` service delegates to the currently selected concrete router.
 
 Operation modes
 ^^^^^^^^^^^^^^^

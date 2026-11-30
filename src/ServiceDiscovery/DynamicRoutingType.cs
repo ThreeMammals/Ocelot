@@ -24,6 +24,7 @@ internal static class DynamicRoutingType
         return type is not null
             && type.IsClass
             && !type.IsAbstract
+            && type != typeof(ConfigurableDynamicRouter)
             && typeof(IDynamicRouting).IsAssignableFrom(type);
     }
 }

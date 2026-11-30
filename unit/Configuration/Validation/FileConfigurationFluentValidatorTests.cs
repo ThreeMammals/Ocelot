@@ -85,6 +85,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     [Theory]
     [InlineData("MissingDynamicRouter")]
     [InlineData(nameof(IUrlPathDynamicRouting))]
+    [InlineData(nameof(ConfigurableDynamicRouter))]
     public async Task Configuration_is_invalid_with_unknown_dynamic_routing_type(string router)
     {
         var configuration = new FileConfiguration
