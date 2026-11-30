@@ -73,6 +73,7 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
         return false;
     }
 
+    // ASP.NET Core publishes MiddlewareAnalysis payloads as anonymous types, so they cannot be cast at compile time.
     private static Func<object, object> CreateGetter(Type payloadType, string propertyName)
     {
         var property = payloadType.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
