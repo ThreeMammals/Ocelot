@@ -97,12 +97,67 @@ To be added...
   This feature is especially useful for BFF scenarios where a single upstream request may need to be routed to multiple downstream services, each of which may require access to the same uploaded files or form data.
   Thorough testing was performed to ensure that Ocelot correctly handles multipart requests following `RFC 7578`_ specification.
 
+* :doc:`../features/dynamic-routing`: Service discovery routing is now backed by the pluggable :class:`IDynamicRouting` and :class:`IUrlPathDynamicRouting` abstractions.
+
+  The default :class:`UrlPathDynamicRouter` extracts a single service-name segment and supports service namespaces.
+  The new :class:`MultipleSegmentUrlPathDynamicRouter` supports slash-containing service names in delimiter or segment-count mode, including opt-in request management headers, encoded delimiters, DI options, derived custom routers, and dynamic downstream path callbacks.
+  Applications can replace the router through the ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` helpers.
+
+  The new :class:`FileDynamicRoutingOptions` schema also allows ``GlobalConfiguration.DynamicRouting`` to identify a router by either a simple type name from ``Ocelot.ServiceDiscovery`` or a C# fully qualified type name.
+  ``UrlPath`` configures ``Delimiter``, ``Segments``, and ``IsHeaderManagement``.
+  Invalid router names are rejected during startup, and the existing direct :class:`IConfiguration` custom section remains the highest-priority option source.
+
+  :class:`MultipleSegmentUrlPathDynamicRouter` now observes live :class:`FileGlobalConfiguration` options, so ``UrlPath`` values can be refreshed by a JSON provider with ``reloadOnChange`` or by the Administration API without restarting Ocelot.
+  Advanced applications can opt into the pilot :class:`DynamicRouterDispatcher` service to switch the concrete router at runtime; the default :class:`UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
+
 { features in development } 
 
 🆙 What's Updated?
 --------------------
 
-{ updates in development } 
+* :doc:`../features/configuration`: The global configuration schema now includes ``DynamicRouting``, with nested ``Router`` and ``UrlPath`` options.
+  Administration-based configuration replacement and :class:`IConfiguration` reloads now refresh the monitored global options.
+  When a complete replacement is submitted through the Administration API, custom properties omitted from the new document are not retained.
+
+* :doc:`../features/servicediscovery`: Added :class:`IDynamicRouting` for service-name, downstream-path, and service-state mapping, plus :class:`IUrlPathDynamicRouting` for URL-path-aware implementations.
+  Built-in implementations are :class:`UrlPathDynamicRouter` (the default first-segment router), :class:`MultipleSegmentUrlPathDynamicRouter` (delimiter/segment-count router), and the opt-in :class:`DynamicRouterDispatcher` for live router switching.
+
+* :doc:`../features/dependencyinjection`: Added :class:`IServiceCollection` extensions:
+  ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<TDynamicRouter>()``,
+  ``AddOcelotDynamicRouting<TDynamicRouter>(Action<MultipleSegmentUrlPathDynamicRouterOptions>)``, and
+  ``AddOcelotDynamicRouting<TDynamicRouter>(bool isHeaderManagement)``.
+  :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+⚠️ Breaking Changes (IBC)
+-------------------------
+
+* :class:`MultipleSegmentUrlPathDynamicRouterOptions` now inherits :class:`FileDynamicRoutingUrlPathOptions`; ``Delimiter`` and ``IsHeaderManagement`` are therefore nullable (``char?`` and ``bool?``).
+  Precompiled consumers that resolve the previous non-nullable property accessors, or source code that assumes a non-nullable value, must be recompiled and handle ``null``.
+
+* The public :class:`MultipleSegmentUrlPathDynamicRouter` constructor now has an additional ``IOptionsMonitor<FileGlobalConfiguration>`` parameter.
+  Although the parameter is optional for source callers, the CLR constructor signature changed, so binaries compiled against the earlier constructor must be recompiled.
+
+* The public :class:`FileAndInternalConfigurationSetter` constructor now has optional :class:`IConfiguration` and ``IOptionsMonitorCache<FileGlobalConfiguration>`` parameters.
+  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* ``GlobalConfiguration.DynamicRouting`` is now a reserved schema section.
+  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required ``Router`` value and supported option shape.
+
+* :class:`IDownstreamRouteProvider` now requires ``Route Get(HttpRequest request, out IEnumerable<Error> errors)``.
+  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
+
+* The public :class:`IDownstreamServiceFinder` interface and ``DownstreamServiceFinder`` implementation were removed.
+  Custom service-name extraction must now implement :class:`IDynamicRouting` (or :class:`IUrlPathDynamicRouting`) and be registered as :class:`IDynamicRouting`.
+
+* The public ``DynamicRouting.Path`` helper was removed and the old ``DynamicRouting`` service shape was replaced by the router abstractions.
+  Use ``UrlPathDynamicRouter.UpstreamPath(...)`` or a custom router's routing methods.
+
+* Downstream path-manipulation public types moved from ``Ocelot.PathManipulation`` and ``Ocelot.DownstreamPathManipulation.Middleware`` into ``Ocelot.DownstreamPathManipulation``:
+  :class:`IChangeDownstreamPathTemplate`, :class:`ChangeDownstreamPathTemplate`, and :class:`ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
+  Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
 
 📦 Patches Included
 ---------------------
