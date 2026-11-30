@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Ocelot.ServiceDiscovery;
 using System.Reflection;
@@ -11,11 +12,13 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
 {
     private MultipleSegmentUrlPathDynamicRouter _routing;
     private readonly Mock<IHttpContextAccessor> contextAccessor = new();
+    private readonly IConfiguration _configuration;
 
     public MultipleSegmentUrlPathDynamicRouterTests()
     {
         contextAccessor.Setup(x => x.HttpContext).Returns(new DefaultHttpContext());
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object);
+        _configuration = new ConfigurationBuilder().Build();
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration);
     }
 
     [Fact]
@@ -39,19 +42,19 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     public void Delimiter_WithOptions()
     {
         // Arrange, Act
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, null);
         char actual = (char)Delimiter().GetValue(_routing);
         Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter, actual);
 
         // Arrange, Act
         var options = Options.Create((MultipleSegmentUrlPathDynamicRouterOptions)null);
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (char)Delimiter().GetValue(_routing);
         Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter, actual);
 
         // Arrange, Act
         options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions('*'));
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (char)Delimiter().GetValue(_routing);
         Assert.Equal('*', actual);
     }
@@ -60,19 +63,19 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     public void Segments_WithOptions()
     {
         // Arrange, Act
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, null);
         int actual = (int)Segments().GetValue(_routing);
         Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultSegments, actual);
 
         // Arrange, Act
         var options = Options.Create((MultipleSegmentUrlPathDynamicRouterOptions)null);
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (int)Segments().GetValue(_routing);
         Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultSegments, actual);
 
         // Arrange, Act
         options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(123));
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (int)Segments().GetValue(_routing);
         Assert.Equal(123, actual);
     }
@@ -81,19 +84,19 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     public void IsHeaderManagement_WithOptions()
     {
         // Arrange, Act
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, null);
         bool actual = (bool)IsHeaderManagement().GetValue(_routing);
         Assert.False(actual);
 
         // Arrange, Act
         var options = Options.Create((MultipleSegmentUrlPathDynamicRouterOptions)null);
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (bool)IsHeaderManagement().GetValue(_routing);
         Assert.False(actual);
 
         // Arrange, Act
         options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(true));
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         actual = (bool)IsHeaderManagement().GetValue(_routing);
         Assert.True(actual);
     }
@@ -150,7 +153,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     public void GetServiceName_WithEmptyPathUsesRootPath(string urlPath)
     {
         // Arrange
-        var routing = new TestableMultipleSegmentsRouting(contextAccessor.Object);
+        var routing = new TestableMultipleSegmentsRouting(contextAccessor.Object, _configuration);
 
         // Act
         var actualServiceName = routing.GetServiceName(urlPath);
@@ -167,7 +170,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions { Delimiter = '#' });
-        var routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        var routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
 
         // Act
         var actualServiceName = routing.GetServiceName("/authorization/api#path");
@@ -180,7 +183,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     public void GetServiceName_ReplacesSlashCustomDelimiterWithDefault()
     {
         // Arrange
-        var routing = new SlashDelimiterRouting(contextAccessor.Object);
+        var routing = new SlashDelimiterRouting(contextAccessor.Object, _configuration);
 
         // Act
         var actual = routing.GetServiceName("/authorization/api$path");
@@ -204,7 +207,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions('$'));
-        var routing = new HashDelimiterRouting(contextAccessor.Object, options);
+        var routing = new HashDelimiterRouting(contextAccessor.Object, _configuration, options);
 
         // Act, Assert
         var actual = routing.GetServiceName("/authorization/api#path"); // overridden delimiter is #
@@ -225,7 +228,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         contextAccessor.Object.HttpContext.Request.Path = upstreamPath;
-        _routing = new HashDelimiterRouting(contextAccessor.Object);
+        _routing = new HashDelimiterRouting(contextAccessor.Object, _configuration);
 
         // Act
         var actual = _routing.GetServiceName(upstreamPath);
@@ -249,7 +252,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(':', isHeaderManagement));
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         contextAccessor.Object.HttpContext.Request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Delimiter] = header;
         contextAccessor.Object.HttpContext.Request.Path = path;
 
@@ -279,7 +282,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         string segments, string path, string name, string serviceNamespace, string downstream)
     {
         // Arrange
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object,
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration,
             Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions('#', true)));
         var request = contextAccessor.Object.HttpContext.Request;
         request.Path = path;
@@ -310,7 +313,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             Delimiter = ':',
             Segments = segments,
         });
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         contextAccessor.Object.HttpContext.Request.Path = path;
 
         var service = _routing.GetServiceName();
@@ -329,7 +332,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             IsHeaderManagement = true,
             Segments = 2,
         });
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         var request = contextAccessor.Object.HttpContext.Request;
         request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Delimiter] = "#";
         request.Path = "/service/api/path#downstream";
@@ -348,7 +351,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             IsHeaderManagement = true,
         });
-        _routing = new TwoSegmentsRouting(contextAccessor.Object, options);
+        _routing = new TwoSegmentsRouting(contextAccessor.Object, _configuration, options);
 
         var service = _routing.GetServiceName("/service/api/path");
         Assert.Equal("service/api", service.Name);
@@ -361,7 +364,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             IsHeaderManagement = true,
         });
-        _routing = new TwoSegmentsRouting(contextAccessor.Object, options);
+        _routing = new TwoSegmentsRouting(contextAccessor.Object, _configuration, options);
         contextAccessor.Object.HttpContext.Request.Headers[
             MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments] = "1";
 
@@ -383,7 +386,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             IsHeaderManagement = true,
             Segments = 3,
         });
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         var request = contextAccessor.Object.HttpContext.Request;
         if (header != null)
             request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments] = header;
@@ -405,7 +408,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             IsHeaderManagement = true,
             Segments = 2,
         });
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, options);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
         var request = contextAccessor.Object.HttpContext.Request;
         request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments] = "0";
         request.Path = "/service/api:downstream";
@@ -422,7 +425,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         contextAccessor.Setup(x => x.HttpContext).Returns((HttpContext)null);
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object,
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration,
             Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(false)));
 
         // Act
@@ -440,7 +443,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         request.Path = "/service/api:details";
         request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Delimiter] = "@";
         request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments] = "1";
-        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object,
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration,
             Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(':')));
 
         // Act
@@ -457,7 +460,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         // Arrange
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(true));
-        _routing = new HashDelimiterRouting(contextAccessor.Object, options);
+        _routing = new HashDelimiterRouting(contextAccessor.Object, _configuration, options);
         contextAccessor.Object.HttpContext.Request.Headers[MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Delimiter] = ":";
 
         // Act
@@ -468,29 +471,28 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     }
 
     private sealed class HashDelimiterRouting(
-        IHttpContextAccessor contextAccessor,
+        IHttpContextAccessor contextAccessor, IConfiguration configuration,
         IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, options)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration, options)
     {
         protected override char Delimiter => '#';
     }
 
-    private sealed class SlashDelimiterRouting(IHttpContextAccessor contextAccessor)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor)
+    private sealed class SlashDelimiterRouting(IHttpContextAccessor contextAccessor, IConfiguration configuration)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
     {
         protected override char Delimiter => Slash;
     }
 
     private sealed class TwoSegmentsRouting(
-        IHttpContextAccessor contextAccessor,
-        IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, options)
+        IHttpContextAccessor contextAccessor, IConfiguration configuration, IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration, options)
     {
         protected override int Segments => 2;
     }
 
-    private sealed class TestableMultipleSegmentsRouting(IHttpContextAccessor contextAccessor)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor)
+    private sealed class TestableMultipleSegmentsRouting(IHttpContextAccessor contextAccessor, IConfiguration configuration)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
     {
         public string GetDownstreamPathForTest(string upstreamUrlPath)
             => GetDownstreamPath(upstreamUrlPath);

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Ocelot.DependencyInjection;
 using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.UnitTests.ServiceDiscovery;
@@ -41,7 +43,10 @@ public class ServiceCollectionExtensionsTests : UnitTest
     public void AddOcelotDynamicRouting_RegistersConfiguredOptions()
     {
         // Arrange
-        var services = new ServiceCollection().AddHttpContextAccessor();
+        var configuration = new ConfigurationBuilder().Build();
+        var services = new ServiceCollection()
+            .AddSingleton<IConfiguration>(configuration)
+            .AddHttpContextAccessor();
 
         // Act
         services.AddOcelotDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
@@ -64,7 +69,10 @@ public class ServiceCollectionExtensionsTests : UnitTest
     public void AddOcelotDynamicRouting_ConfiguresHeaderManagement(bool isHeaderManagement)
     {
         // Arrange
-        var services = new ServiceCollection().AddHttpContextAccessor();
+        var configuration = new ConfigurationBuilder().Build();
+        var services = new ServiceCollection()
+            .AddSingleton<IConfiguration>(configuration)
+            .AddHttpContextAccessor();
 
         // Act
         services.AddOcelotDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(isHeaderManagement);

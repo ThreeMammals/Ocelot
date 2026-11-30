@@ -123,7 +123,9 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
         _logWarningMessages.ShouldNotBeNull()
             .Count.ShouldBe(1);
         _logger.Verify(x => x.LogWarning(It.IsAny<Func<string>>()),
-            Times.Once());
+            Times.Never);
+        _logger.Verify(x => x.LogWarning(It.IsAny<string>()),
+            Times.Once);
     }
 
     [Fact]
@@ -167,6 +169,8 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
             .Callback<Func<string>>(myFunc => _logInformationMessages.Add(myFunc.Invoke()));
         _logger.Setup(x => x.LogWarning(It.IsAny<Func<string>>()))
             .Callback<Func<string>>(myFunc => _logWarningMessages.Add(myFunc.Invoke()));
+        _logger.Setup(x => x.LogWarning(It.IsAny<string>()))
+            .Callback<string>(_logWarningMessages.Add);
 
         _result = _factory.Get(serviceConfig, route);
     }

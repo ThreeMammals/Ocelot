@@ -1,5 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Ocelot.ServiceDiscovery;
 
@@ -253,16 +254,15 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         => _ = WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(services,
                 options => options.Segments = segments);
 
-    private sealed class HashDelimiterRouting(IHttpContextAccessor contextAccessor)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor)
+    private sealed class HashDelimiterRouting(IHttpContextAccessor contextAccessor, IConfiguration configuration)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
     {
         protected override char Delimiter => '#';
     }
 
     private sealed class TwoSegmentsRouting(
-        IHttpContextAccessor contextAccessor,
-        IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options)
-        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, options)
+        IHttpContextAccessor contextAccessor, IConfiguration configuration, IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options)
+        : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration, options)
     {
         protected override int Segments => 2;
     }

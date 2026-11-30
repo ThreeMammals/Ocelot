@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Ocelot.DependencyInjection;
 using Ocelot.Infrastructure.Extensions;
 
 namespace Ocelot.ServiceDiscovery;
@@ -8,9 +10,11 @@ namespace Ocelot.ServiceDiscovery;
 /// Dynamic routing utilities that use multiple URL path segments as a service name.
 /// </summary>
 /// <param name="contextAccessor">The current <see cref="HttpContext"/> to access.</param>
+/// <param name="configuration">The current configuration provider.</param>
 /// <param name="options">User defined options.</param>
 public class MultipleSegmentUrlPathDynamicRouter(
-    IHttpContextAccessor contextAccessor, IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null)
+    IHttpContextAccessor contextAccessor, IConfiguration configuration,
+    IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null)
     : UrlPathDynamicRouter(contextAccessor)
 {
     public static class Headers
@@ -22,8 +26,33 @@ public class MultipleSegmentUrlPathDynamicRouter(
     public const char Percent = '%';
     public const char DefaultDelimiter = '$';
     public const int DefaultSegments = 0;
-    protected virtual char Delimiter => options?.Value?.Delimiter ?? DefaultDelimiter;
-    protected virtual int Segments => options?.Value?.Segments ?? DefaultSegments;
+
+    protected virtual char Delimiter
+    {
+        get
+        {
+            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
+            return jsonOpts?.Delimiter ?? options?.Value?.Delimiter ?? DefaultDelimiter;
+        }
+    }
+
+    protected virtual int Segments
+    {
+        get
+        {
+            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
+            return jsonOpts?.Segments ?? options?.Value?.Segments ?? DefaultSegments;
+        }
+    }
+
+    protected virtual bool IsHeaderManagement
+    {
+        get
+        {
+            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
+            return jsonOpts?.IsHeaderManagement ?? options?.Value?.IsHeaderManagement == true;
+        }
+    }
 
     public override string GetDownstreamPath(string upstreamUrlPath)
     {
@@ -58,12 +87,11 @@ public class MultipleSegmentUrlPathDynamicRouter(
             : new(service);
     }
 
-    private bool IsHeaderManagement => options?.Value?.IsHeaderManagement == true;
-
     protected virtual int FindDelimiter(ReadOnlySpan<char> upstreamUrlPath)
     {
         int segments = Segments;
-        if (IsHeaderManagement
+        bool isHeaderManagement = IsHeaderManagement;
+        if (isHeaderManagement
             && Request.Headers.TryGetValue(Headers.Ocelot_DynamicRouting_UrlPath_Segments, out var headerSegments)
             && int.TryParse(headerSegments, out int segmentCount) && segmentCount >= 0)
         {
@@ -82,7 +110,7 @@ public class MultipleSegmentUrlPathDynamicRouter(
         }
 
         char delimiter = Delimiter;
-        if (IsHeaderManagement
+        if (isHeaderManagement
             && Request.Headers.TryGetValue(Headers.Ocelot_DynamicRouting_UrlPath_Delimiter, out var header))
         {
             var decoded = Decode(header);
