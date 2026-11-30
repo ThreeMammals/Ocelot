@@ -1,12 +1,12 @@
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
-.. _25.1: https://github.com/ThreeMammals/Ocelot/milestone/12
+.. _26.0: https://github.com/ThreeMammals/Ocelot/milestone/12
 .. role::  htm(raw)
     :format: html
 .. role:: pdf(raw)
    :format: latex pdflatex
 
 ##################################
-Ocelot `25.1`_ (under development)
+Ocelot `26.0`_ (under development)
 ##################################
 
 Thanks for taking a look at the Ocelot documentation!
@@ -62,6 +62,7 @@ We adhere to a :doc:`../building/devprocess` which is a part of :doc:`../buildin
     features/middlewareinjection
     features/qualityofservice
     features/ratelimiting
+    features/request-proxying
     features/routing
     features/servicediscovery
     features/servicefabric
@@ -70,10 +71,11 @@ We adhere to a :doc:`../building/devprocess` which is a part of :doc:`../buildin
 
   .. toctree::
     :maxdepth: 3
-    :caption: Building Ocelot
+    :caption: Testing and Guides
 
     building/building
     building/devprocess
     building/releaseprocess
+    building/acceptance-testing
 
 :htm:`</section>`
