@@ -101,6 +101,92 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         Assert.True(actual);
     }
 
+    [Fact]
+    public void JsonOptions_OverrideConfiguredOptions()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "#",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "2",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "true",
+            })
+            .Build();
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 1,
+            IsHeaderManagement = false,
+        });
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
+
+        Assert.Equal('#', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void Options_WithoutConfiguration_UseConfiguredOptions()
+    {
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 2,
+            IsHeaderManagement = true,
+        });
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options);
+
+        Assert.Equal(':', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void JsonOptions_OverrideConfiguredOptionsWithDefaultValues()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "$",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "0",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "false",
+            })
+            .Build();
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 1,
+            IsHeaderManagement = true,
+        });
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
+
+        Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter, (char)Delimiter().GetValue(_routing));
+        Assert.Equal(MultipleSegmentUrlPathDynamicRouter.DefaultSegments, Segments().GetValue(_routing));
+        Assert.False((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void PartialJsonOptions_FallBackToConfiguredOptions()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "2",
+            })
+            .Build();
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 1,
+            IsHeaderManagement = true,
+        });
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
+
+        Assert.Equal(':', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
     private PropertyInfo Delimiter() => _routing.GetType().GetProperty(nameof(Delimiter), BindingFlags.NonPublic | BindingFlags.Instance);
     private PropertyInfo Segments() => _routing.GetType().GetProperty(nameof(Segments), BindingFlags.NonPublic | BindingFlags.Instance);
     private PropertyInfo IsHeaderManagement() => _routing.GetType().GetProperty(nameof(IsHeaderManagement), BindingFlags.NonPublic | BindingFlags.Instance);

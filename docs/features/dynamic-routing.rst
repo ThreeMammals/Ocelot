@@ -313,8 +313,10 @@ The following shows the customization shape without prescribing the implementati
 
 .. code-block:: csharp
 
-  public class MyMultipleSegmentRouter(IHttpContextAccessor contextAccessor)
-      : MultipleSegmentUrlPathDynamicRouter(contextAccessor)
+  public class MyMultipleSegmentRouter(
+      IHttpContextAccessor contextAccessor,
+      IConfiguration configuration)
+      : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
   {
       protected override char Delimiter => ':'; // optional delimiter override
       protected override int? Segments => 2; // optional segment-count override
@@ -347,6 +349,40 @@ For example, a ``#`` delimiter should be sent as ``%23`` so that it remains part
 
 .. _MultipleSegmentUrlPathDynamicRouterOptions: https://github.com/ThreeMammals/Ocelot/blob/develop/src/ServiceDiscovery/MultipleSegmentUrlPathDynamicRouter.cs
 
+JSON Configuration
+^^^^^^^^^^^^^^^^^^
+
+The router options can also be supplied as custom JSON properties in ``GlobalConfiguration``.
+This follows the :ref:`Extend with Custom Properties <config-custom-properties>` mechanism, so the options do not have to be added to Ocelot's global configuration schema.
+
+First add the router to dependency injection:
+
+.. code-block:: csharp
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddDynamicRouting<MultipleSegmentUrlPathDynamicRouter>();
+
+Then add the router options as a custom global configuration object:
+
+.. code-block:: json
+
+  {
+    "GlobalConfiguration": {
+      "MultipleSegmentUrlPathDynamicRouter": {
+        "Delimiter": ":",
+        "Segments": 2,
+        "IsHeaderManagement": true
+      }
+    }
+  }
+
+The JSON values have priority over options supplied to ``AddDynamicRouting`` or ``AddOcelotDynamicRouting``.
+Properties omitted from the JSON object continue to use the corresponding dependency-injection option or built-in default.
+When enabled, :ref:`management headers <dr-management-headers>` still have request-time priority over the configured values.
+
+``MultipleSegmentUrlPathDynamicRouter`` and its options are custom properties and are not currently part of the :ref:`global configuration schema <config-global-configuration-schema>`.
+
 Operation modes
 ^^^^^^^^^^^^^^^
 
@@ -359,7 +395,7 @@ The router supports two mutually exclusive operation modes:
   When neither is configured, the protected property returns ``DefaultSegments`` (``0``), so the router remains in *Delimiter* mode.
 
 When header management is enabled, a valid non-negative segment header controls mode selection for the request: a positive value activates *Segments* mode and zero activates *Delimiter* mode.
-Otherwise, an overridden ``Segments`` value takes priority over the configured ``Segments`` value.
+Otherwise, an overridden ``Segments`` value takes priority over the dependency-injection ``Segments`` value when no JSON property is present.
 Any positive effective ``Segments`` value activates *Segments* mode and the router ignores both delimiter options and the delimiter management header.
 If the effective value is ``null``, zero, or negative, the router remains in *Delimiter* mode.
 

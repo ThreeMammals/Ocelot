@@ -28,31 +28,22 @@ public class MultipleSegmentUrlPathDynamicRouter(
     public const int DefaultSegments = 0;
 
     protected virtual char Delimiter
-    {
-        get
-        {
-            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
-            return jsonOpts?.Delimiter ?? options?.Value?.Delimiter ?? DefaultDelimiter;
-        }
-    }
+        => configuration?.OcelotGlobalProperty<char?>(OptionPath(nameof(Delimiter)))
+            ?? options?.Value?.Delimiter
+            ?? DefaultDelimiter;
 
     protected virtual int Segments
-    {
-        get
-        {
-            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
-            return jsonOpts?.Segments ?? options?.Value?.Segments ?? DefaultSegments;
-        }
-    }
+        => configuration?.OcelotGlobalProperty<int?>(OptionPath(nameof(Segments)))
+            ?? options?.Value?.Segments
+            ?? DefaultSegments;
 
     protected virtual bool IsHeaderManagement
-    {
-        get
-        {
-            var jsonOpts = configuration.OcelotGlobalProperty<MultipleSegmentUrlPathDynamicRouterOptions>(nameof(MultipleSegmentUrlPathDynamicRouter));
-            return jsonOpts?.IsHeaderManagement ?? options?.Value?.IsHeaderManagement == true;
-        }
-    }
+        => configuration?.OcelotGlobalProperty<bool?>(OptionPath(nameof(IsHeaderManagement)))
+            ?? options?.Value?.IsHeaderManagement
+            ?? false;
+
+    private static string OptionPath(string option)
+        => $"{nameof(MultipleSegmentUrlPathDynamicRouter)}:{option}";
 
     public override string GetDownstreamPath(string upstreamUrlPath)
     {

@@ -129,6 +129,24 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
     }
 
     [Fact]
+    public void Should_not_return_provider_when_delegate_is_not_registered()
+    {
+        var route = new DownstreamRouteBuilder()
+            .WithServiceName("product")
+            .Build();
+        var serviceConfig = new ServiceProviderConfigurationBuilder()
+            .WithType("Wookie")
+            .Build();
+        _factory = new ServiceDiscoveryProviderFactory(_loggerFactory.Object, _provider);
+
+        WhenIGetTheServiceProvider(serviceConfig, route);
+
+        _result.IsError.ShouldBeTrue();
+        _result.Errors.Count.ShouldBe(1);
+        _logger.Verify(x => x.LogWarning(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
     public void Should_return_service_fabric_provider()
     {
         // Arrange

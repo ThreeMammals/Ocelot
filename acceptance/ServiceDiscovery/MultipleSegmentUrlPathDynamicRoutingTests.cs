@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json.Linq;
+using Ocelot.Configuration.File;
 using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.Acceptance.ServiceDiscovery;
@@ -109,6 +111,62 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
 
         ThenTheStatusCodeShouldBeOk();
         ThenTheResponseHeaderIs(HeaderNames.Path, downstreamPath);
+        ThenAllServicesShouldHaveBeenCalledTimes(1);
+    }
+
+    [Fact]
+    public async Task JsonConfiguration_ShouldUseConfiguredDelimiter()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAJsonConfiguration(configuration, new() { Delimiter = ':' });
+        GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
+            services, options => options.Delimiter = '@'));
+
+        await WhenIGetUrlOnTheApiGateway("/service/api:path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(1);
+    }
+
+    [Fact]
+    public async Task JsonConfiguration_ShouldUseConfiguredSegmentCount()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAJsonConfiguration(configuration, new() { Segments = 2 });
+        GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
+            services, options => options.Segments = 1));
+
+        await WhenIGetUrlOnTheApiGateway("/service/api/path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(1);
+    }
+
+    [Fact]
+    public async Task JsonConfiguration_ShouldEnableHeaderManagement()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var configuration = GivenDynamicRouting(new() { { "service", serviceUrls } });
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service");
+        GivenThereIsAJsonConfiguration(configuration, new()
+        {
+            Segments = 2,
+            IsHeaderManagement = true,
+        });
+        GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
+            services, options => options.IsHeaderManagement = false));
+        GivenIAddAHeader(MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments, "1");
+
+        await WhenIGetUrlOnTheApiGateway("/service/api/path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/api/path");
         ThenAllServicesShouldHaveBeenCalledTimes(1);
     }
 
@@ -253,6 +311,26 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
     private void WithSegmentsOptions(IServiceCollection services, int segments)
         => _ = WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(services,
                 options => options.Segments = segments);
+
+    private void GivenThereIsAJsonConfiguration(
+        FileConfiguration configuration,
+        MultipleSegmentUrlPathDynamicRouterOptions options)
+    {
+        GivenThereIsAConfiguration(configuration);
+        var json = JObject.Parse(File.ReadAllText(ocelotConfigFileName));
+        var global = json.GetValue(
+            nameof(FileConfiguration.GlobalConfiguration),
+            StringComparison.OrdinalIgnoreCase) as JObject;
+        var router = new JObject
+        {
+            [nameof(options.Delimiter)] = options.Delimiter.ToString(),
+            [nameof(options.IsHeaderManagement)] = options.IsHeaderManagement,
+        };
+        if (options.Segments.HasValue)
+            router[nameof(options.Segments)] = options.Segments;
+        global[nameof(MultipleSegmentUrlPathDynamicRouter)] = router;
+        File.WriteAllText(ocelotConfigFileName, json.ToString());
+    }
 
     private sealed class HashDelimiterRouting(IHttpContextAccessor contextAccessor, IConfiguration configuration)
         : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
