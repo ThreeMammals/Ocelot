@@ -135,7 +135,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             Segments = 1,
             IsHeaderManagement = false,
         });
-        var globalOptions = Options.Create(new FileGlobalConfiguration
+        var globalOptions = Monitor(new FileGlobalConfiguration
         {
             DynamicRouting = new()
             {
@@ -164,7 +164,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             Segments = 2,
             IsHeaderManagement = true,
         });
-        var globalOptions = Options.Create((FileGlobalConfiguration)null);
+        var globalOptions = Monitor(null);
 
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options, globalOptions);
 
@@ -182,7 +182,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             Segments = 2,
             IsHeaderManagement = true,
         });
-        var globalOptions = Options.Create(new FileGlobalConfiguration
+        var globalOptions = Monitor(new FileGlobalConfiguration
         {
             DynamicRouting = new(),
         });
@@ -205,7 +205,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "true",
             })
             .Build();
-        var globalOptions = Options.Create(new FileGlobalConfiguration
+        var globalOptions = Monitor(new FileGlobalConfiguration
         {
             DynamicRouting = new()
             {
@@ -224,6 +224,34 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         Assert.Equal('#', (char)Delimiter().GetValue(_routing));
         Assert.Equal(2, Segments().GetValue(_routing));
         Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void GlobalConfigurationOptions_AreReadFromMonitorCurrentValue()
+    {
+        var current = new FileGlobalConfiguration
+        {
+            DynamicRouting = new()
+            {
+                UrlPath = new() { Delimiter = ':' },
+            },
+        };
+        var globalOptions = new Mock<IOptionsMonitor<FileGlobalConfiguration>>();
+        globalOptions.Setup(x => x.CurrentValue).Returns(() => current);
+        _routing = new MultipleSegmentUrlPathDynamicRouter(
+            contextAccessor.Object, null, globalOptions: globalOptions.Object);
+
+        Assert.Equal(':', (char)Delimiter().GetValue(_routing));
+
+        current = new FileGlobalConfiguration
+        {
+            DynamicRouting = new()
+            {
+                UrlPath = new() { Delimiter = '@' },
+            },
+        };
+
+        Assert.Equal('@', (char)Delimiter().GetValue(_routing));
     }
 
     [Fact]
@@ -291,6 +319,13 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     private PropertyInfo Delimiter() => _routing.GetType().GetProperty(nameof(Delimiter), BindingFlags.NonPublic | BindingFlags.Instance);
     private PropertyInfo Segments() => _routing.GetType().GetProperty(nameof(Segments), BindingFlags.NonPublic | BindingFlags.Instance);
     private PropertyInfo IsHeaderManagement() => _routing.GetType().GetProperty(nameof(IsHeaderManagement), BindingFlags.NonPublic | BindingFlags.Instance);
+
+    private static IOptionsMonitor<FileGlobalConfiguration> Monitor(FileGlobalConfiguration value)
+    {
+        var monitor = new Mock<IOptionsMonitor<FileGlobalConfiguration>>();
+        monitor.Setup(x => x.CurrentValue).Returns(value);
+        return monitor.Object;
+    }
 
     [Theory]
     [InlineData("/authorization$path", "authorization", "/path")]

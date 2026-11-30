@@ -474,6 +474,54 @@ Then add the router options as a custom global configuration object:
 
 For the schema-backed ``DynamicRouting`` alternative, including automatic router registration and configuration precedence, see :ref:`dr-configuration`.
 
+.. caution::
+  The schema-backed ``DynamicRouting.UrlPath`` section applies only to
+  :class:`MultipleSegmentUrlPathDynamicRouter` and classes derived from it.
+  Other :class:`IDynamicRouting` implementations do not consume those options and must provide their own configuration mechanism.
+
+  A compatible custom router must therefore inherit from :class:`MultipleSegmentUrlPathDynamicRouter`.
+  For example, an application can define the router in its own namespace:
+
+  .. code-block:: csharp
+
+    namespace MyGateway.Routing;
+
+    public sealed class MyMultipleSegmentRouter(
+        IHttpContextAccessor contextAccessor,
+        IConfiguration configuration,
+        IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options,
+        IOptionsMonitor<FileGlobalConfiguration> globalOptions)
+        : MultipleSegmentUrlPathDynamicRouter(
+            contextAccessor, configuration, options, globalOptions)
+    {
+    }
+
+  Use its C# fully qualified name when the router is not in Ocelot's
+  ``Ocelot.ServiceDiscovery`` assembly:
+
+  .. code-block:: json
+
+    {
+      "GlobalConfiguration": {
+        "DynamicRouting": {
+          "Router": "MyGateway.Routing.MyMultipleSegmentRouter",
+          "UrlPath": {
+            "Delimiter": ":",
+            "Segments": 2
+          }
+        }
+      }
+    }
+
+  The assembly that contains the router must already be loaded.
+  Ocelot then finds and registers that type as the :class:`IDynamicRouting` service, so
+  ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` is not required.
+  This makes the router and its URL path options configurable through ``ocelot.json`` alone.
+  The JSON content can be managed through the :doc:`../features/administration` API or by replacing the file when the configuration provider uses
+  ``reloadOnChange: true``.
+  Changes to ``DynamicRouting.UrlPath`` are observed by the live options monitor after either update path.
+  Router type selection occurs while Ocelot builds its services, so replacing ``Router`` takes effect after the application is restarted with the new configuration.
+
 Operation modes
 ^^^^^^^^^^^^^^^
 
