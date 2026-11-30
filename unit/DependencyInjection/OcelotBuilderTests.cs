@@ -202,6 +202,32 @@ public class OcelotBuilderTests : UnitTest
     }
 
     [Fact]
+    public void AddOcelot_RegistersConfiguredDynamicRouter()
+    {
+        // Arrange
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:DynamicRouting:Router"] = nameof(MultipleSegmentUrlPathDynamicRouter),
+                ["GlobalConfiguration:DynamicRouting:UrlPath:Delimiter"] = ":",
+                ["GlobalConfiguration:DynamicRouting:UrlPath:Segments"] = "2",
+            })
+            .Build();
+        _services.AddSingleton<IConfiguration>(configuration);
+
+        // Act
+        _services.AddOcelot(configuration);
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.IsType<MultipleSegmentUrlPathDynamicRouter>(
+            _serviceProvider.GetRequiredService<IDynamicRouting>());
+        var options = _serviceProvider.GetRequiredService<IOptions<FileGlobalConfiguration>>().Value;
+        Assert.Equal(':', options.DynamicRouting.UrlPath.Delimiter);
+        Assert.Equal(2, options.DynamicRouting.UrlPath.Segments);
+    }
+
+    [Fact]
     [Trait("PR", "1198")]
     public void AddDynamicRouting_RegistersConfiguredOptions()
     {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Ocelot.Configuration.File;
 using Ocelot.ServiceDiscovery;
 using System.Reflection;
 
@@ -119,6 +120,106 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             IsHeaderManagement = false,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
+
+        Assert.Equal('#', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void GlobalConfigurationOptions_OverrideConfiguredOptions()
+    {
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 1,
+            IsHeaderManagement = false,
+        });
+        var globalOptions = Options.Create(new FileGlobalConfiguration
+        {
+            DynamicRouting = new()
+            {
+                UrlPath = new()
+                {
+                    Delimiter = '#',
+                    Segments = 2,
+                    IsHeaderManagement = true,
+                },
+            },
+        });
+
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options, globalOptions);
+
+        Assert.Equal('#', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void NullGlobalConfigurationOptions_UseConfiguredOptions()
+    {
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 2,
+            IsHeaderManagement = true,
+        });
+        var globalOptions = Options.Create((FileGlobalConfiguration)null);
+
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options, globalOptions);
+
+        Assert.Equal(':', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void MissingGlobalUrlPathOptions_UseConfiguredOptions()
+    {
+        var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
+        {
+            Delimiter = ':',
+            Segments = 2,
+            IsHeaderManagement = true,
+        });
+        var globalOptions = Options.Create(new FileGlobalConfiguration
+        {
+            DynamicRouting = new(),
+        });
+
+        _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options, globalOptions);
+
+        Assert.Equal(':', (char)Delimiter().GetValue(_routing));
+        Assert.Equal(2, Segments().GetValue(_routing));
+        Assert.True((bool)IsHeaderManagement().GetValue(_routing));
+    }
+
+    [Fact]
+    public void JsonOptions_OverrideGlobalConfigurationOptions()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "#",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "2",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "true",
+            })
+            .Build();
+        var globalOptions = Options.Create(new FileGlobalConfiguration
+        {
+            DynamicRouting = new()
+            {
+                UrlPath = new()
+                {
+                    Delimiter = ':',
+                    Segments = 1,
+                    IsHeaderManagement = false,
+                },
+            },
+        });
+
+        _routing = new MultipleSegmentUrlPathDynamicRouter(
+            contextAccessor.Object, configuration, globalOptions: globalOptions);
 
         Assert.Equal('#', (char)Delimiter().GetValue(_routing));
         Assert.Equal(2, Segments().GetValue(_routing));

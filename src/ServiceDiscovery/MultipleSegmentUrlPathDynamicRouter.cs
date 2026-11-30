@@ -15,7 +15,8 @@ namespace Ocelot.ServiceDiscovery;
 /// <param name="options">User defined options.</param>
 public class MultipleSegmentUrlPathDynamicRouter(
     IHttpContextAccessor contextAccessor, IConfiguration configuration,
-    IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null)
+    IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options = null,
+    IOptions<FileGlobalConfiguration> globalOptions = null)
     : UrlPathDynamicRouter(contextAccessor)
 {
     public static class Headers
@@ -30,16 +31,19 @@ public class MultipleSegmentUrlPathDynamicRouter(
 
     protected virtual char Delimiter
         => configuration?.OcelotGlobalProperty<char?>(OptionPath(nameof(Delimiter)))
+            ?? globalOptions?.Value?.DynamicRouting?.UrlPath?.Delimiter
             ?? options?.Value?.Delimiter
             ?? DefaultDelimiter;
 
     protected virtual int Segments
         => configuration?.OcelotGlobalProperty<int?>(OptionPath(nameof(Segments)))
+            ?? globalOptions?.Value?.DynamicRouting?.UrlPath?.Segments
             ?? options?.Value?.Segments
             ?? DefaultSegments;
 
     protected virtual bool IsHeaderManagement
         => configuration?.OcelotGlobalProperty<bool?>(OptionPath(nameof(IsHeaderManagement)))
+            ?? globalOptions?.Value?.DynamicRouting?.UrlPath?.IsHeaderManagement
             ?? options?.Value?.IsHeaderManagement
             ?? false;
 
@@ -150,8 +154,4 @@ public class MultipleSegmentUrlPathDynamicRouterOptions : FileDynamicRoutingUrlP
         Delimiter = delimiter;
         IsHeaderManagement = isHeaderManagement;
     }
-
-    //public char? Delimiter { get; set; } = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
-    //public bool? IsHeaderManagement { get; set; } = false;
-    //public int? Segments { get; set; }
 }

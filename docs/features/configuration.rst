@@ -199,6 +199,7 @@ Here is the complete global configuration, also known as the *"global configurat
       "DownstreamHttpVersion": "",
       "DownstreamHttpVersionPolicy": "",
       "DownstreamScheme": "",
+      "DynamicRouting": {}, // FileDynamicRoutingOptions
       "HttpHandlerOptions": {},
       "LoadBalancerOptions": {},
       "Metadata": {}, // dictionary
@@ -214,6 +215,7 @@ Here is the complete global configuration, also known as the *"global configurat
     }
 
 The actual global configuration schema with all the properties can be found in the C# `FileGlobalConfiguration`_ class.
+The ``DynamicRouting`` property is described by the :ref:`dr-dynamic-routing-schema` and configures the dynamic router selected for service-discovery routes.
 
   **Note 1**: The following global options were not supported in versions prior to `24.1`_ for overriding in the :ref:`config-dynamic-route-schema`: ``AuthenticationOptions``, ``CacheOptions``, ``HttpHandlerOptions``, ``LoadBalancerOptions``, ``QoSOptions``, ``RateLimitOptions``, and ``Timeout``.
   Moreover, these global options were not available in versions prior to `24.1`_ for static routes, as stated in issue `585`_.

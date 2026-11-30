@@ -130,6 +130,26 @@ public static class Features
         .AddSingleton<IQualityOfServiceFactory, QualityOfServiceFactory>();
 
     public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services) => services
-        .AddSingleton<IDynamicRouting, UrlPathDynamicRouter>()
+        .AddOcelotDynamicRouting()
         .AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+
+    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration)
+    {
+        var router = configuration
+            .OcelotGlobalConfiguration()
+            .GetSection(nameof(FileGlobalConfiguration.DynamicRouting))
+            .GetSection(nameof(FileDynamicRoutingOptions.Router))
+            .Value;
+
+        if (DynamicRoutingType.TryResolve(router, out var routerType))
+        {
+            services.AddOcelotDynamicRouting(routerType);
+        }
+        else
+        {
+            services.AddOcelotDynamicRouting();
+        }
+
+        return services.AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+    }
 }

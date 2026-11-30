@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Linq;
+using Ocelot.Acceptance.ServiceDiscovery.Custom;
 using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 using Ocelot.ServiceDiscovery;
@@ -143,6 +144,50 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
             services, options => options.Segments = 1));
 
         await WhenIGetUrlOnTheApiGateway("/service/api/path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(1);
+    }
+
+    [Fact]
+    public async Task DynamicRoutingConfiguration_ShouldRegisterRouterAndUseUrlPathOptions()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        configuration.GlobalConfiguration.DynamicRouting = new()
+        {
+            Router = nameof(MultipleSegmentUrlPathDynamicRouter),
+            UrlPath = new()
+            {
+                Segments = 2,
+            },
+        };
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithDiscovery);
+
+        await WhenIGetUrlOnTheApiGateway("/service/api/path");
+
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseHeaderIs(HeaderNames.Path, "/path");
+        ThenAllServicesShouldHaveBeenCalledTimes(1);
+    }
+
+    [Fact]
+    public async Task DynamicRoutingConfiguration_ShouldRegisterFullyQualifiedCustomRouter()
+    {
+        var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
+        var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
+        configuration.GlobalConfiguration.DynamicRouting = new()
+        {
+            Router = typeof(FullyQualifiedDynamicRouter).FullName,
+        };
+        GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithDiscovery);
+
+        await WhenIGetUrlOnTheApiGateway("/service/api%23path");
 
         ThenTheStatusCodeShouldBeOk();
         ThenTheResponseHeaderIs(HeaderNames.Path, "/path");

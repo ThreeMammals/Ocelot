@@ -43,6 +43,89 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     }
 
     [Fact]
+    public async Task Configuration_is_valid_with_registered_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new()
+                {
+                    Router = nameof(MultipleSegmentUrlPathDynamicRouter),
+                },
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsValid();
+    }
+
+    [Fact]
+    public async Task Configuration_is_valid_with_fully_qualified_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new()
+                {
+                    Router = typeof(MultipleSegmentUrlPathDynamicRouter).FullName,
+                },
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsValid();
+    }
+
+    [Theory]
+    [InlineData("MissingDynamicRouter")]
+    [InlineData(nameof(IUrlPathDynamicRouting))]
+    public async Task Configuration_is_invalid_with_unknown_dynamic_routing_type(string router)
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new()
+                {
+                    Router = router,
+                },
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0,
+            $"DynamicRouting.Router '{router}' must be a concrete IDynamicRouting type name in Ocelot.ServiceDiscovery or a fully qualified type name.");
+    }
+
+    [Fact]
+    public async Task Configuration_is_invalid_without_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new(),
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0,
+            "DynamicRouting.Router is required when DynamicRouting is configured.");
+    }
+
+    [Fact]
     public async Task Configuration_is_valid_if_service_discovery_options_specified_and_has_service_fabric_as_option()
     {
         // Arrange
