@@ -5,13 +5,13 @@ using Ocelot.Configuration.File;
 
 namespace Ocelot.ServiceDiscovery;
 
-public sealed class ConfigurableDynamicRouter : IUrlPathDynamicRouting, IDisposable
+public sealed class DynamicRouterDispatcher : IUrlPathDynamicRouting, IDisposable
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IOptionsMonitor<FileGlobalConfiguration> _options;
     private readonly ConcurrentDictionary<Type, Lazy<IDynamicRouting>> _routers = new();
 
-    public ConfigurableDynamicRouter(
+    public DynamicRouterDispatcher(
         IServiceProvider serviceProvider,
         IOptionsMonitor<FileGlobalConfiguration> options)
     {

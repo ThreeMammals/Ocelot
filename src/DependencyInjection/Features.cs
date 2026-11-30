@@ -130,10 +130,6 @@ public static class Features
         .AddSingleton<IQualityOfServiceFactory, QualityOfServiceFactory>();
 
     public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services) => services
-        .AddOcelotDynamicRouting()
-        .AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
-
-    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration) => services
-        .AddOcelotDynamicRouting<ConfigurableDynamicRouter>()
+        .AddSingleton<IDynamicRouting, UrlPathDynamicRouter>()
         .AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
 }

@@ -6,7 +6,7 @@ using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.UnitTests.ServiceDiscovery;
 
-public class ConfigurableDynamicRouterTests
+public class DynamicRouterDispatcherTests
 {
     [Fact]
     public void NoConfiguredRouter_UsesDefaultUrlPathRouting()
@@ -83,7 +83,7 @@ public class ConfigurableDynamicRouterTests
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("MissingDynamicRouter")]
-    [InlineData(nameof(ConfigurableDynamicRouter))]
+    [InlineData(nameof(DynamicRouterDispatcher))]
     public void InvalidConfiguredRouter_Throws(string routerName)
     {
         var configuration = new FileGlobalConfiguration
@@ -97,7 +97,7 @@ public class ConfigurableDynamicRouterTests
         Assert.Contains(routerName, exception.Message);
     }
 
-    private static ConfigurableDynamicRouter CreateRouter(
+    private static DynamicRouterDispatcher CreateRouter(
         FileGlobalConfiguration configuration,
         IHttpContextAccessor contextAccessor,
         RouterTracker tracker = null)
@@ -113,10 +113,10 @@ public class ConfigurableDynamicRouterTests
         }
 
         var provider = services.BuildServiceProvider(true);
-        return ActivatorUtilities.CreateInstance<ConfigurableDynamicRouter>(provider);
+        return ActivatorUtilities.CreateInstance<DynamicRouterDispatcher>(provider);
     }
 
-    private static ConfigurableDynamicRouter CreateRouter(
+    private static DynamicRouterDispatcher CreateRouter(
         FileGlobalConfiguration configuration,
         IHttpContextAccessor contextAccessor)
         => CreateRouter(configuration, contextAccessor, null);

@@ -132,7 +132,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddOcelotQualityOfService();
         Services.AddOcelotRateLimiting();
         Services.AddOcelotRequester();
-        Services.AddOcelotServiceDiscovery(configurationRoot);
+        Services.AddOcelotServiceDiscovery();
     }
 
     /// <summary>

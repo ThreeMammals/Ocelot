@@ -202,7 +202,7 @@ public class OcelotBuilderTests : UnitTest
     }
 
     [Fact]
-    public void AddOcelot_RegistersConfiguredDynamicRouter()
+    public void AddOcelot_RegistersDefaultDynamicRouter()
     {
         // Arrange
         var configuration = new ConfigurationBuilder()
@@ -220,10 +220,8 @@ public class OcelotBuilderTests : UnitTest
         _serviceProvider = _services.BuildServiceProvider(true);
 
         // Assert
-        var router = Assert.IsType<ConfigurableDynamicRouter>(
+        Assert.IsType<UrlPathDynamicRouter>(
             _serviceProvider.GetRequiredService<IDynamicRouting>());
-        Assert.IsAssignableFrom<IUrlPathDynamicRouting>(router);
-        Assert.Equal("authorization/api", router.GetServiceName("/authorization/api/path").Name);
         var options = _serviceProvider.GetRequiredService<IOptions<FileGlobalConfiguration>>().Value;
         Assert.Equal(':', options.DynamicRouting.UrlPath.Delimiter);
         Assert.Equal(2, options.DynamicRouting.UrlPath.Segments);

@@ -197,7 +197,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
             (context, configuration) => configuration
                 .SetBasePath(context.HostingEnvironment.ContentRootPath)
                 .AddOcelot(ocelotConfigFileName, false, true),
-            WithDiscovery);
+            WithDynamicRouterDispatcher);
 
         await WhenIGetUrlOnTheApiGateway("/service/api:path");
         ThenTheStatusCodeShouldBeOk();
@@ -241,6 +241,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
                 servicesCollection
                     .AddSingleton(DynamicRoutingDiscoveryFinder)
                     .AddOcelot()
+                    .AddDynamicRouting<DynamicRouterDispatcher>()
                     .AddAdministration(administrationPath, "secret");
                 servicesCollection.RemoveAll<IFileConfigurationRepository>();
                 servicesCollection.AddSingleton<IFileConfigurationRepository>(provider =>
@@ -292,7 +293,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
             (context, configuration) => configuration
                 .SetBasePath(context.HostingEnvironment.ContentRootPath)
                 .AddOcelot(ocelotConfigFileName, false, true),
-            WithDiscovery);
+            WithDynamicRouterDispatcher);
 
         await WhenIGetUrlOnTheApiGateway("/service/api:path");
         ThenTheStatusCodeShouldBeOk();
@@ -338,6 +339,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
                 servicesCollection
                     .AddSingleton(DynamicRoutingDiscoveryFinder)
                     .AddOcelot()
+                    .AddDynamicRouting<DynamicRouterDispatcher>()
                     .AddAdministration(administrationPath, "secret");
                 servicesCollection.RemoveAll<IFileConfigurationRepository>();
                 servicesCollection.AddSingleton<IFileConfigurationRepository>(provider =>
@@ -588,6 +590,12 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
 
     private void WithDynamicRouting(IServiceCollection services)
         => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(services);
+
+    private void WithDynamicRouterDispatcher(IServiceCollection services)
+        => services
+            .AddSingleton(DynamicRoutingDiscoveryFinder)
+            .AddOcelot()
+            .AddDynamicRouting<DynamicRouterDispatcher>();
 
     private void WithDelimiterOptions(IServiceCollection services, char delimiter)
         => _ = WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(services,
