@@ -314,8 +314,7 @@ The following shows the customization shape without prescribing the implementati
 .. code-block:: csharp
 
   public class MyMultipleSegmentRouter(
-      IHttpContextAccessor contextAccessor,
-      IConfiguration configuration)
+      IHttpContextAccessor contextAccessor, IConfiguration configuration)
       : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
   {
       protected override char Delimiter => ':'; // optional delimiter override
@@ -353,7 +352,7 @@ JSON Configuration
 ^^^^^^^^^^^^^^^^^^
 
 The router options can also be supplied as custom JSON properties in ``GlobalConfiguration``.
-This follows the :ref:`Extend with Custom Properties <config-custom-properties>` mechanism, so the options do not have to be added to Ocelot's global configuration schema.
+This follows the ":ref:`Configuration Custom Properties <config-custom-properties>`" mechanism, so the options do not have to be added to Ocelot's :ref:`global configuration schema <config-global-configuration-schema>`.
 
 First add the router to dependency injection:
 
@@ -379,9 +378,10 @@ Then add the router options as a custom global configuration object:
 
 The JSON values have priority over options supplied to ``AddDynamicRouting`` or ``AddOcelotDynamicRouting``.
 Properties omitted from the JSON object continue to use the corresponding dependency-injection option or built-in default.
-When enabled, :ref:`management headers <dr-management-headers>` still have request-time priority over the configured values.
+When enabled, :ref:`dr-management-headers` still have request-time priority over the configured values.
 
-``MultipleSegmentUrlPathDynamicRouter`` and its options are custom properties and are not currently part of the :ref:`global configuration schema <config-global-configuration-schema>`.
+.. note::
+  ``MultipleSegmentUrlPathDynamicRouter`` JSON section and its options are custom properties and are not currently part of the :ref:`config-global-configuration-schema`.
 
 Operation modes
 ^^^^^^^^^^^^^^^

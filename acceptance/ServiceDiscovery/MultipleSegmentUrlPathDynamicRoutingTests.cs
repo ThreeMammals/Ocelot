@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Linq;
 using Ocelot.Configuration.File;
+using Ocelot.DependencyInjection;
 using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.Acceptance.ServiceDiscovery;
@@ -120,7 +121,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
-        GivenThereIsAJsonConfiguration(configuration, new() { Delimiter = ':' });
+        await GivenThereIsAJsonConfigurationAsync(configuration, new() { Delimiter = ':' });
         GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
             services, options => options.Delimiter = '@'));
 
@@ -137,7 +138,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
-        GivenThereIsAJsonConfiguration(configuration, new() { Segments = 2 });
+        await GivenThereIsAJsonConfigurationAsync(configuration, new() { Segments = 2 });
         GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
             services, options => options.Segments = 1));
 
@@ -154,11 +155,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { "service", serviceUrls } });
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service");
-        GivenThereIsAJsonConfiguration(configuration, new()
-        {
-            Segments = 2,
-            IsHeaderManagement = true,
-        });
+        await GivenThereIsAJsonConfigurationAsync(configuration, new(true) { Segments = 2 });
         GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
             services, options => options.IsHeaderManagement = false));
         GivenIAddAHeader(MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments, "1");
@@ -312,15 +309,11 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         => _ = WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(services,
                 options => options.Segments = segments);
 
-    private void GivenThereIsAJsonConfiguration(
-        FileConfiguration configuration,
-        MultipleSegmentUrlPathDynamicRouterOptions options)
+    private async Task GivenThereIsAJsonConfigurationAsync(FileConfiguration configuration, MultipleSegmentUrlPathDynamicRouterOptions options)
     {
-        GivenThereIsAConfiguration(configuration);
-        var json = JObject.Parse(File.ReadAllText(ocelotConfigFileName));
-        var global = json.GetValue(
-            nameof(FileConfiguration.GlobalConfiguration),
-            StringComparison.OrdinalIgnoreCase) as JObject;
+        var json = await GivenThereIsAConfigurationAsync(configuration, ocelotConfigFileName);
+        var jobj = JObject.Parse(json) as JToken;
+        var global = jobj.OcelotJSection(nameof(FileConfiguration.GlobalConfiguration));
         var router = new JObject
         {
             [nameof(options.Delimiter)] = options.Delimiter.ToString(),
@@ -329,7 +322,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         if (options.Segments.HasValue)
             router[nameof(options.Segments)] = options.Segments;
         global[nameof(MultipleSegmentUrlPathDynamicRouter)] = router;
-        File.WriteAllText(ocelotConfigFileName, json.ToString());
+        await File.WriteAllTextAsync(ocelotConfigFileName, jobj.ToString(), CancelMe);
     }
 
     private sealed class HashDelimiterRouting(IHttpContextAccessor contextAccessor, IConfiguration configuration)
