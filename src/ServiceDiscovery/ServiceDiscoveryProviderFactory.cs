@@ -31,7 +31,7 @@ public class ServiceDiscoveryProviderFactory : IServiceDiscoveryProviderFactory
 
         var services = route.DownstreamAddresses
             .Select(address => new Service(
-                            route.ServiceName,
+                route.ServiceName,
                 new ServiceHostAndPort(address.Host, address.Port, route.DownstreamScheme),
                 string.Empty,
                 string.Empty,

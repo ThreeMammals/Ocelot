@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 using Ocelot.Infrastructure.Extensions;
 
@@ -127,12 +128,17 @@ public class MultipleSegmentUrlPathDynamicRouter(
     }
 }
 
-public class MultipleSegmentUrlPathDynamicRouterOptions
+public class MultipleSegmentUrlPathDynamicRouterOptions : FileDynamicRoutingUrlPathOptions
 {
     public MultipleSegmentUrlPathDynamicRouterOptions()
-        => Delimiter = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
+    {
+        Delimiter = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
+        IsHeaderManagement = false;
+    }
+
     public MultipleSegmentUrlPathDynamicRouterOptions(char delimiter)
         => Delimiter = delimiter;
+
     public MultipleSegmentUrlPathDynamicRouterOptions(bool isHeaderManagement)
         => IsHeaderManagement = isHeaderManagement;
 
@@ -145,7 +151,7 @@ public class MultipleSegmentUrlPathDynamicRouterOptions
         IsHeaderManagement = isHeaderManagement;
     }
 
-    public char Delimiter { get; set; } = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
-    public bool IsHeaderManagement { get; set; } = false;
-    public int? Segments { get; set; }
+    //public char? Delimiter { get; set; } = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
+    //public bool? IsHeaderManagement { get; set; } = false;
+    //public int? Segments { get; set; }
 }
