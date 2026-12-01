@@ -132,7 +132,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddOcelotQualityOfService();
         Services.AddOcelotRateLimiting();
         Services.AddOcelotRequester();
-        Services.AddOcelotServiceDiscovery();
+        Services.AddOcelotServiceDiscovery(configurationRoot);
     }
 
     /// <summary>
@@ -196,7 +196,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services
             .RemoveAll<IFileConfigurationPoller>().AddHostedService<TPoller>()
             .RemoveAll<IFileConfigurationPollerOptions>().AddSingleton<IFileConfigurationPollerOptions, TPollerOptions>()
-            .RemoveAll<IFileConfigurationRepository>().AddSingleton<IFileConfigurationRepository, TRepository>();
+            .AddOcelotFileConfigurationRepository<TRepository>();
         return this;
     }
 

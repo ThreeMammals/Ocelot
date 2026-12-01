@@ -4,9 +4,8 @@ using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.Acceptance.ServiceDiscovery.Custom;
 
-public sealed class FullyQualifiedDynamicRouter(
-    IHttpContextAccessor contextAccessor,
-    IConfiguration configuration)
+public sealed class FullyQualifiedNameDynamicRouter(
+    IHttpContextAccessor contextAccessor, IConfiguration configuration)
     : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration)
 {
     protected override char Delimiter => '#';

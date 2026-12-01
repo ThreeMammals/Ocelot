@@ -46,4 +46,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddOcelotDynamicRouting<TDynamicRouter>(this IServiceCollection services, bool isHeaderManagement)
         where TDynamicRouter : MultipleSegmentUrlPathDynamicRouter
         => services.AddOcelotDynamicRouting<TDynamicRouter>(options => options.IsHeaderManagement = isHeaderManagement);
+
+    internal static IServiceCollection AddOcelotDynamicRouting(this IServiceCollection services, Type routerType)
+        => services.RemoveAll<IDynamicRouting>().AddSingleton(typeof(IDynamicRouting), routerType);
 }

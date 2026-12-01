@@ -8,12 +8,19 @@ namespace Ocelot.UnitTests.ServiceDiscovery;
 
 public class DynamicRouterDispatcherTests
 {
-    [Fact]
-    public void NoConfiguredRouter_UsesDefaultUrlPathRouting()
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(true, "")]
+    [InlineData(true, " ")]
+    public void NoConfiguredRouter_UsesDefaultUrlPathRouting(bool isDynamicRouting, string routerName)
     {
         var contextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
         contextAccessor.HttpContext.Request.Path = "/service/path";
-        var router = CreateRouter(new FileGlobalConfiguration(), contextAccessor);
+        var configuration = new FileGlobalConfiguration();
+        if (isDynamicRouting)
+            configuration.DynamicRouting = new() { Router = routerName };
+        var router = CreateRouter(configuration, contextAccessor);
 
         Assert.Same(contextAccessor.HttpContext.Request, router.Request);
         Assert.Equal("service", router.GetServiceName().Name);
@@ -80,8 +87,6 @@ public class DynamicRouterDispatcherTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData(" ")]
     [InlineData("MissingDynamicRouter")]
     [InlineData(nameof(DynamicRouterDispatcher))]
     public void InvalidConfiguredRouter_Throws(string routerName)
@@ -98,9 +103,7 @@ public class DynamicRouterDispatcherTests
     }
 
     private static DynamicRouterDispatcher CreateRouter(
-        FileGlobalConfiguration configuration,
-        IHttpContextAccessor contextAccessor,
-        RouterTracker tracker = null)
+        FileGlobalConfiguration configuration, IHttpContextAccessor contextAccessor, RouterTracker tracker = null)
     {
         var monitor = new Mock<IOptionsMonitor<FileGlobalConfiguration>>();
         monitor.Setup(x => x.CurrentValue).Returns(() => configuration);
@@ -117,8 +120,7 @@ public class DynamicRouterDispatcherTests
     }
 
     private static DynamicRouterDispatcher CreateRouter(
-        FileGlobalConfiguration configuration,
-        IHttpContextAccessor contextAccessor)
+        FileGlobalConfiguration configuration, IHttpContextAccessor contextAccessor)
         => CreateRouter(configuration, contextAccessor, null);
 
     public sealed class RouterTracker

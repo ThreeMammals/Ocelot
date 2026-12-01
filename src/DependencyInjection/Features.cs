@@ -129,7 +129,14 @@ public static class Features
     public static IServiceCollection AddOcelotQualityOfService(this IServiceCollection services) => services
         .AddSingleton<IQualityOfServiceFactory, QualityOfServiceFactory>();
 
-    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services) => services
-        .AddSingleton<IDynamicRouting, UrlPathDynamicRouter>()
-        .AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration)
+    {
+        var router = configuration.OcelotGlobalProperty<string>(nameof(FileGlobalConfiguration.DynamicRouting) + ":" + nameof(FileDynamicRoutingOptions.Router));
+        if (DynamicRoutingType.TryResolve(router, out var routerType))
+            services.AddOcelotDynamicRouting(routerType);
+        else
+            services.AddOcelotDynamicRouting();
+
+        return services.AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+    }
 }

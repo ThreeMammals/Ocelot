@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Ocelot.Configuration.File;
+using Ocelot.Infrastructure.Extensions;
 
 namespace Ocelot.ServiceDiscovery;
 
@@ -11,9 +12,7 @@ public sealed class DynamicRouterDispatcher : IUrlPathDynamicRouting, IDisposabl
     private readonly IOptionsMonitor<FileGlobalConfiguration> _options;
     private readonly ConcurrentDictionary<Type, Lazy<IDynamicRouting>> _routers = new();
 
-    public DynamicRouterDispatcher(
-        IServiceProvider serviceProvider,
-        IOptionsMonitor<FileGlobalConfiguration> options)
+    public DynamicRouterDispatcher(IServiceProvider serviceProvider, IOptionsMonitor<FileGlobalConfiguration> options)
     {
         _serviceProvider = serviceProvider;
         _options = options;
@@ -55,20 +54,14 @@ public sealed class DynamicRouterDispatcher : IUrlPathDynamicRouting, IDisposabl
         get
         {
             var router = _options.CurrentValue.DynamicRouting?.Router;
-            Type routerType = typeof(UrlPathDynamicRouter);
-            if (router is not null
-                && !DynamicRoutingType.TryResolve(router, out routerType))
-            {
-                throw new InvalidOperationException(
-                    $"Dynamic routing type '{router}' could not be resolved.");
-            }
+            Type routerType = typeof(UrlPathDynamicRouter); // fallback default router type if none is specified or resolved
+            if (router.IsNotEmpty() && !DynamicRoutingType.TryResolve(router, out routerType))
+                throw new InvalidOperationException($"Dynamic routing type '{router}' could not be resolved.");
 
-            return _routers.GetOrAdd(
-                    routerType,
-                    type => new Lazy<IDynamicRouting>(
-                        () => (IDynamicRouting)ActivatorUtilities.CreateInstance(
-                            _serviceProvider, type),
-                        LazyThreadSafetyMode.ExecutionAndPublication))
+            return _routers
+                .GetOrAdd(routerType, type => new(
+                    () => (IDynamicRouting)ActivatorUtilities.CreateInstance(_serviceProvider, type),
+                    LazyThreadSafetyMode.ExecutionAndPublication))
                 .Value;
         }
     }

@@ -68,7 +68,9 @@ public class DiscoverySteps : ConcurrentSteps
 
     protected static readonly ServiceDiscoveryFinderDelegate DynamicRoutingDiscoveryFinder = (services, config, route)
         => new DynamicRoutingDiscoveryProvider(services, config, route);
-    public virtual void WithDiscovery(IServiceCollection services) => services
+    public virtual void WithDiscovery(IServiceCollection services)
+        => WithDiscoveryBuilder(services);
+    public virtual IOcelotBuilder WithDiscoveryBuilder(IServiceCollection services) => services
         .AddSingleton(DynamicRoutingDiscoveryFinder)
         .AddOcelot();
 }
