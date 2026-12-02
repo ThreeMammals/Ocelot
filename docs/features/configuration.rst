@@ -199,7 +199,7 @@ Here is the complete global configuration, also known as the *"global configurat
       "DownstreamHttpVersion": "",
       "DownstreamHttpVersionPolicy": "",
       "DownstreamScheme": "",
-      "DynamicRouting": {}, // FileDynamicRoutingOptions
+      "DynamicRouting": {},
       "HttpHandlerOptions": {},
       "LoadBalancerOptions": {},
       "Metadata": {}, // dictionary
@@ -215,7 +215,6 @@ Here is the complete global configuration, also known as the *"global configurat
     }
 
 The actual global configuration schema with all the properties can be found in the C# `FileGlobalConfiguration`_ class.
-The ``DynamicRouting`` property is described by the :ref:`dr-dynamic-routing-schema` and configures the dynamic router selected for service-discovery routes.
 
   **Note 1**: The following global options were not supported in versions prior to `24.1`_ for overriding in the :ref:`config-dynamic-route-schema`: ``AuthenticationOptions``, ``CacheOptions``, ``HttpHandlerOptions``, ``LoadBalancerOptions``, ``QoSOptions``, ``RateLimitOptions``, and ``Timeout``.
   Moreover, these global options were not available in versions prior to `24.1`_ for static routes, as stated in issue `585`_.
@@ -226,7 +225,10 @@ The ``DynamicRouting`` property is described by the :ref:`dr-dynamic-routing-sch
 
   **Note 3**: The ``UpstreamHttpMethod`` global option applies only to :ref:`config-aggregate-route-schema` (aggregates), and it is merged with the aggregate route's own ``UpstreamHttpMethod`` values.
   If both are empty, the ``GET`` method is used by default. See the ":ref:`Upstream HTTP Methods<agg-upstream-http-methods>`" section of the :doc:`../features/aggregation` feature for details.
-  The ``UpstreamHttpMethod`` global option was introduced in version `25.1`_, but as mentioned, it applies only to aggregate routes.
+  The ``UpstreamHttpMethod`` global option was introduced in version `26.0`_, but as mentioned, it applies only to aggregate routes.
+
+  **Note 4**: The ``DynamicRouting`` options are described by the :ref:`dr-dynamic-routing-schema` (class :class:`FileDynamicRoutingOptions`) and configure the dynamic router selected for :doc:`service-discovery <../features/servicediscovery>` routes.
+  They were introduced in version `26.0`_.
 
 .. _config-overview:
 
@@ -450,6 +452,8 @@ see the :ref:`Extend with Custom Properties <config-custom-properties>` section.
 
 Browse the full `Program`_.cs file of the `Ocelot.Samples.Configuration`_ sample app, described in the :ref:`config-sample` section, for more end-to-end recipes.
 
+.. _config-reload-on-change:
+
 Reload On Change
 ----------------
 
@@ -461,7 +465,7 @@ For instance, the following will recreate Ocelot internal configuration when the
 
     builder.Configuration
         .SetBasePath(builder.Environment.ContentRootPath)
-        .AddJsonFile("ocelot.json", optional: false, reloadOnChange: true) // ASP.NET framework version
+        .AddOcelot("ocelot.json", reloadOnChange: true);
 
 .. _break: http://break.do
 
@@ -685,7 +689,7 @@ These options can be set at the route or global level for both static and :doc:`
   3. The ``UseCredentials`` option affects authentication and authorization of downstream services,
   please also review the ":ref:`Pass Through Authentication <authentication-pass-through>`" and ":ref:`Pass Through Authorization <authorization-pass-through>`" sections for details,
   important warnings and examples on how to use or override credential behavior securely.
-  Note, the option is available as of version `25.1`_.
+  Note, the option is available as of version `26.0`_.
   
   4. ``UseTracing`` option adds a tracing ``DelegatingHandler`` (aka ``Ocelot.Requester.ITracingHandler``) after obtaining it from ``ITracingHandlerFactory``,
   encapsulating the ``Ocelot.Logging.IOcelotTracer`` service of DI-container.
@@ -1239,4 +1243,4 @@ Refer to the :ref:`config-merging-recipes` and :ref:`Extend with Custom Properti
 .. _23.3: https://github.com/ThreeMammals/Ocelot/releases/tag/23.3.0
 .. _24.1: https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
-.. _25.1: https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0

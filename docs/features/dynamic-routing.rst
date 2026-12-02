@@ -112,157 +112,52 @@ Here is the complete dynamic route configuration, also known as the *"dynamic ro
 The actual dynamic route schema with all the properties can be found in the C# `FileDynamicRoute <https://github.com/ThreeMammals/Ocelot/blob/develop/src/Configuration/File/FileDynamicRoute.cs>`_ class.
 
 .. note::
-  1. The `old dynamic route schema <https://github.com/ThreeMammals/Ocelot/blob/24.1.0/src/Ocelot/Configuration/File/FileDynamicRoute.cs#L8-L9>`_ ``RateLimitRule`` section is deprecated in version `24.1`_!
-  Use ``RateLimitOptions`` instead of ``RateLimitRule``! Note that ``RateLimitRule`` will be removed in version `25.0`_!
-  For backward compatibility in version `24.1`_, the ``RateLimitRule`` section takes precedence over the ``RateLimitOptions`` section.
-
-  2. In addition to the global ``ServiceDiscoveryProvider`` section, the :ref:`config-global-configuration-schema` includes configurable options such as ``DownstreamScheme``, ``CacheOptions``, ``HttpHandlerOptions``, ``LoadBalancerOptions``, ``QoSOptions``, ``RateLimitOptions``, and ``Timeout``.
+  In addition to the global ``ServiceDiscoveryProvider`` section, the :ref:`config-global-configuration-schema` includes configurable options such as ``DownstreamScheme``, ``CacheOptions``, ``HttpHandlerOptions``, ``LoadBalancerOptions``, ``QoSOptions``, ``RateLimitOptions``, and ``Timeout``.
   These options are applicable to all dynamic routes, globally.
   Moreover, starting with version `24.1`_, the :ref:`dr-dynamic-route-schema` also supports these options for overriding global settings.
 
+.. warning::
+  The `old dynamic route schema <https://github.com/ThreeMammals/Ocelot/blob/24.1.0/src/Ocelot/Configuration/File/FileDynamicRoute.cs#L8-L9>`_ ``RateLimitRule`` section is deprecated in version `24.1`_!
+  Use ``RateLimitOptions`` instead of ``RateLimitRule``! Note that ``RateLimitRule`` will be removed in version `25.0`_!
+  For backward compatibility in version `24.1`_, the ``RateLimitRule`` section takes precedence over the ``RateLimitOptions`` section.
+
 .. _dr-dynamic-routing-schema:
 
-DynamicRouting Schema
----------------------
+``DynamicRouting`` Options Schema
+---------------------------------
 
-.. _FileDynamicRoutingOptions: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Configuration/File/FileDynamicRoutingOptions.cs
+  Class: :class:`FileDynamicRoutingOptions`
 
-  Class: `FileDynamicRoutingOptions`_
-
-The ``DynamicRouting`` property is part of the :ref:`config-global-configuration-schema` and selects the :class:`IDynamicRouting` implementation used by the dynamic route provider.
+The ``DynamicRouting`` options configuration section is part of the :ref:`config-global-configuration-schema` and selects the :class:`IDynamicRouting` implementation used by the dynamic route provider.
 Its ``UrlPath`` object contains options consumed by the built-in :class:`MultipleSegmentUrlPathDynamicRouter`.
 
 .. code-block:: json
 
-  {
+  "DynamicRouting": {
     "Router": "",
     "UrlPath": {
       "Delimiter": "$",
-      "IsHeaderManagement": false,
-      "Segments": 0
+      "Segments": 0,
+      "IsHeaderManagement": false
     }
   }
 
 ``Router`` is required when the ``DynamicRouting`` object is present.
 It can be either a simple type name from ``Ocelot.ServiceDiscovery`` or a C# fully qualified type name.
 ``UrlPath.Delimiter``, ``UrlPath.IsHeaderManagement``, and ``UrlPath.Segments`` are nullable in the schema, so each omitted property falls back independently to another configured source or the router's built-in default.
-The actual schema is represented by the C# `FileDynamicRoutingOptions`_ class and its ``FileDynamicRoutingUrlPathOptions`` member.
+
+  .. seealso::
+    The actual schema is represented by the C# `FileDynamicRoutingOptions`_ class and its `FileDynamicRoutingUrlPathOptions`_ member.
+
+.. _FileDynamicRoutingOptions: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Configuration/File/FileDynamicRoutingOptions.cs
+.. _FileDynamicRoutingUrlPathOptions: https://github.com/search?q=repo%3AThreeMammals%2FOcelot+FileDynamicRoutingUrlPathOptions&type=code
 
 .. _dr-configuration:
 
 Configuration [#f2]_
 --------------------
 
-Global configuration
-^^^^^^^^^^^^^^^^^^^^
-
-Use the schema-backed ``GlobalConfiguration.DynamicRouting`` object to configure the dynamic router used by a reload-aware dispatcher.
-For the built-in multiple-segment router:
-
-.. code-block:: json
-
-  {
-    "GlobalConfiguration": {
-      "DynamicRouting": {
-        "Router": "MultipleSegmentUrlPathDynamicRouter",
-        "UrlPath": {
-          "Delimiter": "@",
-          "Segments": 2,
-          "IsHeaderManagement": true
-        }
-      }
-    }
-  }
-
-At startup, ``AddOcelot`` reads ``DynamicRouting.Router`` and registers the resolved concrete :class:`IDynamicRouting` implementation.
-Without :class:`DynamicRouterDispatcher`, this registration is fixed for the lifetime of the service provider; it does not switch routers at runtime.
-A simple ``Router`` name is searched only in ``Ocelot.ServiceDiscovery``.
-A fully qualified name is searched in assemblies that are already loaded in the application.
-
-For example, an application can define a router in its own namespace:
-
-.. code-block:: csharp
-
-  namespace MyGateway.Routing;
-
-  public sealed class TenantRouter(IHttpContextAccessor contextAccessor)
-      : UrlPathDynamicRouter(contextAccessor)
-  {
-      // Implement application-specific routing behavior here.
-  }
-
-Set its fully qualified name in JSON:
-
-.. code-block:: json
-
-  {
-    "GlobalConfiguration": {
-      "DynamicRouting": {
-        "Router": "MyGateway.Routing.TenantRouter"
-      }
-    }
-  }
-
-Install the optional dispatcher after ``AddOcelot``:
-
-.. code-block:: csharp
-
-  services
-      .AddOcelot(configuration)
-      .AddDynamicRouting<DynamicRouterDispatcher>();
-
-This replaces the default router with a configurable singleton :class:`IDynamicRouting` service.
-The dispatcher reads ``DynamicRouting.Router`` on each request and activates the named concrete type through the existing dependency injection container.
-Activated router instances are cached and reused while the Ocelot service provider is alive, so changing ``Router`` switches subsequent requests to a different instance without rebuilding the container.
-The assembly containing ``MyGateway.Routing.TenantRouter`` must already be loaded before the configurable router resolves its type.
-Ocelot rejects the configuration during startup when ``DynamicRouting`` exists but ``Router`` is empty, unknown, abstract, or does not implement :class:`IDynamicRouting`.
-
-Alternatively, an application can explicitly attach a custom router to DI with ``AddDynamicRouting<TenantRouter>()`` or ``AddOcelotDynamicRouting<TenantRouter>()``.
-An explicit registration replaces the configurable dispatcher, so ``DynamicRouting.Router`` is not switched at runtime in that setup.
-Explicitly registered routers continue to use the router-specific custom JSON options or their configured code options.
-
-For the :class:`MultipleSegmentUrlPathDynamicRouter`, a router-specific custom ``MultipleSegmentUrlPathDynamicRouter`` global section read directly from :class:`IConfiguration` has the highest property-level priority.
-``DynamicRouting.UrlPath`` is the next fallback, followed by options supplied to ``AddDynamicRouting`` or ``AddOcelotDynamicRouting``, and finally the built-in defaults.
-Thus, an omitted ``Delimiter`` in the custom section does not suppress its custom ``Segments`` value or the schema-backed ``Delimiter`` fallback.
-When header management is enabled, request-time :ref:`dr-management-headers` override all configured values for that request.
-
-Reloading recipes
-^^^^^^^^^^^^^^^^^
-
-.. caution::
-  Live router switching through :class:`DynamicRouterDispatcher` is a pilot feature intended for advanced scenarios.
-  It is not installed by default.
-  Applications that do not opt in continue to use the normal :class:`UrlPathDynamicRouter` registration, and changing ``DynamicRouting.Router`` does not mutate their DI container.
-
-For a JSON provider, register the dispatcher and enable provider change watching:
-
-.. code-block:: csharp
-
-  builder.Configuration.AddOcelot(
-      "ocelot.json",
-      optional: false,
-      reloadOnChange: true);
-
-  builder.Services
-      .AddOcelot(builder.Configuration)
-      .AddDynamicRouting<DynamicRouterDispatcher>();
-
-Replacing ``ocelot.json`` with a new configuration then updates the live options monitor.
-The dispatcher observes a new ``DynamicRouting.Router`` value on subsequent requests and creates or reuses the corresponding router instance.
-New ``DynamicRouting.UrlPath`` values are also read live by :class:`MultipleSegmentUrlPathDynamicRouter` and its descendants.
-
-For the Administration API, post a complete replacement ``FileConfiguration`` document to the administration ``configuration`` endpoint.
-Ocelot validates and persists the replacement configuration, reloads its :class:`IConfiguration` root, and refreshes the monitored global options.
-Custom properties from the previous global configuration are not preserved unless the newly uploaded document contains them.
-With :class:`DynamicRouterDispatcher` installed, the replacement ``DynamicRouting.Router`` is effective for subsequent requests without rebuilding the service provider or restarting Ocelot.
-
-Without the dispatcher, router selection remains a startup or DI concern.
-Register one concrete router through ``AddDynamicRouting<TRouter>()`` or ``AddOcelotDynamicRouting<TRouter>()`` when live router switching is not needed.
-
-Dynamic route overrides
-^^^^^^^^^^^^^^^^^^^^^^^
-
-Ocelot also allows configuration of a ``DynamicRoutes`` collection consisting of :ref:`dr-dynamic-route-schema` objects.
+Ocelot also allows dynamic route overrides: configuration of a ``DynamicRoutes`` collection consisting of :ref:`dr-dynamic-route-schema` objects.
 This enables overriding ``RateLimitOptions`` for each downstream service, along with other schema-level overrides.
 Dynamic route options are particularly useful when there are multiple services—such as a '``product``' service and a '``search``' service—and stricter rate limits need to be applied to one over the other.
 The final configuration looks like:
@@ -344,6 +239,155 @@ All other services use the global ``RateLimitOptions`` along with the other spec
   2. The following options were **not** supported in versions prior to `24.1`_ for overriding globally configured options:
   ``AuthenticationOptions``, ``CacheOptions``, ``HttpHandlerOptions``, ``LoadBalancerOptions``, ``QoSOptions``, ``RateLimitOptions``, ``ServiceNamespace``, and ``Timeout``.
 
+.. _dr-global-configuration:
+
+Global configuration [#f3]_
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Use the schema-backed ``GlobalConfiguration.DynamicRouting`` JSON section to configure the dynamic router used by a reload-aware dispatcher.
+For the built-in multiple-segment router:
+
+.. code-block:: json
+  :emphasize-lines: 3
+
+  {
+    "GlobalConfiguration": {
+      "DynamicRouting": {
+        "Router": "MultipleSegmentUrlPathDynamicRouter",
+        "UrlPath": {
+          "Delimiter": "@",
+          "Segments": 2,
+          "IsHeaderManagement": true
+        }
+      }
+    }
+  }
+
+At startup, ``AddOcelot`` reads ``DynamicRouting.Router`` and registers the resolved concrete :class:`IDynamicRouting` implementation.
+Without :class:`DynamicRouterDispatcher`, this registration is fixed for the lifetime of the service provider; it does **not** switch routers at runtime.
+
+A simple ``Router`` name is searched only in ``Ocelot.ServiceDiscovery`` namespace.
+A `fully qualified name <https://learn.microsoft.com/en-us/dotnet/api/system.type.fullname>`_ is searched in assemblies that are already loaded in the application.
+For example, an application can define a router in its own namespace:
+
+.. code-block:: csharp
+
+  namespace MyGateway.DynamicRouting;
+
+  public class MyRouter : IDynamicRouting
+  { /* ... */ }
+
+Set its fully qualified name in JSON:
+
+.. code-block:: json
+
+  {
+    "DynamicRouting": {
+      "Router": "MyGateway.DynamicRouting.MyRouter"
+    }
+  }
+
+This JSON configuration is sufficient to register the router in DI container,
+so no additional ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` call is required for that concrete router, such as:
+
+.. code-block:: csharp
+  :emphasize-lines: 1, 5
+
+  using MyGateway.DynamicRouting;
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddDynamicRouting<MyRouter>();
+
+Feel free to enable dynamic routing in JSON without installing the required services.
+
+The currently available router types from the ``Ocelot.ServiceDiscovery`` namespace are:
+
+.. list-table:: Built-in Routers
+   :header-rows: 1
+   :name: built-in-routers
+
+   * - Router
+     - Usage Scenario
+   * - ``UrlPathDynamicRouter`` :sup:`1`
+     - First-segment service name detection. Supports namespace parsing when dot ``.`` is used. Installed to DI by default.
+   * - ``MultipleSegmentUrlPathDynamicRouter`` :sup:`2`
+     - Multiple-segment service name detection. Supports namespace parsing when dot ``.`` is used in the 1st segment. Auto-installation to DI by the option.
+   * - ``DynamicRouterDispatcher`` :sup:`3`
+     - A system router designed for "live dynamic router switching". Supports dispatching requests to different router instances at runtime.
+       Must be installed to DI manually. Refer to :ref:`dr-configuration-reloading-recipes` for details.
+
+.. note::
+
+  1. Default router which is historically available for many years for *dynamic routing*.
+     Refer to ":ref:`dr-url-path-router`" for details.
+  2. For the multiple-segment router, a router-specific custom ``MultipleSegmentUrlPathDynamicRouter`` global section read directly from :class:`IConfiguration` has the highest property-level priority.
+     The ``DynamicRouting.UrlPath`` opts is the next fallback, followed by options supplied to ``AddDynamicRouting`` or ``AddOcelotDynamicRouting``, and finally the built-in defaults.
+     Thus, an omitted ``Delimiter`` in the custom section does not suppress its custom ``Segments`` value or the schema-backed ``Delimiter`` fallback.
+     When header management is enabled, request-time :ref:`dr-management-headers` override all configured values for that request.
+     For the complete reference, read ":ref:`dr-multiple-segment-url-path-router`" documentation.
+  3. Use system router with caution. Its designed purpose is to switch a router when ``DynamicRouting.Router`` option is changed at runtime.
+     The ``ocelot.json`` JSON configuration is being :ref:`reloaded by JSON provider <config-reload-on-change>` or uploaded through the :ref:`administration-api`.
+
+.. _dr-configuration-reloading-recipes:
+
+Reloading recipes
+^^^^^^^^^^^^^^^^^
+
+A well-known JSON configuration feature is ":ref:`config-reload-on-change`", and let's consider three JSON patching scenarios for the ``DynamicRouting`` JSON section.
+
+1. **For a JSON provider**, enable provider change watching:
+
+.. code-block:: csharp
+
+  builder.Configuration
+      .AddOcelot("ocelot.json", reloadOnChange: true);
+
+Replacing ``ocelot.json`` with a new configuration then updates the live options monitor.
+
+* New ``DynamicRouting.UrlPath`` options are also read live by :class:`MultipleSegmentUrlPathDynamicRouter` and its descendants.
+* The :class:`DynamicRouterDispatcher` observes a new ``DynamicRouting.Router`` option value on subsequent requests and creates or reuses the corresponding router instance.
+
+.. warning::
+  Without the dispatcher, router selection remains a startup or DI concern.
+  Register one concrete router through ``AddDynamicRouting<TRouter>()`` or ``AddOcelotDynamicRouting<TRouter>()`` when live router switching is not needed.
+
+2. **For the Administration API**, post a complete replacement ``FileConfiguration`` document to the :ref:`administration API<administration-api>` ``configuration`` endpoint.
+
+Ocelot validates and persists the replacement configuration, reloads its :class:`IConfiguration` root, and refreshes the monitored global options.
+:ref:`Custom properties<config-custom-properties>` from the previous global configuration are not preserved unless the newly uploaded document contains them.
+
+.. tip::
+  With :class:`DynamicRouterDispatcher` installed, the replacement ``DynamicRouting.Router`` is effective for subsequent requests without rebuilding the service provider or restarting Ocelot.
+
+3. **For live router switching**, install the :class:`DynamicRouterDispatcher` manually after ``AddOcelot``:
+
+.. code-block:: csharp
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddDynamicRouting<DynamicRouterDispatcher>();
+
+This replaces the default router with a configurable singleton :class:`IDynamicRouting` service.
+Once installed, the dispatcher reads the ``DynamicRouting.Router`` option on each request and activates the corresponding router instance.
+After Ocelot app startup, feel free to modify the ``DynamicRouting.Router`` option in both ways (see points 1 and 2 above).
+
+.. hint::
+  The dispatcher reads ``DynamicRouting.Router`` on each request and activates the named concrete type through the existing dependency injection container.
+  Activated router instances are cached and reused while the Ocelot service provider is alive, so changing ``Router`` switches subsequent requests to a different instance without rebuilding the container.
+  The assembly containing ``MyGateway.DynamicRouting.MyRouter`` must already be loaded before the dispatcher resolves its type.
+  Ocelot rejects the configuration during startup when ``DynamicRouting`` exists but ``Router`` is empty, unknown, abstract, or does not implement :class:`IDynamicRouting`.
+
+.. note::  
+  The router dispatcher uses internal mechanism to resolve types, so invalid ``DynamicRouting.Router`` value is rejected with an error.
+  Thus, the current request fails with 500 status code due to thrown ``InvalidOperationException`` without any additional information in logs.
+  In the next version, this behavior might be improved, which is stated in the :ref:`dr-roadmap`.
+
+.. caution::
+  Live router switching through :class:`DynamicRouterDispatcher` is a pilot feature intended for advanced scenarios.
+  It is not installed by default.
+  Applications that do not opt in continue to use the normal :class:`UrlPathDynamicRouter` registration, and changing ``DynamicRouting.Router`` does not mutate their DI container.
+
 Route Provider Design
 ---------------------
   | Interface: :class:`IDownstreamRouteProvider`
@@ -422,7 +466,7 @@ The following is only the customization shape; the routing implementation is app
    :class: underline
 .. _dr-multiple-segment-url-path-router:
 
-Multiple Segment URL Path Router [#f3]_
+Multiple Segment URL Path Router [#f4]_
 ---------------------------------------
   | Interface: :class:`IDynamicRouting`
   | Class: :class:`MultipleSegmentUrlPathDynamicRouter`
@@ -515,53 +559,53 @@ Then add the router options as a custom global configuration object:
 For the schema-backed ``DynamicRouting`` alternative, including automatic router registration and configuration precedence, see :ref:`dr-configuration`.
 
 .. caution::
-  The schema-backed ``DynamicRouting.UrlPath`` section applies only to
-  :class:`MultipleSegmentUrlPathDynamicRouter` and classes derived from it.
+  The schema-backed ``DynamicRouting.UrlPath`` section applies only to :class:`MultipleSegmentUrlPathDynamicRouter` and classes derived from it.
   Other :class:`IDynamicRouting` implementations do not consume those options and must provide their own configuration mechanism.
 
-  A compatible custom router must therefore inherit from :class:`MultipleSegmentUrlPathDynamicRouter`.
-  For example, an application can define the router in its own namespace:
+.. _break3: http://break.do
 
-  .. code-block:: csharp
+A compatible custom router must therefore inherit from :class:`MultipleSegmentUrlPathDynamicRouter`.
+For example, an application can define the router in its own namespace:
 
-    namespace MyGateway.Routing;
+.. code-block:: csharp
 
-    public sealed class MyMultipleSegmentRouter(
-        IHttpContextAccessor contextAccessor,
-        IConfiguration configuration,
-        IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options,
-        IOptionsMonitor<FileGlobalConfiguration> globalOptions)
-        : MultipleSegmentUrlPathDynamicRouter(
-            contextAccessor, configuration, options, globalOptions)
-    {
-    }
+  namespace MyGateway.DynamicRouting;
 
-  Use its C# fully qualified name when the router is not in Ocelot's
-  ``Ocelot.ServiceDiscovery`` assembly:
+  public sealed class MyMultipleSegmentRouter(
+      IHttpContextAccessor contextAccessor, IConfiguration configuration,
+      IOptions<MultipleSegmentUrlPathDynamicRouterOptions> options,
+      IOptionsMonitor<FileGlobalConfiguration> globalOptions)
+      : MultipleSegmentUrlPathDynamicRouter(contextAccessor, configuration, options, globalOptions)
+  { }
 
-  .. code-block:: json
+Use its C# fully qualified name when the router is not in Ocelot's ``Ocelot.ServiceDiscovery`` assembly:
 
-    {
-      "GlobalConfiguration": {
-        "DynamicRouting": {
-          "Router": "MyGateway.Routing.MyMultipleSegmentRouter",
-          "UrlPath": {
-            "Delimiter": ":",
-            "Segments": 2
-          }
+.. code-block:: json
+  :emphasize-lines: 4
+
+  {
+    "GlobalConfiguration": {
+      "DynamicRouting": {
+        "Router": "MyGateway.DynamicRouting.MyMultipleSegmentRouter",
+        "UrlPath": {
+          "Delimiter": ":",
+          "Segments": 2
         }
       }
     }
+  }
 
-  The assembly that contains the router must already be loaded.
-  With :class:`DynamicRouterDispatcher` installed, Ocelot finds and activates that type for the dispatcher, so
-  an additional ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` call is not required for each concrete router.
-  This makes the router and its URL path options configurable through ``ocelot.json`` alone.
-  The JSON content can be managed through the :doc:`../features/administration` API or by replacing the file when the configuration provider uses
-  ``reloadOnChange: true``.
-  Changes to ``DynamicRouting.Router`` and ``DynamicRouting.UrlPath`` are observed by the live options monitor after either update path.
-  Changing ``Router`` switches the active cached router for subsequent requests without restarting Ocelot.
-  The DI container remains unchanged; the configurable :class:`IDynamicRouting` service delegates to the currently selected concrete router.
+The assembly that contains the router must already be loaded.
+Without :class:`DynamicRouterDispatcher` installed, Ocelot finds and activates that type by adding it to the DI container, so an additional ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` call is **not** required for each concrete router.
+This makes the router and its URL path options configurable through ``ocelot.json`` alone.
+
+.. note::
+  The JSON content can be managed through the :ref:`dr-configuration-reloading-recipes`.
+  Changes to ``DynamicRouting.Router`` and ``DynamicRouting.UrlPath`` are observed by the live options monitor (``IOptionsMonitor<T>``) after either update path.
+
+  With :class:`DynamicRouterDispatcher` installed, changing ``Router`` switches the active cached router for subsequent requests without restarting Ocelot.
+  The DI container remains unchanged; the router dispatcher delegates to the currently selected concrete router.
+  Refer to :ref:`dr-configuration-reloading-recipes` for details.
 
 Operation modes
 ^^^^^^^^^^^^^^^
@@ -689,23 +733,27 @@ The first-segment :ref:`dr-url-path-router` has been available for many years.
 The :ref:`Multiple Segment URL Path Router <dr-multiple-segment-url-path-router>` is available starting with version `26.0`_.
 
 The broader goal of dynamic routing is to allow the service name to be detected from service discovery artifacts or from HTTP request data, rather than only from the URL path.
-The community may benefit from additional dynamic router types such as:
 
-* :doc:`../features/servicediscovery` provider data routers
-* Query-string parameter routers
-* Header routers
-* Host-name routers
-* Port routers
-* Magic routers, etc.
+1. The community may benefit from additional dynamic router types (tracked in issue `1188`_, see this `issue comment <https://github.com/ThreeMammals/Ocelot/issues/1188#issuecomment-1655872759>`_) such as:
 
-These desired router types are tracked in issue `1188`_ (see this `issue comment <https://github.com/ThreeMammals/Ocelot/issues/1188#issuecomment-1655872759>`_).
+   * :doc:`../features/servicediscovery` provider data routers
+   * Query-string parameter routers
+   * Header routers
+   * Host-name routers
+   * Port routers
+   * Magic routers, etc.
+
+2. The router dispatcher (:class:`DynamicRoutingDispatcher` class) uses internal mechanism to resolve types, so invalid ``DynamicRouting.Router`` value is rejected with an error.
+   Thus, the current request fails with 500 status code due to thrown ``InvalidOperationException`` without any additional information in logs.
+   It would be worth to redesign :class:`DynamicRoutingDispatcher` to provide more meaningful error messages and logging for invalid router types. 
 
 """" 
 
 .. [#f1] The ":ref:`Dynamic Routing <dr-about>`" feature was requested in issue `340`_ (pull request `351`_) and released in version `7.0.1`_.
   Later, the new ``DynamicRoutes`` :doc:`../features/configuration` section was introduced in pull request `508`_ and released in version `8.0.4`_.
 .. [#f2] The :ref:`Configuration <dr-configuration>` feature of :doc:`../features/dynamic-routing` was requested in issue `585`_, then significantly redeveloped and released in version `24.1`_.
-.. [#f3] The ":ref:`Multiple Segment URL Path Router <dr-multiple-segment-url-path-router>`" was developed for issue `1188`_ in pull request `1198`_ and released in version `26.0`_.
+.. [#f3] The ":ref:`Global Configuration <dr-global-configuration>`" feature, its new ``DynamicRouting`` section together with the ":ref:`dr-dynamic-routing-schema`" were introduced in version `26.0`_ as part of issue `1188`_ in pull request `1198`_ .
+.. [#f4] The ":ref:`Multiple Segment URL Path Router <dr-multiple-segment-url-path-router>`" was developed for issue `1188`_ in pull request `1198`_ and released in version `26.0`_.
 
 .. _Consul: https://www.consul.io/
 .. _ocelot.json: https://github.com/ThreeMammals/Ocelot/blob/main/samples/ServiceDiscovery/ApiGateway/ocelot.json
