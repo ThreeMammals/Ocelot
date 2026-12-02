@@ -174,7 +174,8 @@ For the built-in multiple-segment router:
     }
   }
 
-The default Ocelot service remains :class:`UrlPathDynamicRouter`; the schema does not replace it unless an application installs :class:`DynamicRouterDispatcher`.
+At startup, ``AddOcelot`` reads ``DynamicRouting.Router`` and registers the resolved concrete :class:`IDynamicRouting` implementation.
+Without :class:`DynamicRouterDispatcher`, this registration is fixed for the lifetime of the service provider; it does not switch routers at runtime.
 A simple ``Router`` name is searched only in ``Ocelot.ServiceDiscovery``.
 A fully qualified name is searched in assemblies that are already loaded in the application.
 
