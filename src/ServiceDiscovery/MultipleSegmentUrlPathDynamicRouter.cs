@@ -49,7 +49,7 @@ public class MultipleSegmentUrlPathDynamicRouter(
             ?? false;
 
     private static string OptionPath(string option)
-        => string.Concat(nameof(MultipleSegmentUrlPathDynamicRouter), ":", option);
+        => string.Join(':', nameof(MultipleSegmentUrlPathDynamicRouter), option);
 
     public override string GetDownstreamPath(string upstreamUrlPath)
     {

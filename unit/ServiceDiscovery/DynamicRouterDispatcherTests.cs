@@ -20,7 +20,7 @@ public class DynamicRouterDispatcherTests
         contextAccessor.HttpContext.Request.Path = "/service/path";
         var configuration = new FileGlobalConfiguration();
         if (isDynamicRouting)
-            configuration.DynamicRouting = new() { Router = routerName };
+            configuration.DynamicRouting = new(routerName);
         var router = CreateRouter(configuration, contextAccessor);
 
         Assert.Same(contextAccessor.HttpContext.Request, router.Request);
@@ -38,10 +38,7 @@ public class DynamicRouterDispatcherTests
         contextAccessor.HttpContext.Request.Path = "/request";
         var configuration = new FileGlobalConfiguration
         {
-            DynamicRouting = new()
-            {
-                Router = typeof(DisposableUrlPathRouter).FullName,
-            },
+            DynamicRouting = new(typeof(DisposableUrlPathRouter).FullName),
         };
         var tracker = new RouterTracker();
         var router = CreateRouter(configuration, contextAccessor, tracker);
@@ -73,10 +70,7 @@ public class DynamicRouterDispatcherTests
         var contextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
         var configuration = new FileGlobalConfiguration
         {
-            DynamicRouting = new()
-            {
-                Router = typeof(DisposableUrlPathRouter).FullName,
-            },
+            DynamicRouting = new(typeof(DisposableUrlPathRouter).FullName),
         };
         var tracker = new RouterTracker();
         var router = CreateRouter(configuration, contextAccessor, tracker);
@@ -94,7 +88,7 @@ public class DynamicRouterDispatcherTests
     {
         var configuration = new FileGlobalConfiguration
         {
-            DynamicRouting = new() { Router = routerName },
+            DynamicRouting = new(routerName),
         };
         var router = CreateRouter(configuration, new HttpContextAccessor());
 

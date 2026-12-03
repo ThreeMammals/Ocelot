@@ -3,18 +3,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json.Linq;
 using Ocelot.Acceptance.Administration;
 using Ocelot.Acceptance.ServiceDiscovery.Custom;
-using Ocelot.Configuration.ChangeTracking;
 using Ocelot.Configuration.File;
 using Ocelot.Configuration.Repository;
 using Ocelot.DependencyInjection;
 using Ocelot.ServiceDiscovery;
-using Ocelot.Values;
-using System.Net;
 using System.Text;
 using System.Text.Json;
 
@@ -165,9 +161,8 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
     {
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
-        configuration.GlobalConfiguration.DynamicRouting = new()
+        configuration.GlobalConfiguration.DynamicRouting = new(nameof(MultipleSegmentUrlPathDynamicRouter))
         {
-            Router = nameof(MultipleSegmentUrlPathDynamicRouter),
             UrlPath = new()
             {
                 Segments = 2,
@@ -268,10 +263,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var initial = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
         initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
         var updated = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
-        updated.GlobalConfiguration.DynamicRouting = new()
-        {
-            Router = typeof(FullyQualifiedNameDynamicRouter).FullName, // !!!
-        };
+        updated.GlobalConfiguration.DynamicRouting = new(router: typeof(FullyQualifiedNameDynamicRouter).FullName); // !!!
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
         GivenThereIsAConfiguration(initial);
         GivenOcelotIsRunning(WithReloadingConfiguration, s => WithDynamicRouting<DynamicRouterDispatcher>(s)); // dispatcher supports live dynamic router switching
@@ -305,10 +297,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var initial = GivenDynamicRouting(services);
         initial.GlobalConfiguration.DynamicRouting = DynamicRoutingWithDelimiter(':');
         var updated = GivenDynamicRouting(services);
-        updated.GlobalConfiguration.DynamicRouting = new()
-        {
-            Router = typeof(FullyQualifiedNameDynamicRouter).FullName,
-        };
+        updated.GlobalConfiguration.DynamicRouting = new(router: typeof(FullyQualifiedNameDynamicRouter).FullName);
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
         GivenThereIsAConfiguration(initial, configurationFile);
         await GivenOcelotIsRunningAsync(
@@ -343,10 +332,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
     {
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { "service/api", serviceUrls } });
-        configuration.GlobalConfiguration.DynamicRouting = new()
-        {
-            Router = typeof(FullyQualifiedNameDynamicRouter).FullName,
-        };
+        configuration.GlobalConfiguration.DynamicRouting = new(router: typeof(FullyQualifiedNameDynamicRouter).FullName);
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service/api");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithDiscovery); // !!! No explicit dynamic router: just service discovery + JSON + an implicitly default registered router
@@ -358,14 +344,14 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         ThenAllServicesShouldHaveBeenCalledTimes(1);
     }
 
-    private static FileDynamicRoutingOptions DynamicRoutingWithDelimiter(char delimiter) => new()
-    {
-        Router = nameof(MultipleSegmentUrlPathDynamicRouter),
-        UrlPath = new()
+    private static FileDynamicRoutingOptions DynamicRoutingWithDelimiter(char delimiter)
+        => new(router: nameof(MultipleSegmentUrlPathDynamicRouter))
         {
-            Delimiter = delimiter,
-        },
-    };
+            UrlPath = new()
+            {
+                Delimiter = delimiter,
+            },
+        };
 
     private async Task ThenGlobalOptionsShouldReload(char delimiter)
     {

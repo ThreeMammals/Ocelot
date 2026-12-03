@@ -8,10 +8,7 @@ public class CannotStartOcelotTests : Steps
     public async Task Should_throw_exception_if_dynamic_routing_type_is_not_found()
     {
         var invalidConfig = GivenConfiguration();
-        invalidConfig.GlobalConfiguration.DynamicRouting = new()
-        {
-            Router = "MissingDynamicRouter",
-        };
+        invalidConfig.GlobalConfiguration.DynamicRouting = new("MissingDynamicRouter");
         GivenThereIsAConfiguration(invalidConfig);
 
         await WhenIAmTryingToStartOcelot();

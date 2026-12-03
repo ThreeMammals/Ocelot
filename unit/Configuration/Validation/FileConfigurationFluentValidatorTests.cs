@@ -49,10 +49,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         {
             GlobalConfiguration = new()
             {
-                DynamicRouting = new()
-                {
-                    Router = nameof(MultipleSegmentUrlPathDynamicRouter),
-                },
+                DynamicRouting = new(nameof(MultipleSegmentUrlPathDynamicRouter)),
             },
         };
         GivenAConfiguration(configuration);
@@ -69,10 +66,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         {
             GlobalConfiguration = new()
             {
-                DynamicRouting = new()
-                {
-                    Router = typeof(MultipleSegmentUrlPathDynamicRouter).FullName,
-                },
+                DynamicRouting = new(typeof(MultipleSegmentUrlPathDynamicRouter).FullName),
             },
         };
         GivenAConfiguration(configuration);
@@ -92,10 +86,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         {
             GlobalConfiguration = new()
             {
-                DynamicRouting = new()
-                {
-                    Router = router,
-                },
+                DynamicRouting = new(router),
             },
         };
         GivenAConfiguration(configuration);

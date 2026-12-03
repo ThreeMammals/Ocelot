@@ -131,7 +131,7 @@ public static class Features
 
     public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration)
     {
-        var router = configuration.OcelotGlobalProperty<string>(nameof(FileGlobalConfiguration.DynamicRouting) + ":" + nameof(FileDynamicRoutingOptions.Router));
+        var router = configuration.OcelotGlobalProperty<string>(RouterOption);
         if (DynamicRouterDispatcher.TryResolve(router, out var routerType))
             services.AddOcelotDynamicRouting(routerType);
         else
@@ -139,4 +139,7 @@ public static class Features
 
         return services.AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
     }
+
+    private static string RouterOption
+        => string.Join(':', nameof(FileGlobalConfiguration.DynamicRouting), nameof(FileDynamicRoutingOptions.Router));
 }

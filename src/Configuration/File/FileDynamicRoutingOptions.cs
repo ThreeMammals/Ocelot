@@ -2,6 +2,9 @@
 
 public class FileDynamicRoutingOptions
 {
+    public FileDynamicRoutingOptions() { }
+    public FileDynamicRoutingOptions(string router) => Router = router;
+
     public string Router { get; set; }
     public FileDynamicRoutingUrlPathOptions UrlPath { get; set; }
 }
