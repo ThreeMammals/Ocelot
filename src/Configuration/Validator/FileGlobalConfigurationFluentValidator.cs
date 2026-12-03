@@ -21,7 +21,7 @@ public class FileGlobalConfigurationFluentValidator : AbstractValidator<FileGlob
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithMessage("DynamicRouting.Router is required when DynamicRouting is configured.")
-                .Must(router => DynamicRoutingType.TryResolve(router, out _))
+                .Must(router => DynamicRouterDispatcher.TryResolve(router, out _))
                 .WithMessage("DynamicRouting.Router '{PropertyValue}' must be a concrete IDynamicRouting type name in Ocelot.ServiceDiscovery or a fully qualified type name."));
     }
 }
