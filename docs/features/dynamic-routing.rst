@@ -305,7 +305,7 @@ The currently available router types from the ``Ocelot.ServiceDiscovery`` namesp
 
 .. list-table:: Built-in Routers
    :header-rows: 1
-   :name: built-in-routers
+   :name: dr-built-in-routers
 
    * - Router
      - Usage Scenario

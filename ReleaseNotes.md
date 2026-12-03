@@ -5,16 +5,16 @@ Tag to substitute: {0}
 https://www.nuget.org/packages/Ocelot/{0}
 -->
 
-## Autumn 2026 (version 25.1) a.k.a. "Rise of Ocelot" release
+## Autumn 2026 (version 26.0) a.k.a. ".NET 11" release
 > **Milestone: [Autumn'26](https://github.com/ThreeMammals/Ocelot/milestone/12)**
-> Codenamed: **[Rise of Ocelot](https://github.com/ThreeMammals/Ocelot/milestone/12)**
-> Read the Docs: [Ocelot 25.1](https://ocelot.readthedocs.io/en/25.1/) with [PDF](https://ocelot.readthedocs.io/_/downloads/en/25.1/pdf/)
+> Codenamed: **[.NET 11](https://github.com/ThreeMammals/Ocelot/milestone/12)**
+> Read the Docs: [Ocelot 26.0](https://ocelot.readthedocs.io/en/26.0/) with [PDF](https://ocelot.readthedocs.io/_/downloads/en/26.0/pdf/)
 
 ### :information_source: About
 
 > [!WARNING]
-> Version [25.1](https://github.com/ThreeMammals/Ocelot/milestone/12) is in development!
-> Full changelog: [release/25.0...develop](https://github.com/ThreeMammals/Ocelot/compare/release/25.0...develop)
+> Version [26.0](https://github.com/ThreeMammals/Ocelot/milestone/12) is in development!
+> Full changelog: [main...develop](https://github.com/ThreeMammals/Ocelot/compare/main...develop)
 > Read the latest **25.0** release notes here: [v25.0](https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.2)
 
 ### :new: What's New?
