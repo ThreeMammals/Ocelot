@@ -80,7 +80,7 @@ public class ServiceCollectionExtensionsTests : UnitTest
 
         // Assert
         Assert.IsType<MultipleSegmentUrlPathDynamicRouter>(provider.GetRequiredService<IDynamicRouting>());
-        Assert.Equal(isHeaderManagement, provider.GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>().Value.IsHeaderManagement);
+        Assert.Equal(isHeaderManagement, provider.GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>().Value.Headers);
     }
 
     private sealed class FakeDynamicRouting : IDynamicRouting

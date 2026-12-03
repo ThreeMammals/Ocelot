@@ -9,6 +9,6 @@ public class FileDynamicRoutingOptions
 public class FileDynamicRoutingUrlPathOptions
 {
     public char? Delimiter { get; set; }
-    public bool? IsHeaderManagement { get; set; }
+    public bool? Headers { get; set; }
     public int? Segments { get; set; }
 }

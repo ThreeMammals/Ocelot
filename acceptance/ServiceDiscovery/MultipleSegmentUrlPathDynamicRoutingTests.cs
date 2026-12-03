@@ -415,7 +415,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service");
         await GivenThereIsAJsonConfigurationAsync(configuration, new(true) { Segments = 2 });
         GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
-            services, options => options.IsHeaderManagement = false));
+            services, options => options.Headers = false));
         GivenIAddAHeader(MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments, "1");
 
         await WhenIGetUrlOnTheApiGateway("/service/api/path");
@@ -444,7 +444,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         void WithOptions(MultipleSegmentUrlPathDynamicRouterOptions options)
         {
             options.Delimiter = ':';
-            options.IsHeaderManagement = isHeaderManagement;
+            options.Headers = isHeaderManagement;
         }
         var serviceUrls = new[] { DownstreamUrl(PortFinder.GetRandomPort()) };
         var configuration = GivenDynamicRouting(new() { { serviceName, serviceUrls } });
@@ -474,7 +474,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         GivenMultipleServiceInstancesAreRunning(serviceUrls, "service");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(services => WithDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
-            services, options => options.IsHeaderManagement = true));
+            services, options => options.Headers = true));
 
         const string header = MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments;
         GivenIAddAHeader(header, "2");
@@ -544,7 +544,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
             services, options =>
             {
                 options.Delimiter = ':';
-                options.IsHeaderManagement = true;
+                options.Headers = true;
                 options.Segments = 3;
             }));
         GivenIAddAHeader(MultipleSegmentUrlPathDynamicRouter.Headers.Ocelot_DynamicRouting_UrlPath_Segments, segments);
@@ -571,7 +571,7 @@ public sealed class MultipleSegmentUrlPathDynamicRoutingTests : DynamicSteps
         var router = new JObject
         {
             [nameof(options.Delimiter)] = options.Delimiter.ToString(),
-            [nameof(options.IsHeaderManagement)] = options.IsHeaderManagement,
+            [nameof(options.Headers)] = options.Headers,
         };
         if (options.Segments.HasValue)
             router[nameof(options.Segments)] = options.Segments;

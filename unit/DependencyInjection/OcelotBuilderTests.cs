@@ -265,7 +265,7 @@ public class OcelotBuilderTests : UnitTest
 
         // Assert
         Assert.IsType<MultipleSegmentUrlPathDynamicRouter>(_serviceProvider.GetRequiredService<IDynamicRouting>());
-        Assert.Equal(isHeaderManagement, _serviceProvider.GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>().Value.IsHeaderManagement);
+        Assert.Equal(isHeaderManagement, _serviceProvider.GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>().Value.Headers);
     }
 
     [Fact]

@@ -31,21 +31,21 @@ public class MultipleSegmentUrlPathDynamicRouter(
     public const int DefaultSegments = 0;
 
     protected virtual char Delimiter
-        => configuration?.OcelotGlobalProperty<char?>(OptionPath(nameof(Delimiter)))
+        => configuration?.OcelotGlobalProperty<char?>(OptionPath(nameof(FileDynamicRoutingUrlPathOptions.Delimiter)))
             ?? globalOptions?.CurrentValue?.DynamicRouting?.UrlPath?.Delimiter
             ?? options?.Value?.Delimiter
             ?? DefaultDelimiter;
 
     protected virtual int Segments
-        => configuration?.OcelotGlobalProperty<int?>(OptionPath(nameof(Segments)))
+        => configuration?.OcelotGlobalProperty<int?>(OptionPath(nameof(FileDynamicRoutingUrlPathOptions.Segments)))
             ?? globalOptions?.CurrentValue?.DynamicRouting?.UrlPath?.Segments
             ?? options?.Value?.Segments
             ?? DefaultSegments;
 
     protected virtual bool IsHeaderManagement
-        => configuration?.OcelotGlobalProperty<bool?>(OptionPath(nameof(IsHeaderManagement)))
-            ?? globalOptions?.CurrentValue?.DynamicRouting?.UrlPath?.IsHeaderManagement
-            ?? options?.Value?.IsHeaderManagement
+        => configuration?.OcelotGlobalProperty<bool?>(OptionPath(nameof(FileDynamicRoutingUrlPathOptions.Headers)))
+            ?? globalOptions?.CurrentValue?.DynamicRouting?.UrlPath?.Headers
+            ?? options?.Value?.Headers
             ?? false;
 
     private static string OptionPath(string option)
@@ -138,14 +138,14 @@ public class MultipleSegmentUrlPathDynamicRouterOptions : FileDynamicRoutingUrlP
     public MultipleSegmentUrlPathDynamicRouterOptions()
     {
         Delimiter = MultipleSegmentUrlPathDynamicRouter.DefaultDelimiter;
-        IsHeaderManagement = false;
+        Headers = false;
     }
 
     public MultipleSegmentUrlPathDynamicRouterOptions(char delimiter)
         => Delimiter = delimiter;
 
     public MultipleSegmentUrlPathDynamicRouterOptions(bool isHeaderManagement)
-        => IsHeaderManagement = isHeaderManagement;
+        => Headers = isHeaderManagement;
 
     public MultipleSegmentUrlPathDynamicRouterOptions(int segments)
         => Segments = segments;
@@ -153,6 +153,6 @@ public class MultipleSegmentUrlPathDynamicRouterOptions : FileDynamicRoutingUrlP
     public MultipleSegmentUrlPathDynamicRouterOptions(char delimiter, bool isHeaderManagement)
     {
         Delimiter = delimiter;
-        IsHeaderManagement = isHeaderManagement;
+        Headers = isHeaderManagement;
     }
 }

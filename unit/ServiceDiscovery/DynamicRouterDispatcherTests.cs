@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Ocelot.Configuration.File;
 using Ocelot.ServiceDiscovery;
+using System.Reflection;
 
 namespace Ocelot.UnitTests.ServiceDiscovery;
 
@@ -100,6 +101,25 @@ public class DynamicRouterDispatcherTests
         var exception = Assert.Throws<InvalidOperationException>(() => router.GetServiceName());
 
         Assert.Contains(routerName, exception.Message);
+    }
+
+    private MethodInfo IsResolved() => typeof(DynamicRouterDispatcher).GetMethod(nameof(IsResolved), BindingFlags.NonPublic | BindingFlags.Instance);
+
+    [Fact]
+    public void IsResolved_TryResolveDefaultRouter()
+    {
+        // Arrange
+        var configuration = new FileGlobalConfiguration();
+        var router = CreateRouter(configuration, new HttpContextAccessor());
+        Type expected = typeof(NonUrlPathRouter);
+
+        // Act
+        object[] args = [expected.FullName, null];
+        bool actual = (bool)IsResolved().Invoke(router, args);
+
+        // Assert
+        Assert.True(actual);
+        Assert.Equal(expected, (Type)args[1]);
     }
 
     private static DynamicRouterDispatcher CreateRouter(

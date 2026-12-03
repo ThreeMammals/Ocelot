@@ -10,7 +10,7 @@ public class FileDynamicRoutingOptionsTests
         var urlPath = new FileDynamicRoutingUrlPathOptions
         {
             Delimiter = ':',
-            IsHeaderManagement = true,
+            Headers = true,
             Segments = 2,
         };
         var options = new FileDynamicRoutingOptions
@@ -22,7 +22,7 @@ public class FileDynamicRoutingOptionsTests
         Assert.Equal("MultipleSegmentUrlPathDynamicRouter", options.Router);
         Assert.Same(urlPath, options.UrlPath);
         Assert.Equal(':', options.UrlPath.Delimiter);
-        Assert.True(options.UrlPath.IsHeaderManagement);
+        Assert.True(options.UrlPath.Headers);
         Assert.Equal(2, options.UrlPath.Segments);
     }
 }

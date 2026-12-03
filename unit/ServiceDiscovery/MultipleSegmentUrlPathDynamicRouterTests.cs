@@ -110,14 +110,14 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             {
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "#",
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "2",
-                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "true",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Headers"] = "true",
             })
             .Build();
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
         {
             Delimiter = ':',
             Segments = 1,
-            IsHeaderManagement = false,
+            Headers = false,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
 
@@ -133,7 +133,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             Delimiter = ':',
             Segments = 1,
-            IsHeaderManagement = false,
+            Headers = false,
         });
         var globalOptions = Monitor(new FileGlobalConfiguration
         {
@@ -143,7 +143,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
                 {
                     Delimiter = '#',
                     Segments = 2,
-                    IsHeaderManagement = true,
+                    Headers = true,
                 },
             },
         });
@@ -162,7 +162,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             Delimiter = ':',
             Segments = 2,
-            IsHeaderManagement = true,
+            Headers = true,
         });
         var globalOptions = Monitor(null);
 
@@ -180,7 +180,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             Delimiter = ':',
             Segments = 2,
-            IsHeaderManagement = true,
+            Headers = true,
         });
         var globalOptions = Monitor(new FileGlobalConfiguration
         {
@@ -202,7 +202,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             {
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "#",
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "2",
-                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "true",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Headers"] = "true",
             })
             .Build();
         var globalOptions = Monitor(new FileGlobalConfiguration
@@ -213,7 +213,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
                 {
                     Delimiter = ':',
                     Segments = 1,
-                    IsHeaderManagement = false,
+                    Headers = false,
                 },
             },
         });
@@ -261,7 +261,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             Delimiter = ':',
             Segments = 2,
-            IsHeaderManagement = true,
+            Headers = true,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, null, options);
 
@@ -278,14 +278,14 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
             {
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Delimiter"] = "$",
                 ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Segments"] = "0",
-                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:IsHeaderManagement"] = "false",
+                ["GlobalConfiguration:MultipleSegmentUrlPathDynamicRouter:Headers"] = "false",
             })
             .Build();
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
         {
             Delimiter = ':',
             Segments = 1,
-            IsHeaderManagement = true,
+            Headers = true,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
 
@@ -307,7 +307,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         {
             Delimiter = ':',
             Segments = 1,
-            IsHeaderManagement = true,
+            Headers = true,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, configuration, options);
 
@@ -551,7 +551,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
         {
             Delimiter = ':',
-            IsHeaderManagement = true,
+            Headers = true,
             Segments = 2,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
@@ -571,7 +571,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(3)
         {
-            IsHeaderManagement = true,
+            Headers = true,
         });
         _routing = new TwoSegmentsRouting(contextAccessor.Object, _configuration, options);
 
@@ -584,7 +584,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions(3)
         {
-            IsHeaderManagement = true,
+            Headers = true,
         });
         _routing = new TwoSegmentsRouting(contextAccessor.Object, _configuration, options);
         contextAccessor.Object.HttpContext.Request.Headers[
@@ -605,7 +605,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
     {
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
         {
-            IsHeaderManagement = true,
+            Headers = true,
             Segments = 3,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);
@@ -627,7 +627,7 @@ public class MultipleSegmentUrlPathDynamicRouterTests : UnitTest
         var options = Options.Create(new MultipleSegmentUrlPathDynamicRouterOptions
         {
             Delimiter = ':',
-            IsHeaderManagement = true,
+            Headers = true,
             Segments = 2,
         });
         _routing = new MultipleSegmentUrlPathDynamicRouter(contextAccessor.Object, _configuration, options);

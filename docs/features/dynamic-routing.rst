@@ -137,14 +137,14 @@ Its ``UrlPath`` object contains options consumed by the built-in :class:`Multipl
     "Router": "",
     "UrlPath": {
       "Delimiter": "$",
-      "Segments": 0,
-      "IsHeaderManagement": false
+      "Headers": false,
+      "Segments": 0
     }
   }
 
 ``Router`` is required when the ``DynamicRouting`` object is present.
 It can be either a simple type name from ``Ocelot.ServiceDiscovery`` or a C# fully qualified type name.
-``UrlPath.Delimiter``, ``UrlPath.IsHeaderManagement``, and ``UrlPath.Segments`` are nullable in the schema, so each omitted property falls back independently to another configured source or the router's built-in default.
+``UrlPath.Delimiter``, ``UrlPath.Headers``, and ``UrlPath.Segments`` are nullable in the schema, so each omitted property falls back independently to another configured source or the router's built-in default.
 
   .. seealso::
     The actual schema is represented by the C# `FileDynamicRoutingOptions`_ class and its `FileDynamicRoutingUrlPathOptions`_ member.
@@ -257,7 +257,7 @@ For the built-in multiple-segment router:
         "UrlPath": {
           "Delimiter": "@",
           "Segments": 2,
-          "IsHeaderManagement": true
+          "Headers": true
         }
       }
     }
@@ -551,7 +551,7 @@ Then add the router options as a custom global configuration object:
       "MultipleSegmentUrlPathDynamicRouter": {
         "Delimiter": ":",
         "Segments": 2,
-        "IsHeaderManagement": true
+        "Headers": true
       }
     }
   }
@@ -644,11 +644,11 @@ If a positive segment count extends beyond the slash-delimited path segments, or
 
 Management headers
 ^^^^^^^^^^^^^^^^^^
-  * ``Ocelot-DynamicRouting-UrlPath-Segments``
-  * ``Ocelot-DynamicRouting-UrlPath-Delimiter``
+* ``Ocelot-DynamicRouting-UrlPath-Segments``
+* ``Ocelot-DynamicRouting-UrlPath-Delimiter``
 
 Header management is disabled by default: the router ignores management headers and uses its configured or overridden operation mode.
-To enable per-request control, set ``IsHeaderManagement`` to ``true``:
+To enable per-request control, set ``Headers`` to ``true``:
 
 .. code-block:: csharp
 
@@ -666,8 +666,21 @@ To enable per-request control, set ``IsHeaderManagement`` to ``true``:
       .AddDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(options =>
       {
           options.Delimiter = ':';
-          options.IsHeaderManagement = true;
+          options.Headers = true;
       });
+
+The same can be achieved via the ``UrlPath.Headers`` JSON option:
+
+.. code-block:: json
+  :emphasize-lines: 5
+  
+  "DynamicRouting": {
+    "Router": "MultipleSegmentUrlPathDynamicRouter",
+    "UrlPath": {
+      "Delimiter": ":",
+      "Headers": true // enable management by headers
+    }
+  }
 
 When enabled, the following headers take priority over compile-time or overridden values:
 
