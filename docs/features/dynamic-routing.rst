@@ -301,6 +301,9 @@ so no additional ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` call is re
 
 Feel free to enable dynamic routing in JSON without installing the required services.
 
+Built-in routers
+^^^^^^^^^^^^^^^^
+
 The currently available router types from the ``Ocelot.ServiceDiscovery`` namespace are:
 
 .. list-table:: Built-in Routers

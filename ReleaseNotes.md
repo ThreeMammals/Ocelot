@@ -25,15 +25,11 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [HTTP Handler options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#httphandleroptions) schema was extended for downstream credential handling.
 
-    The configuration model now exposes `UseCredentials` for route-level *HTTP handler* setup, allowing Ocelot to initialize `SocketsHttpHandler.Credentials` with the default network credentials used by the current execution context.
-    This complements the [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst) and [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst) features by enabling Windows-authenticated downstream calls to be configured per route without changing the broader gateway behavior.
+    The configuration model now exposes `UseCredentials` for route-level *HTTP handler* setup, allowing Ocelot to initialize `SocketsHttpHandler.Credentials` with the default network credentials used by the current execution context. This complements the [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst) and [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst) features by enabling Windows-authenticated downstream calls to be configured per route without changing the broader gateway behavior.
 
   * [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst): The "[Pass Through Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#pass-through-authentication-6)" feature.
 
-    When [HTTP Handler options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#httphandleroptions) `UseCredentials` is enabled for a route, Ocelot initializes `SocketsHttpHandler.Credentials` to use default credentials for the outbound HTTP request.
-    This is especially useful for Windows Integrated Authentication scenarios, including NTLM and Kerberos, where the downstream service or proxy expects the caller's identity to be propagated without explicitly setting credentials in code.
-    The setting is scoped to the route, which keeps authentication behavior predictable and avoids forcing a global credential policy across every downstream service.
-    For .NET developers, this is the same general pattern described by [WebClient.UseDefaultCredentials](https://learn.microsoft.com/en-us/dotnet/api/system.net.webclient.usedefaultcredentials), but applied at the Ocelot [HTTP Handler](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#httphandleroptions) level for downstream requests.
+    When [HTTP Handler options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#httphandleroptions) `UseCredentials` is enabled for a route, Ocelot initializes `SocketsHttpHandler.Credentials` to use default credentials for the outbound HTTP request. This is especially useful for Windows Integrated Authentication scenarios, including NTLM and Kerberos, where the downstream service or proxy expects the caller's identity to be propagated without explicitly setting credentials in code. The setting is scoped to the route, which keeps authentication behavior predictable and avoids forcing a global credential policy across every downstream service. For .NET developers, this is the same general pattern described by [WebClient.UseDefaultCredentials](https://learn.microsoft.com/en-us/dotnet/api/system.net.webclient.usedefaultcredentials), but applied at the Ocelot [HTTP Handler](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#httphandleroptions) level for downstream requests.
 
   * [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Route-level credential configuration was aligned with authorization scenarios through the "[Pass Through Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst#pass-through-authorization-1)" feature.
 
@@ -41,72 +37,48 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 * [Aggregation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst): The "[Upstream HTTP Methods](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst#upstream-http-methods-4)" feature was added by @crb02005 in pull request #1389.
 
-  Aggregate routes can now accept HTTP methods other than `GET` and proxy/forward request bodies to downstream services.
-  The `UpstreamHttpMethod` option is available per aggregate route and globally in `GlobalConfiguration`, and the two lists are merged.
-  The default method, used as a fallback when JSON configuration is absent, can also be customized in C# by overriding the `DefaultHttpMethod` property of `AggregatesCreator`.
+  Aggregate routes can now accept HTTP methods other than `GET` and proxy/forward request bodies to downstream services. The `UpstreamHttpMethod` option is available per aggregate route and globally in `GlobalConfiguration`, and the two lists are merged. The default method, used as a fallback when JSON configuration is absent, can also be customized in C# by overriding the `DefaultHttpMethod` property of `AggregatesCreator`.
 
 [RFC 7578]: https://www.rfc-editor.org/info/rfc7578/
 [Content-Type]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type
 
 * [Request Proxying](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/request-proxying.rst): The `multipart/form-data` [Content-Type] header handling was improved by @rodri-oliveira-dev in pull request #2421.
 
-  Ocelot now preserves multipart boundaries and file payloads when routing and multiplexing (aggregation) upload requests across downstream services, and the new documentation explains the supported scenarios and validation coverage for file uploads.
-  This feature is especially useful for BFF scenarios where a single upstream request may need to be routed to multiple downstream services, each of which may require access to the same uploaded files or form data.
-  Thorough testing was performed to ensure that Ocelot correctly handles multipart requests following [RFC 7578] specification.
+  Ocelot now preserves multipart boundaries and file payloads when routing and multiplexing (aggregation) upload requests across downstream services, and the new documentation explains the supported scenarios and validation coverage for file uploads. This feature is especially useful for BFF scenarios where a single upstream request may need to be routed to multiple downstream services, each of which may require access to the same uploaded files or form data. Thorough testing was performed to ensure that Ocelot correctly handles multipart requests following [RFC 7578] specification.
 
-* [Dynamic Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst): Service discovery routing is now backed by the pluggable `IDynamicRouting` and `IUrlPathDynamicRouting` abstractions.
-  A major upgrade of *dynamic routing* under issue #1188 (pull request #1198) introduces a new "Built-in Dynamic Routers" feature by @mantasaudickas (idea) and @raman-m (implementation).
-  It also has a dedicated [Dynamic Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst) chapter after extraction from the [Service Discovery](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicediscovery.rst) chapter.
+* [Dynamic Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst): Service discovery routing is now backed by the pluggable `IDynamicRouting` and `IUrlPathDynamicRouting` abstractions. A major upgrade of *dynamic routing* under issue #1188 (pull request #1198) introduces a new "Built-in Dynamic Routers" feature by @mantasaudickas (idea) and @raman-m (implementation). It also has a dedicated [Dynamic Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst) chapter after extraction from the [Service Discovery](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicediscovery.rst) chapter.
 
-  The default "[URL-Path Router](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#url-path-router)" extracts a service name from the first path segment and supports service namespaces.
-  The new "[Multiple Segment URL-Path Router](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#multiple-segment-url-path-router)" supports slash-containing service names in delimiter or segment-count mode, including opt-in [request management headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#request-management-headers),
-  encoded delimiters, DI options, derived custom routers, and dynamic downstream path callbacks.
-  Applications can replace the [built-in dynamic routers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#built-in-dynamic-routers) through the `AddDynamicRouting` or `AddOcelotDynamicRouting` [dependency injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst) helpers.
+  The default "[URL-Path Router](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#url-path-router)" extracts a service name from the first path segment and supports service namespaces. The new "[Multiple Segment URL-Path Router](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#multiple-segment-url-path-router)" supports slash-containing service names in delimiter or segment-count mode, including opt-in request [management headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#management-headers), encoded delimiters, DI options, derived custom routers, and dynamic downstream path callbacks. Applications can replace the [built-in dynamic routers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#built-in-routers) through the `AddDynamicRouting` or `AddOcelotDynamicRouting` [dependency injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst) helpers.
 
-  The new [dynamic routing schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamic-routing-schema) also allows [global configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#global-configuration) `DynamicRouting` JSON section to identify a router by either a simple type name from `Ocelot.ServiceDiscovery` or a C# fully qualified type name.
-  `UrlPath` configures `Delimiter`, `Segments`, and header management.
-  Invalid router names are rejected by the configuration validator during Ocelot startup, and the existing direct `IConfiguration` [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#custom-properties) section remains the highest-priority option source.
+  The new [DynamicRouting Options Schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamicrouting-options-schema) also allows [global configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#global-configuration) `DynamicRouting` JSON section to identify a router by either a simple type name from `Ocelot.ServiceDiscovery` or a C# fully qualified type name. `UrlPath` configures `Delimiter`, `Segments`, and header management. Invalid router names are rejected by the configuration validator during Ocelot startup, and the existing direct `IConfiguration` [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#extend-with-custom-properties) section remains the highest-priority option source.
 
-  [Configuration reloading recipes](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#configuration-reloading-recipes) help set up `MultipleSegmentUrlPathDynamicRouter` to observe live `FileGlobalConfiguration` [dynamic routing options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamic-routing-schema),
-  so `UrlPath` values can be refreshed by a JSON provider with `reloadOnChange` or by the Administration API without restarting Ocelot.
-  Advanced applications can opt into the pilot `DynamicRouterDispatcher` service to switch the concrete router at runtime; the default `UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
+  Configuration [Reloading recipes](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#reloading-recipes) help set up `MultipleSegmentUrlPathDynamicRouter` to observe live `FileGlobalConfiguration` [dynamic routing options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamicrouting-options-schema), so `UrlPath` values can be refreshed by a JSON provider with [Reload On Change](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change) or by the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api) without restarting Ocelot. Advanced applications can opt into the pilot `DynamicRouterDispatcher` service to switch the concrete router at runtime; the default `UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
 ### :up: What's Updated?
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
 
-  * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [global configuration schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#global-configuration) now includes `DynamicRouting`, with nested `Router` and `UrlPath` options.
-    Administration-based configuration replacement and `IConfiguration` reloads now refresh the monitored global options in [configuration reloading](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#configuration-reloading).
-    When a complete replacement is submitted through the Administration API, [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#custom-properties) omitted from the new document are not retained.
+  * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [global configuration schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#global-configuration-schema) now includes `DynamicRouting`, with nested `Router` and `UrlPath` options. Administration-based configuration replacement and `IConfiguration` reloads now refresh the monitored global options in [configuration reloading](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change). When a complete replacement is submitted through the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api), [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#extend-with-custom-properties) omitted from the new document are not retained.
 
-  * [Service Discovery](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicediscovery.rst): Added `IDynamicRouting` abstraction for service-name, downstream-path, and service-state mapping, plus `IUrlPathDynamicRouting` for URL-path-aware implementations.
-    The [built-in dynamic routers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#built-in-dynamic-routers) are `UrlPathDynamicRouter` (the default first-segment router), `MultipleSegmentUrlPathDynamicRouter` (delimiter/segment-count router), and the opt-in `DynamicRouterDispatcher` for live router switching.
+  * [Service Discovery](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicediscovery.rst): Added `IDynamicRouting` abstraction for service-name, downstream-path, and service-state mapping, plus `IUrlPathDynamicRouting` for URL-path-aware implementations. The [built-in dynamic routers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dr-built-in-routers) are `UrlPathDynamicRouter` (the default first-segment router), `MultipleSegmentUrlPathDynamicRouter` (delimiter/segment-count router), and the opt-in `DynamicRouterDispatcher` for live router switching.
 
-  * [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): Added `IServiceCollection` extensions:
-    `AddOcelotDynamicRouting()`, `AddOcelotDynamicRouting<T>()`,
-    `AddOcelotDynamicRouting<T>(Action{})`, and `AddOcelotDynamicRouting<T>(bool)`.
+  * [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): Added `IServiceCollection` extensions: `AddOcelotDynamicRouting()`, `AddOcelotDynamicRouting<T>()`, `AddOcelotDynamicRouting<T>(Action{})`, and `AddOcelotDynamicRouting<T>(bool)`.
     `IOcelotBuilder` now exposes the matching `AddDynamicRouting<T>()`, configured-options, and header-management overloads.
 
-### :warning: Breaking Changes (IBC)
+### :warning: Breaking Changes
 
 1. Introduced in pull request #1198:
 
-* `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`.
-  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
-  Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`.
-  Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
+* (IBC) `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`. The previous string-based overload remains but is obsolete; custom providers must implement the request-based method. Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`. Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
 
-* `GlobalConfiguration.DynamicRouting` is now a reserved schema section.
-  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
+* `GlobalConfiguration.DynamicRouting` is now a reserved schema section. Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
 
-* The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters.
-  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+* (IBC) The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters. Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
 
-* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`:
-  `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
+* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`: `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
   Update namespaces in downstream applications.
 
-* `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
+* (IBC) `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
 
 ### :package: Patches
 
