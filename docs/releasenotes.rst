@@ -32,7 +32,7 @@ It is recommended to read all :ref:`release-notes` if you have deployed the Ocel
 
 ..  - `25.0.1`_, on September 14, 2026: Reference SDK `10.0.401`_ (Runtime `10.0.12 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.12/10.0.12.md>`_)
 ..  - `25.0.2`_, on October 15, 2026: Reference SDK `10.0.402`_ (Runtime `10.0.13 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.13/10.0.13.md>`_).
-..    Hotfix for bugs `2352`_ and `2428`_, a :ref:`Dynamic Routing <sd-dynamic-routing>` patch.
+..    Hotfix for bugs `2352`_ and `2428`_, a :doc:`../features/dynamic-routing` patch.
 ..  - `25.0.3`_, on November 17, 2026: Reference SDK `10.0.404`_ (Runtime `10.0.15 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.15/10.0.15.md>`_).
 ..    .NET 8/9 support has ended; the ``net8.0`` and ``net9.0`` target frameworks remain in this patch.
 
@@ -97,12 +97,67 @@ To be added...
   This feature is especially useful for BFF scenarios where a single upstream request may need to be routed to multiple downstream services, each of which may require access to the same uploaded files or form data.
   Thorough testing was performed to ensure that Ocelot correctly handles multipart requests following `RFC 7578`_ specification.
 
-{ features in development } 
+.. _@mantasaudickas: https://github.com/mantasaudickas
+.. _@raman-m: https://github.com/raman-m
+.. _1198: https://github.com/ThreeMammals/Ocelot/pull/1198
+
+* :doc:`../features/dynamic-routing`: Service discovery routing is now backed by the pluggable :class:`IDynamicRouting` and :class:`IUrlPathDynamicRouting` abstractions.
+  A major upgrade of *dynamic routing* introduces a new ":ref:`Built-in Dynamic Routers <dr-built-in-routers>`" feature by `@mantasaudickas`_ (idea) and `@raman-m`_ (implementation) in pull request 1198_.
+  And there is its own dedicated ":doc:`../features/dynamic-routing`" chapter in the documentation after extraction from the ":doc:`../features/servicediscovery`" chapter.
+
+  The default ":ref:`dr-url-path-router`" extracts a service name from the first path segment and supports service namespaces.
+  The new ":ref:`Multiple Segment URL Path Router <dr-multiple-segment-url-path-router>`" supports slash-containing service names in delimiter or segment-count mode, including opt-in request :ref:`dr-management-headers`,
+  encoded delimiters, DI options, derived custom routers, and dynamic downstream path callbacks.
+  Applications can replace the :ref:`dr-built-in-routers` through the ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` :doc:`dependency injection <../features/dependencyinjection>` helpers.
+
+  The new :ref:`dr-dynamic-routing-schema` also allows the :ref:`global configuration <dr-global-configuration>` ``DynamicRouting`` JSON section to identify a router by either a simple type name from ``Ocelot.ServiceDiscovery`` or a C# fully qualified type name.
+  ``UrlPath`` configures ``Delimiter``, ``Segments``, and ``Headers`` management.
+  Invalid router names are rejected by the configuration validator during Ocelot startup, and the existing direct :class:`IConfiguration` :ref:`custom properties <config-custom-properties>` section remains the highest-priority option source.
+
+  Configuration :ref:`dr-configuration-reloading-recipes` help to set up :class:`MultipleSegmentUrlPathDynamicRouter` to observe live :class:`FileGlobalConfiguration` :ref:`DynamicRouting options <dr-dynamic-routing-schema>`,
+  so ``UrlPath`` values can be refreshed by a JSON provider with :ref:`config-reload-on-change` or by the :ref:`administration-api` without restarting Ocelot.
+  Advanced applications can opt into the pilot :class:`DynamicRouterDispatcher` service to switch the concrete router at runtime; the default :class:`UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
 🆙 What's Updated?
 --------------------
+.. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
 
-{ updates in development } 
+* The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
+
+  * :doc:`../features/configuration`: The :ref:`config-global-configuration-schema` now includes ``DynamicRouting``, with nested ``Router`` and ``UrlPath`` options.
+    Administration-based configuration replacement and :class:`IConfiguration` reloads now refresh the monitored global options on ":ref:`config-reload-on-change`".
+    When a complete replacement is submitted through the :ref:`administration-api`, :ref:`custom properties <config-custom-properties>` omitted from the new document are not retained.
+
+  * :doc:`../features/servicediscovery`: Added :class:`IDynamicRouting` abstraction for service-name, downstream-path, and service-state mapping, plus :class:`IUrlPathDynamicRouting` for URL-path-aware implementations.
+    The :ref:`dr-built-in-routers` are :class:`UrlPathDynamicRouter` (the default first-segment router), :class:`MultipleSegmentUrlPathDynamicRouter` (delimiter/segment-count router), and the opt-in :class:`DynamicRouterDispatcher` for live router switching.
+
+  * :doc:`../features/dependencyinjection`: Added :class:`IServiceCollection` extensions:
+    ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<T>()``,
+    ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
+    :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+⚠️ Breaking Changes
+------------------------
+
+1. Introduced in pull request 1198_:
+
+* (IBC) :class:`IDownstreamRouteProvider` now requires ``Route Get(HttpRequest, out IEnumerable<Error>)``.
+  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
+  Custom service-name extraction must now implement :class:`IDynamicRouting` (or :class:`IUrlPathDynamicRouting`) and be registered as :class:`IDynamicRouting`.
+  Consequently, :class:`DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an :class:`IDynamicRouting` dependency now.
+
+* ``GlobalConfiguration.DynamicRouting`` is now a reserved schema section.
+  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required ``Router`` value and supported option shape.
+
+* (IBC) The public :class:`FileAndInternalConfigurationSetter` constructor now has optional :class:`IConfiguration` and :class:`IOptionsMonitorCache{FileGlobalConfiguration}` parameters.
+  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* Downstream path-manipulation public types moved from ``Ocelot.PathManipulation`` and ``Ocelot.DownstreamPathManipulation.Middleware`` into ``Ocelot.DownstreamPathManipulation``:
+  :class:`IChangeDownstreamPathTemplate`, :class:`ChangeDownstreamPathTemplate`, and :class:`ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* (IBC) :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
+  Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
 
 📦 Patches Included
 ---------------------
