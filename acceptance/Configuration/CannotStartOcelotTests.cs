@@ -5,6 +5,18 @@ public class CannotStartOcelotTests : Steps
     private Exception _ex;
 
     [Fact]
+    public async Task Should_throw_exception_if_dynamic_routing_type_is_not_found()
+    {
+        var invalidConfig = GivenConfiguration();
+        invalidConfig.GlobalConfiguration.DynamicRouting = new("MissingDynamicRouter");
+        GivenThereIsAConfiguration(invalidConfig);
+
+        await WhenIAmTryingToStartOcelot();
+
+        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: DynamicRouting.Router 'MissingDynamicRouter' must be a concrete IDynamicRouting type name in Ocelot.ServiceDiscovery or a fully qualified type name.{NL}");
+    }
+
+    [Fact]
     [Trait("Bug", "580")] // https://github.com/ThreeMammals/Ocelot/issues/580
     [Trait("Feat", "584")] // https://github.com/ThreeMammals/Ocelot/pull/584
     public async Task Should_throw_exception_if_cannot_start_because_service_discovery_provider_specified_in_config_but_no_service_discovery_provider_registered_with_dynamic_re_routes()
