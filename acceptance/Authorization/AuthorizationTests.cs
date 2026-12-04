@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration.File;
 using Ocelot.Testing.Authentication;
 using System.Security.Claims;
@@ -285,4 +286,117 @@ public sealed class AuthorizationTests : AuthorizationSteps
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
     }
     #endregion PR 1478
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "24.1.0")]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("OPTIONS", false)]
+    [InlineData("OPTIONS", true)]
+    public async Task Should_skip_authorization_of_options_request_if_it_is_forwarded_as_options(
+        string downstreamMethod, bool routeIsAuthorized)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, allowAnonymous: !routeIsAuthorized, method: HttpMethods.Options);
+        route.DownstreamHttpMethod = downstreamMethod;
+        if (routeIsAuthorized)
+        {
+            route.RouteClaimsRequirement = new() { { "CustomerId", "111" } };
+        }
+
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAServiceRunningOn(port, "/", ReturnRequestMethod);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await WhenIOptionsUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync(HttpMethods.Options);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "24.1.0")]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData("POST", false)]
+    [InlineData("DELETE", false)]
+    [InlineData("POST", true)]
+    [InlineData("DELETE", true)]
+    public async Task Should_reject_options_request_transformed_to_non_options_when_not_authorized(
+        string downstreamMethod, bool authorizeByScope)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port,
+            scopes: authorizeByScope ? ["admin"] : null,
+            method: HttpMethods.Options);
+        route.DownstreamHttpMethod = downstreamMethod;
+        if (!authorizeByScope)
+        {
+            route.RouteClaimsRequirement = new() { { "CustomerId", "111" } };
+        }
+
+        var configuration = GivenConfiguration(route);
+
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenIHaveAToken();
+        GivenIHaveAddedATokenToMyRequest();
+        await WhenIOptionsUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "24.1.0")]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData("POST", false)]
+    [InlineData("DELETE", false)]
+    [InlineData("POST", true)]
+    [InlineData("DELETE", true)]
+    public async Task Should_forward_options_request_transformed_to_non_options_when_authorized(
+        string downstreamMethod, bool authorizeByScope)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port,
+            scopes: authorizeByScope ? [OcelotScopes.Api] : null,
+            method: HttpMethods.Options);
+        route.DownstreamHttpMethod = downstreamMethod;
+        if (!authorizeByScope)
+        {
+            route.RouteClaimsRequirement = new() { { "CustomerId", "111" } };
+        }
+
+        var configuration = GivenConfiguration(route);
+
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        GivenThereIsAServiceRunningOn(port, "/", ReturnRequestMethod);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        if (authorizeByScope)
+        {
+            await GivenIHaveAToken();
+        }
+        else
+        {
+            await GivenIHaveATokenWithClaims([new("CustomerId", "111")]);
+        }
+
+        GivenIHaveAddedATokenToMyRequest();
+        await WhenIOptionsUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync(downstreamMethod);
+    }
+
+    private static async Task ReturnRequestMethod(HttpContext context)
+    {
+        context.Response.StatusCode = (int)HttpStatusCode.OK;
+        await context.Response.WriteAsync(context.Request.Method, context.RequestAborted);
+    }
 }
