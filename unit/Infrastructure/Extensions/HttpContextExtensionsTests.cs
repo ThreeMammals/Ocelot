@@ -68,6 +68,8 @@ public class HttpContextExtensionsTests
     }
 
     [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData(null, true)]
     [InlineData("OPTIONS", true)]

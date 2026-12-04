@@ -289,7 +289,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "24.1.0")]
+    [Trait("Release", "26.0.0")]
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData(null, false)]
     [InlineData(null, true)]
@@ -319,7 +319,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "24.1.0")]
+    [Trait("Release", "26.0.0")]
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData("POST", false)]
     [InlineData("DELETE", false)]
@@ -353,7 +353,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "24.1.0")]
+    [Trait("Release", "26.0.0")]
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData("POST", false)]
     [InlineData("DELETE", false)]

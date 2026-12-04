@@ -114,47 +114,6 @@ public class AuthorizationMiddlewareTests : UnitTest
         Assert.Equal("No match", actual.Message);
     }
 
-    [Theory]
-    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
-    [InlineData("POST")]
-    [InlineData("DELETE")]
-    public async Task Should_authorize_options_request_if_route_transforms_method(string downstreamMethod)
-    {
-        // Arrange
-        GivenTheDownStreamRouteIs(new(), GivenOptionsRoute(downstreamMethod));
-        _httpContext.Request.Method = HttpMethods.Options;
-        GivenScopesAuthorizerReturns(new OkResponse<bool>(true));
-        GivenClaimsAuthorizerReturns(new OkResponse<bool>(false));
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        ThenScopesAuthorizerIsCalled();
-        ThenClaimsAuthorizerIsCalled();
-        var error = Assert.Single(_httpContext.Items.Errors());
-        Assert.IsType<UnauthorizedError>(error);
-    }
-
-    [Theory]
-    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
-    [InlineData(null)]
-    [InlineData("OPTIONS")]
-    public async Task Should_not_authorize_options_request_if_it_is_forwarded_as_options(string downstreamMethod)
-    {
-        // Arrange
-        GivenTheDownStreamRouteIs(new(), GivenOptionsRoute(downstreamMethod));
-        _httpContext.Request.Method = HttpMethods.Options;
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        ThenScopesAuthorizerIsCalled(Times.Never);
-        ThenClaimsAuthorizerIsCalled(Times.Never);
-        Assert.Empty(_httpContext.Items.Errors());
-    }
-
     private static DownstreamRoute GivenOptionsRoute(string downstreamMethod) => new DownstreamRouteBuilder()
         .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
         .WithUpstreamHttpMethod([HttpMethods.Options])
@@ -185,4 +144,49 @@ public class AuthorizationMiddlewareTests : UnitTest
         => _claimsAuthorizer.Verify(
             x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<List<PlaceholderNameAndValue>>()),
             times ?? Times.Once);
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task Should_authorize_options_request_if_route_transforms_method(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new(), GivenOptionsRoute(downstreamMethod));
+        _httpContext.Request.Method = HttpMethods.Options;
+        GivenScopesAuthorizerReturns(new OkResponse<bool>(true));
+        GivenClaimsAuthorizerReturns(new OkResponse<bool>(false));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenScopesAuthorizerIsCalled();
+        ThenClaimsAuthorizerIsCalled();
+        var error = Assert.Single(_httpContext.Items.Errors());
+        Assert.IsType<UnauthorizedError>(error);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null)]
+    [InlineData("OPTIONS")]
+    public async Task Should_not_authorize_options_request_if_it_is_forwarded_as_options(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new(), GivenOptionsRoute(downstreamMethod));
+        _httpContext.Request.Method = HttpMethods.Options;
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenScopesAuthorizerIsCalled(Times.Never);
+        ThenClaimsAuthorizerIsCalled(Times.Never);
+        Assert.Empty(_httpContext.Items.Errors());
+    }
 }
