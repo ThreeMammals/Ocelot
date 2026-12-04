@@ -64,14 +64,18 @@ Another option is preparing before the actual authorization in ``PreAuthorizatio
         }
     });
 
-.. note::
-  ``OPTIONS`` requests are not authorized, neither by scopes nor by ``RouteClaimsRequirement``, as long as they are forwarded downstream as ``OPTIONS``.
-  If the route changes the method with ``DownstreamHttpMethod``, they are authorized as usual.
-  For more details, refer to the ":ref:`authentication-options-requests`" section of the :doc:`../features/authentication` chapter.
+.. _authorization-options-requests:
+
+``OPTIONS`` Requests [#f1]_
+---------------------------
+
+``OPTIONS`` requests are not authorized, neither by scopes nor by ``RouteClaimsRequirement``, as long as they are forwarded downstream as ``OPTIONS``.
+If the route changes the method with ``DownstreamHttpMethod``, they are authorized as usual.
+For more details, refer to the ":ref:`OPTIONS Requests <authentication-options-requests>`" section of the :doc:`../features/authentication` chapter.
 
 .. _authorization-pass-through:
 
-Pass Through Authorization [#f1]_
+Pass Through Authorization [#f2]_
 ---------------------------------
 
   MS Learn: `Configure Windows Authentication in ASP.NET Core <https://learn.microsoft.com/en-us/aspnet/core/security/authentication/windowsauth>`_
@@ -164,10 +168,13 @@ It would be worth adding the following to the *roadmap*:
 
 """"
 
-.. [#f1] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [`239`_, `657`_, `2121`_], implemented in pull request `1521`_, and released as part of version `25.1`_.
+.. [#f1] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
+.. [#f2] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
 
 .. _239: https://github.com/ThreeMammals/Ocelot/issues/239
 .. _657: https://github.com/ThreeMammals/Ocelot/issues/657
 .. _2121: https://github.com/ThreeMammals/Ocelot/issues/2121
 .. _1521: https://github.com/ThreeMammals/Ocelot/pull/1521
-.. _25.1: https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0

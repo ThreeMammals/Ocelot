@@ -259,13 +259,15 @@ This provides a way to restrict access to a route on a per-scope basis.
 
 .. _authentication-options-requests:
 
-``OPTIONS`` Requests
---------------------
+``OPTIONS`` Requests [#f6]_
+---------------------------
 
 Ocelot does not authenticate or authorize ``OPTIONS`` requests, so that CORS preflight requests, which never carry credentials, can reach the downstream service.
 This exemption applies only when the request is forwarded downstream as ``OPTIONS``.
 If the route uses :doc:`../features/methodtransformation` and its ``DownstreamHttpMethod`` is another method, for example ``POST``, the ``OPTIONS`` request is authenticated and authorized like any other request.
 Otherwise an anonymous client could send ``OPTIONS`` to a protected route and the downstream service would receive an unauthenticated ``POST``.
+
+This behavior was reviewed and corrected after the publication of the `GHSA-3jpf-4rxj-6xx5`_ security advisory.
 
 .. _authentication-jwt-tokens:
 
@@ -390,7 +392,7 @@ Links
 
 .. _authentication-pass-through:
 
-Pass Through Authentication [#f6]_
+Pass Through Authentication [#f7]_
 ----------------------------------
 
   MS Learn: `Configure Windows Authentication in ASP.NET Core <https://learn.microsoft.com/en-us/aspnet/core/security/authentication/windowsauth>`_
@@ -469,7 +471,11 @@ Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussion
 .. [#f5] The ":ref:`authentication-allowed-scopes`" feature fully supports `RFC 8693`_ (OAuth 2.0 Token Exchange) for the ``scope`` claim in the ``ScopesAuthorizer`` service, which is part of the :ref:`authorization-middleware`.
   Refer to section `4.2. "scope" (Scopes) Claim`_.
   This enhancement was requested in bug `913`_, fixed in pull request `1478`_, and the patch was rolled out as part of the `24.1`_ release.
-.. [#f6] The ":ref:`Pass Through Authentication <authentication-pass-through>`" feature was requested in issues [`239`_, `657`_, `2121`_], implemented in pull request `1521`_, and released as part of version `25.1`_.
+.. [#f6] The ``OPTIONS`` exemption was introduced for authentication in version `12.0.1`_ by issue 633_ and pull request 634_, then extended to authorization in version `13.5.1`_ by issue 993_ and pull request 996_.
+  The ``DownstreamHttpMethod`` transformation was added in version `14.0.8`_.
+  Together, these features allowed an unauthenticated ``OPTIONS`` request to be transformed into another downstream method, so versions from `14.0.8`_ through `25.0.3`_ were affected by advisory `GHSA-3jpf-4rxj-6xx5`_.
+  Pull request 2446_ fixes the bypass and is scheduled for release in version `26.0`_.
+.. [#f7] The ":ref:`Pass Through Authentication <authentication-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `25.1`_.
 
 .. _RFC 8693: https://datatracker.ietf.org/doc/html/rfc8693
 .. _4.2. "scope" (Scopes) Claim: https://datatracker.ietf.org/doc/html/rfc8693#name-scope-scopes-claim
@@ -485,11 +491,23 @@ Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussion
 .. _1478: https://github.com/ThreeMammals/Ocelot/pull/1478
 .. _1521: https://github.com/ThreeMammals/Ocelot/pull/1521
 .. _1580: https://github.com/ThreeMammals/Ocelot/issues/1580
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
 .. _2114: https://github.com/ThreeMammals/Ocelot/pull/2114
 .. _2121: https://github.com/ThreeMammals/Ocelot/issues/2121
 .. _2316: https://github.com/ThreeMammals/Ocelot/issues/2316
 .. _2336: https://github.com/ThreeMammals/Ocelot/pull/2336
+.. _633: https://github.com/ThreeMammals/Ocelot/issues/633
+.. _634: https://github.com/ThreeMammals/Ocelot/pull/634
+.. _993: https://github.com/ThreeMammals/Ocelot/issues/993
+.. _996: https://github.com/ThreeMammals/Ocelot/pull/996
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+.. _12.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/12.0.1
+.. _13.5.1: https://github.com/ThreeMammals/Ocelot/releases/tag/13.5.1
+.. _14.0.8: https://github.com/ThreeMammals/Ocelot/releases/tag/14.0.8
 .. _23.0: https://github.com/ThreeMammals/Ocelot/releases/tag/23.0.0
 .. _24.1: https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
+.. _25.0.2: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.2
+.. _25.0.3: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.3
 .. _25.1: https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
