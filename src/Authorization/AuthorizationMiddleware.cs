@@ -27,7 +27,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
     {
         var route = context.Items.DownstreamRoute();
 
-        if (!context.IsOptionsMethod() && route.IsAuthenticated)
+        if (!context.IsForwardedAsOptions(route) && route.IsAuthenticated)
         {
             var authorized = _scopesAuthorizer.Authorize(context.User, route.AuthenticationOptions.AllowedScopes);
             if (authorized.IsError)
@@ -49,7 +49,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
             }
         }
 
-        if (!context.IsOptionsMethod() && route.IsAuthorized)
+        if (!context.IsForwardedAsOptions(route) && route.IsAuthorized)
         {
             var authorized = _claimsAuthorizer.Authorize(context.User, route.RouteClaimsRequirement, context.Items.TemplatePlaceholderNameAndValues());
             if (authorized.IsError)

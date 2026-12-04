@@ -99,6 +99,56 @@ public class AuthenticationMiddlewareTests : UnitTest
         ThenTheUserIsAuthenticated();
     }
 
+    [Theory]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("OPTIONS")]
+    public async Task Should_call_next_middleware_if_options_request_is_forwarded_as_options(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new DownstreamRouteBuilder()
+            .WithUpstreamHttpMethod([HttpMethods.Options])
+            .WithDownStreamHttpMethod(downstreamMethod)
+            .WithAuthenticationOptions(new(null, ["Fail"]))
+            .Build());
+        GivenTheRequestIsUsingMethod(HttpMethods.Options);
+        GivenTheAuthenticationIsFail();
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.True(_isNextCalled);
+        ThenTheUserIsAuthenticated();
+        _authentication.Verify(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Theory]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task Should_authenticate_options_request_if_route_transforms_method(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new DownstreamRouteBuilder()
+            .WithUpstreamHttpMethod([HttpMethods.Options])
+            .WithDownStreamHttpMethod(downstreamMethod)
+            .WithAuthenticationOptions(new(null, ["Fail"]))
+            .Build());
+        GivenTheRequestIsUsingMethod(HttpMethods.Options);
+        GivenTheAuthenticationIsFail();
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.False(_isNextCalled);
+        ThenTheUserIsNotAuthenticated();
+        _httpContext.Items.Errors().Single().ShouldBeOfType<UnauthenticatedError>();
+    }
+
     [Fact]
     [Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
     [Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580

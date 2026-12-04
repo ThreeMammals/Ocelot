@@ -64,6 +64,11 @@ Another option is preparing before the actual authorization in ``PreAuthorizatio
         }
     });
 
+.. note::
+  ``OPTIONS`` requests are not authorized, neither by scopes nor by ``RouteClaimsRequirement``, as long as they are forwarded downstream as ``OPTIONS``.
+  If the route changes the method with ``DownstreamHttpMethod``, they are authorized as usual.
+  For more details, refer to the ":ref:`authentication-options-requests`" section of the :doc:`../features/authentication` chapter.
+
 .. _authorization-pass-through:
 
 Pass Through Authorization [#f1]_

@@ -257,6 +257,16 @@ This provides a way to restrict access to a route on a per-scope basis.
   a combination of the route scheme (``AuthenticationProviderKeys`` array) and its *allowed scopes* might be required, since new *allowed scopes* could belong to another authentication provider's security model.
   For more details, refer to the ":ref:`Configuration and AllowAnonymous <authentication-configuration>`" and ":ref:`Global Configuration <authentication-global-configuration>`" sections.
 
+.. _authentication-options-requests:
+
+``OPTIONS`` Requests
+--------------------
+
+Ocelot does not authenticate or authorize ``OPTIONS`` requests, so that CORS preflight requests, which never carry credentials, can reach the downstream service.
+This exemption applies only when the request is forwarded downstream as ``OPTIONS``.
+If the route uses :doc:`../features/methodtransformation` and its ``DownstreamHttpMethod`` is another method, for example ``POST``, the ``OPTIONS`` request is authenticated and authorized like any other request.
+Otherwise an anonymous client could send ``OPTIONS`` to a protected route and the downstream service would receive an unauthenticated ``POST``.
+
 .. _authentication-jwt-tokens:
 
 JWT Tokens
