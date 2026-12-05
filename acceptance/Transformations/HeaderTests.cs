@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Ocelot.Configuration.File;
 using Ocelot.Middleware;
 using System.Net.Sockets;
@@ -309,11 +311,52 @@ public sealed class HeaderTests : Steps
         ThenTheResponseHeaderIs(X_Forwarded_By, configuration.GlobalConfiguration.BaseUrl);
     }
 
+    [Theory]
+    [Trait("Feat", "2193")] // https://github.com/ThreeMammals/Ocelot/issues/2193
+    [Trait("PR", "2201")] // https://github.com/ThreeMammals/Ocelot/pull/2201
+    [InlineData(false, "http")]
+    [InlineData(false, "https")]
+    [InlineData(true, "http")]
+    [InlineData(true, "https")]
+    public async Task ShouldApplyUpstreamSchemeToXForwardedProtoHeader(bool global, string upstreamScheme)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenDefaultRoute(port);
+        var configuration = GivenConfiguration(route);
+        if (global)
+        {
+            configuration.GlobalConfiguration.UpstreamHeaderTransform.Add(X_Forwarded_Proto, "{UpstreamScheme}");
+        }
+        else
+        {
+            route.UpstreamHeaderTransform.Add(X_Forwarded_Proto, "{UpstreamScheme}");
+        }
+
+        GivenThereIsAServiceEchoingAHeader(port, HttpStatusCode.OK, X_Forwarded_Proto);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithUseForwardedHeaders);
+        GivenIAddAHeader(X_Forwarded_Proto, upstreamScheme);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync($"{X_Forwarded_Proto}: {upstreamScheme}");
+    }
+
     private static string GetRemoteIpAddress(HttpContext context)
     {
         var ip = context.Connection.RemoteIpAddress
                 ?? Dns.GetHostAddresses(string.Empty).FirstOrDefault(a => a.AddressFamily != AddressFamily.InterNetworkV6);
         return ip.ToString();
+    }
+
+    private static void WithUseForwardedHeaders(IApplicationBuilder app)
+    {
+        app.UseForwardedHeaders(new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedProto,
+        });
+        app.UseOcelot().GetAwaiter().GetResult();
     }
 
     private int _count;
