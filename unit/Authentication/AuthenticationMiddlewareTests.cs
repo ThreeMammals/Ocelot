@@ -178,10 +178,10 @@ public class AuthenticationMiddlewareTests : UnitTest
 
         // Assert
         ThenTheUserIsNotAuthenticated();
-        _httpContext.User.Identity.IsAuthenticated.ShouldBeFalse();
-        _logWarningMessages.Count.ShouldBe(1);
-        _logWarningMessages.First().ShouldStartWith("Client has NOT been authenticated for path");
-        _httpContext.Items.Errors().First().ShouldBeOfType<UnauthenticatedError>();
+        Assert.False(_httpContext.User.Identity.IsAuthenticated);
+        Assert.Single(_logWarningMessages);
+        Assert.StartsWith("Client has NOT been authenticated for path", _logWarningMessages.First());
+        Assert.IsType<UnauthenticatedError>(_httpContext.Items.Errors().First());
     }
 
     private void GivenHappyPath(bool isHappy = true, string userName = null)
@@ -214,11 +214,11 @@ public class AuthenticationMiddlewareTests : UnitTest
         // Assert
         ThenTheUserIsNotAuthenticated();
         Assert.False(_isNextCalled);
-        _httpContext.User.Identity.IsAuthenticated.ShouldBeFalse();
-        _logInformationMessages.Count.ShouldBe(1);
-        _logWarningMessages.Count.ShouldBe(1);
-        _logWarningMessages[0].ShouldBe("Client has NOT been authenticated for path '' and pipeline error set. UnauthenticatedError: Request for authenticated route '' was unauthenticated!;");
-        _httpContext.Items.Errors().Count.ShouldBe(1);
+        Assert.False(_httpContext.User.Identity.IsAuthenticated);
+        Assert.Single(_logInformationMessages);
+        Assert.Single(_logWarningMessages);
+        Assert.Equal("Client has NOT been authenticated for path '' and pipeline error set. UnauthenticatedError: Request for authenticated route '' was unauthenticated!;", _logWarningMessages[0]);
+        Assert.Single(_httpContext.Items.Errors());
         var e = _httpContext.Items.Errors()[0];
         Assert.IsType<UnauthenticatedError>(e);
         Assert.Equal("Request for authenticated route '' was unauthenticated!", e.Message);
@@ -287,11 +287,11 @@ public class AuthenticationMiddlewareTests : UnitTest
 
         // Assert
         ThenTheUserIsAuthenticated("The user is NOT authenticated");
-        _httpContext.User.Identity.IsAuthenticated.ShouldBeFalse();
-        _logWarningMessages.Count.ShouldBe(0);
-        _logInformationMessages.Count.ShouldBe(1);
-        _logInformationMessages[0].ShouldBe("No authentication is required for the path '' in the route /Should_not_call_next_middleware_and_return_no_result_if_providers_keys_are_empty.");
-        _httpContext.Items.Errors().Count(e => e.GetType() == typeof(UnauthenticatedError)).ShouldBe(0);
+        Assert.False(_httpContext.User.Identity.IsAuthenticated);
+        Assert.Empty(_logWarningMessages);
+        Assert.Single(_logInformationMessages);
+        Assert.Equal("No authentication is required for the path '' in the route /Should_not_call_next_middleware_and_return_no_result_if_providers_keys_are_empty.", _logInformationMessages[0]);
+        Assert.DoesNotContain(_httpContext.Items.Errors(), e => e.GetType() == typeof(UnauthenticatedError));
     }
 
     [Fact]
@@ -364,7 +364,7 @@ public class AuthenticationMiddlewareTests : UnitTest
     private void ThenTheUserIsAuthenticated(string expected = null)
     {
         var content = _httpContext.Response.Body.AsString();
-        content.ShouldBe(expected ?? "The user is authenticated");
+        Assert.Equal(expected ?? "The user is authenticated", content);
     }
 
     private void ThenTheUserIsNotAuthenticated(string expected = null)
@@ -372,8 +372,8 @@ public class AuthenticationMiddlewareTests : UnitTest
         var content = _httpContext.Response.Body.AsString();
         var errors = _httpContext.Items.Errors();
 
-        content.ShouldBe(expected ?? string.Empty);
-        errors.ShouldNotBeEmpty();
+        Assert.Equal(expected ?? string.Empty, content);
+        Assert.NotEmpty(errors);
     }
 
     private Task WhenICallTheMiddleware(bool isAuthenticated = true)
@@ -390,5 +390,59 @@ public class AuthenticationMiddlewareTests : UnitTest
         };
         _middleware = new AuthenticationMiddleware(_next, _factory.Object);
         return _middleware.Invoke(_httpContext);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("OPTIONS")]
+    public async Task Should_call_next_middleware_if_options_request_is_forwarded_as_options(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new DownstreamRouteBuilder()
+            .WithUpstreamHttpMethod([HttpMethods.Options])
+            .WithDownStreamHttpMethod(downstreamMethod)
+            .WithAuthenticationOptions(new(null, ["Fail"]))
+            .Build());
+        GivenTheRequestIsUsingMethod(HttpMethods.Options);
+        GivenTheAuthenticationIsFail();
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.True(_isNextCalled);
+        ThenTheUserIsAuthenticated();
+        _authentication.Verify(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("DELETE")]
+    public async Task Should_authenticate_options_request_if_route_transforms_method(string downstreamMethod)
+    {
+        // Arrange
+        GivenTheDownStreamRouteIs(new DownstreamRouteBuilder()
+            .WithUpstreamHttpMethod([HttpMethods.Options])
+            .WithDownStreamHttpMethod(downstreamMethod)
+            .WithAuthenticationOptions(new(null, ["Fail"]))
+            .Build());
+        GivenTheRequestIsUsingMethod(HttpMethods.Options);
+        GivenTheAuthenticationIsFail();
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.False(_isNextCalled);
+        ThenTheUserIsNotAuthenticated();
+        Assert.IsType<UnauthenticatedError>(Assert.Single(_httpContext.Items.Errors()));
     }
 }

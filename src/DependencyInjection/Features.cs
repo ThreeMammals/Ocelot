@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Ocelot.Authorization;
 using Ocelot.Cache;
@@ -10,13 +11,32 @@ using Ocelot.Configuration.Repository;
 using Ocelot.Configuration.Validator;
 using Ocelot.DownstreamRouteFinder.HeaderMatcher;
 using Ocelot.Logging;
+using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
 using Ocelot.RateLimiting;
+using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.DependencyInjection;
 
 public static class Features
 {
+    /// <summary>
+    /// Ocelot feature: <see href="https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst">Aggregation</see>.
+    /// </summary>
+    /// <remarks>
+    /// Read The Docs: <see href="https://ocelot.readthedocs.io/en/latest/features/aggregation.html">Aggregation</see>.
+    /// </remarks>
+    /// <param name="services">The services collection to add the feature to.</param>
+    /// <returns>The same <see cref="IServiceCollection"/> object.</returns>
+    public static IServiceCollection AddOcelotAggregation(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IAggregatesCreator, AggregatesCreator>();
+        services.TryAddSingleton<IResponseAggregator, SimpleJsonResponseAggregator>();
+        services.TryAddSingleton<IResponseAggregatorFactory, InMemoryResponseAggregatorFactory>();
+        services.TryAddSingleton<IDefinedAggregatorProvider, ServiceLocatorDefinedAggregatorProvider>();
+        return services;
+    }
+
     /// <summary>
     /// Ocelot feature: <see href="https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst">Authorization</see>.
     /// </summary>
@@ -108,4 +128,18 @@ public static class Features
 
     public static IServiceCollection AddOcelotQualityOfService(this IServiceCollection services) => services
         .AddSingleton<IQualityOfServiceFactory, QualityOfServiceFactory>();
+
+    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration)
+    {
+        var router = configuration.OcelotGlobalProperty<string>(RouterOption);
+        if (DynamicRouterDispatcher.TryResolve(router, out var routerType))
+            services.AddOcelotDynamicRouting(routerType);
+        else
+            services.AddOcelotDynamicRouting();
+
+        return services.AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+    }
+
+    private static string RouterOption
+        => string.Join(':', nameof(FileGlobalConfiguration.DynamicRouting), nameof(FileDynamicRoutingOptions.Router));
 }

@@ -22,6 +22,7 @@ public class FileGlobalConfiguration
         ServiceDiscoveryProvider = new();
         Timeout = null;
         UpstreamHeaderTransform = new Dictionary<string, string>();
+        UpstreamHttpMethod = [];
     }
 
     public FileGlobalAuthenticationOptions AuthenticationOptions { get; set; }
@@ -31,6 +32,7 @@ public class FileGlobalConfiguration
     public string DownstreamHttpVersion { get; set; }
     public string DownstreamHttpVersionPolicy { get; set; }
     public string DownstreamScheme { get; set; }
+    public FileDynamicRoutingOptions DynamicRouting { get; set; }
     public FileGlobalHttpHandlerOptions HttpHandlerOptions { get; set; }
     public FileGlobalLoadBalancerOptions LoadBalancerOptions { get; set; }
     public IDictionary<string, string> Metadata { get; set; }
@@ -52,4 +54,5 @@ public class FileGlobalConfiguration
     /// <value>A <see cref="Nullable{T}"/> (T is <see cref="int"/>) value, in seconds.</value>
     public int? Timeout { get; set; }
     public IDictionary<string, string> UpstreamHeaderTransform { get; set; }
+    public HashSet<string> UpstreamHttpMethod { get; set; }
 }

@@ -23,7 +23,7 @@ public sealed class AuthenticationMiddleware : OcelotMiddleware
         var path = context.Request.Path;
         var route = context.Items.DownstreamRoute();
 
-        if (request.IsOptionsMethod() || !route.IsAuthenticated)
+        if (request.IsForwardedAsOptions(route) || !route.IsAuthenticated)
         {
             Logger.LogInformation(() => $"No authentication is required for the path '{path}' in the route {route.Name()}.");
             await _next(context);

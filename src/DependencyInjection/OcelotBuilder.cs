@@ -10,6 +10,7 @@ using Ocelot.Configuration.Creator;
 using Ocelot.Configuration.File;
 using Ocelot.Configuration.Parser;
 using Ocelot.Configuration.Repository;
+using Ocelot.DownstreamPathManipulation;
 using Ocelot.DownstreamRouteFinder.Finder;
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.DownstreamUrlCreator;
@@ -23,7 +24,6 @@ using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Multiplexer;
-using Ocelot.PathManipulation;
 using Ocelot.QualityOfService;
 using Ocelot.QueryStrings;
 using Ocelot.Request.Creator;
@@ -64,7 +64,6 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IInternalConfigurationCreator, FileInternalConfigurationCreator>();
         Services.TryAddSingleton<IRoutesCreator, StaticRoutesCreator>();
         Services.TryAddSingleton<IDynamicsCreator, DynamicRoutesCreator>();
-        Services.TryAddSingleton<IAggregatesCreator, AggregatesCreator>();
         Services.TryAddSingleton<IRouteKeyCreator, RouteKeyCreator>();
         Services.TryAddSingleton<IConfigurationCreator, ConfigurationCreator>();
         Services.TryAddSingleton<ILoadBalancerOptionsCreator, LoadBalancerOptionsCreator>();
@@ -76,7 +75,6 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IQoSOptionsCreator, QoSOptionsCreator>();
         Services.TryAddSingleton<IRateLimitOptionsCreator, RateLimitOptionsCreator>();
         Services.TryAddSingleton<IBaseUrlFinder, BaseUrlFinder>();
-        Services.TryAddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
         Services.AddSingleton<ILoadBalancerCreator, NoLoadBalancerCreator>();
         Services.AddSingleton<ILoadBalancerCreator, RoundRobinCreator>();
         Services.AddSingleton<ILoadBalancerCreator, CookieStickySessionsCreator>();
@@ -102,19 +100,16 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IHttpHandlerOptionsCreator, HttpHandlerOptionsCreator>();
         Services.TryAddSingleton<IDownstreamAddressesCreator, DownstreamAddressesCreator>();
         Services.TryAddSingleton<IDelegatingHandlerFactory, DelegatingHandlerFactory>();
-        
+
         Services.TryAddSingleton<IOcelotConfigurationChangeTokenSource, OcelotConfigurationChangeTokenSource>();
         Services.TryAddSingleton<IOptionsMonitor<IInternalConfiguration>, OcelotConfigurationMonitor>();
 
         // Chinese developers should read StackOverflow ignoring Microsoft Learn docs -> http://stackoverflow.com/questions/37371264/invalidoperationexception-unable-to-resolve-service-for-type-microsoft-aspnetc
         Services.AddHttpContextAccessor();
         Services.TryAddSingleton<IRequestScopedDataRepository, HttpDataRepository>();
-        Services.TryAddSingleton<IResponseAggregator, SimpleJsonResponseAggregator>(); // TODO Move to features as AddOcelotAggregation
         Services.TryAddSingleton<ITracingHandlerFactory, TracingHandlerFactory>();
         Services.TryAddSingleton<IAddHeadersToResponse, AddHeadersToResponse>();
         Services.TryAddSingleton<IPlaceholders, Placeholders>();
-        Services.TryAddSingleton<IResponseAggregatorFactory, InMemoryResponseAggregatorFactory>();
-        Services.TryAddSingleton<IDefinedAggregatorProvider, ServiceLocatorDefinedAggregatorProvider>();
         Services.TryAddSingleton<IDownstreamRequestCreator, DownstreamRequestCreator>();
         Services.TryAddSingleton<IFrameworkDescription, FrameworkDescription>();
         Services.TryAddSingleton<IExceptionToErrorMapper, HttpExceptionToErrorMapper>();
@@ -127,15 +122,17 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<ISecurityPolicy, IPSecurityPolicy>();
 
         // Features
+        Services.AddOcelotAggregation();
         Services.AddOcelotAuthorization(MvcCoreBuilder, configurationRoot);
         Services.AddOcelotCache();
         Services.AddOcelotConfigurationRepository();
         Services.AddOcelotHeaderRouting();
         Services.AddOcelotLogging();
-        Services.AddOcelotMessageInvokerPool();
         Services.AddOcelotMetadata();
         Services.AddOcelotQualityOfService();
         Services.AddOcelotRateLimiting();
+        Services.AddOcelotRequester();
+        Services.AddOcelotServiceDiscovery(configurationRoot);
     }
 
     /// <summary>
@@ -199,7 +196,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services
             .RemoveAll<IFileConfigurationPoller>().AddHostedService<TPoller>()
             .RemoveAll<IFileConfigurationPollerOptions>().AddSingleton<IFileConfigurationPollerOptions, TPollerOptions>()
-            .RemoveAll<IFileConfigurationRepository>().AddSingleton<IFileConfigurationRepository, TRepository>();
+            .AddOcelotFileConfigurationRepository<TRepository>();
         return this;
     }
 
@@ -366,13 +363,34 @@ public class OcelotBuilder : IOcelotBuilder
         return this;
     }
 
-    public IOcelotBuilder AddQualityOfService<THandler>()
-        where THandler : CircuitBreakerDelegatingHandler
+    public IOcelotBuilder AddQualityOfService<T>()
+        where T : CircuitBreakerDelegatingHandler
     {
         Services.RemoveAll<QosDelegatingHandlerDelegate>();
-        Services.AddSingleton<QosDelegatingHandlerDelegate>(sp =>
+        Services.AddSingleton<QosDelegatingHandlerDelegate>(provider =>
             (route, contextAccessor, loggerFactory) =>
-                ActivatorUtilities.CreateInstance<THandler>(sp, route, loggerFactory));
+                ActivatorUtilities.CreateInstance<T>(provider, route, loggerFactory));
+        return this;
+    }
+
+    public IOcelotBuilder AddDynamicRouting<T>()
+        where T : class, IDynamicRouting
+    {
+        Services.AddOcelotDynamicRouting<T>();
+        return this;
+    }
+
+    public IOcelotBuilder AddDynamicRouting<T>(Action<MultipleSegmentUrlPathDynamicRouterOptions> configureOptions)
+        where T : MultipleSegmentUrlPathDynamicRouter
+    {
+        Services.AddOcelotDynamicRouting<T>(configureOptions);
+        return this;
+    }
+
+    public IOcelotBuilder AddDynamicRouting<T>(bool isHeaderManagement)
+        where T : MultipleSegmentUrlPathDynamicRouter
+    {
+        Services.AddOcelotDynamicRouting<T>(isHeaderManagement);
         return this;
     }
 }
