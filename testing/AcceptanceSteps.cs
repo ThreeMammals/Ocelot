@@ -454,6 +454,8 @@ public class AcceptanceSteps : IDisposable
     }
     public async Task WhenIDeleteUrlOnTheApiGateway(string url)
         => response = await ocelotClient.ShouldNotBeNull().DeleteAsync(url, CancelMe);
+    public async Task WhenIOptionsUrlOnTheApiGateway(string url)
+        => response = await ocelotClient.ShouldNotBeNull().SendAsync(new HttpRequestMessage(HttpMethod.Options, url), CancelMe);
 
     public void GivenIAddAHeader(string key, string value)
     {

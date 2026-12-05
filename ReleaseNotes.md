@@ -91,3 +91,9 @@ https://www.nuget.org/packages/Ocelot/{0}
 * [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Issue #679 was patched by @Ommmarr111 in pull request #2414.
 
   `RouteClaimsRequirement` authorization options now preserve URL-shaped claim type keys such as `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` when loaded from configuration. ASP.NET Core's binder previously split keys on `:` and silently discarded the requirement, causing standard .NET claim types to stop matching routes. The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
+
+### :lock: Security Patches
+
+* [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst) and [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Security advisory [GHSA-3jpf-4rxj-6xx5](https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5) was patched by @markofranjic in pull request #2446.
+
+  Ocelot now skips authentication and authorization for [OPTIONS requests](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#options-requests) only when the request is forwarded downstream as `OPTIONS`. If [Method Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/methodtransformation.rst) sends the request with another `DownstreamHttpMethod`, Ocelot authenticates and authorizes it like any other request. The patch is scheduled for version 26.0 release.

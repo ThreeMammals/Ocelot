@@ -182,6 +182,18 @@ To be added...
   ASP.NET Core's binder previously split keys on ``:`` and silently discarded the requirement, causing standard .NET claim types to stop matching routes.
   The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
 
+🔒 Security Patches
+--------------------
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
+.. _@markofranjic: https://github.com/markofranjic
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+
+* :doc:`../features/authentication` and :doc:`../features/authorization`: Security advisory `GHSA-3jpf-4rxj-6xx5`_ was patched by `@markofranjic`_ in pull request `2446`_.
+
+  Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
+  If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
+  The patch is scheduled for the `26.0`_ release.
+
 🧑‍💻 Contributing
 ------------------
 .. _Pull requests: https://github.com/ThreeMammals/Ocelot/pulls
