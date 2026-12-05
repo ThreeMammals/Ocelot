@@ -65,6 +65,10 @@ https://www.nuget.org/packages/Ocelot/{0}
   * [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): Added `IServiceCollection` extensions: `AddOcelotDynamicRouting()`, `AddOcelotDynamicRouting<T>()`, `AddOcelotDynamicRouting<T>(Action{})`, and `AddOcelotDynamicRouting<T>(bool)`.
     `IOcelotBuilder` now exposes the matching `AddDynamicRouting<T>()`, configured-options, and header-management overloads.
 
+* [Headers Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst): A new `{UpstreamScheme}` placeholder was added by @rocleegithub in pull request #2201.
+
+  The `{UpstreamScheme}` [placeholder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#placeholders) resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including [X-Forwarded-* headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#x-forwarded-headers).
+
 ### :warning: Breaking Changes
 
 1. Introduced in pull request #1198:
