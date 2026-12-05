@@ -120,6 +120,12 @@ To be added...
 
 🆙 What's Updated?
 --------------------
+.. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
+.. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
+
+* :doc:`../features/headerstransformation`: The ``{UpstreamScheme}`` placeholder was added under issue `2193`_ in pull request `2201`_.
+  It resolves the incoming request's scheme for route-level and global upstream header transformations, including ``X-Forwarded-Proto``.
+
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:

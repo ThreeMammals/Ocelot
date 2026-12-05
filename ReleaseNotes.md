@@ -56,6 +56,9 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 ### :up: What's Updated?
 
+* [Headers Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst): The `{UpstreamScheme}` placeholder was added under issue #2193 in pull request #2201.
+  It resolves the incoming request's scheme for route-level and global upstream header transformations, including `X-Forwarded-Proto`.
+
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
 
   * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [global configuration schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#global-configuration-schema) now includes `DynamicRouting`, with nested `Router` and `UrlPath` options. Administration-based configuration replacement and `IConfiguration` reloads now refresh the monitored global options in [configuration reloading](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change). When a complete replacement is submitted through the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api), [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#extend-with-custom-properties) omitted from the new document are not retained.
