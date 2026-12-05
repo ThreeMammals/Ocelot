@@ -213,6 +213,8 @@ In this case you can do the following:
     "AllowAutoRedirect": false,
   }
 
+.. _ht-x-forwarded-headers:
+
 ``X-Forwarded-*`` headers
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 

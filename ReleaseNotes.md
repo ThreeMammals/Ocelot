@@ -56,9 +56,6 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 ### :up: What's Updated?
 
-* [Headers Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst): The `{UpstreamScheme}` placeholder was added under issue #2193 in pull request #2201.
-  It resolves the incoming request's scheme for route-level and global upstream header transformations, including `X-Forwarded-Proto`.
-
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
 
   * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [global configuration schema](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#global-configuration-schema) now includes `DynamicRouting`, with nested `Router` and `UrlPath` options. Administration-based configuration replacement and `IConfiguration` reloads now refresh the monitored global options in [configuration reloading](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change). When a complete replacement is submitted through the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api), [custom properties](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#extend-with-custom-properties) omitted from the new document are not retained.
@@ -67,6 +64,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   * [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): Added `IServiceCollection` extensions: `AddOcelotDynamicRouting()`, `AddOcelotDynamicRouting<T>()`, `AddOcelotDynamicRouting<T>(Action{})`, and `AddOcelotDynamicRouting<T>(bool)`.
     `IOcelotBuilder` now exposes the matching `AddDynamicRouting<T>()`, configured-options, and header-management overloads.
+
+* [Headers Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst): A new `{UpstreamScheme}` placeholder was added by @rocleegithub in pull request #2201.
+
+  The `{UpstreamScheme}` [placeholder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#placeholders) resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including [X-Forwarded-* headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#x-forwarded-headers).
 
 ### :warning: Breaking Changes
 

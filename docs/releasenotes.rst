@@ -122,11 +122,8 @@ To be added...
 --------------------
 .. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
 .. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
-
-* :doc:`../features/headerstransformation`: The ``{UpstreamScheme}`` placeholder was added under issue `2193`_ in pull request `2201`_.
-  It resolves the incoming request's scheme for route-level and global upstream header transformations, including ``X-Forwarded-Proto``.
-
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
+.. _@rocleegithub: https://github.com/rocleegithub
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -141,6 +138,10 @@ To be added...
     ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<T>()``,
     ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
     :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+* :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
+
+  The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
 
 ⚠️ Breaking Changes
 ------------------------
