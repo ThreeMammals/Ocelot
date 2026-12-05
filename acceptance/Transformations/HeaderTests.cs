@@ -312,12 +312,13 @@ public sealed class HeaderTests : Steps
     }
 
     [Theory]
-    [Trait("Feat", "2193")] // https://github.com/ThreeMammals/Ocelot/issues/2193
-    [Trait("PR", "2201")] // https://github.com/ThreeMammals/Ocelot/pull/2201
     [InlineData(false, "http")]
     [InlineData(false, "https")]
     [InlineData(true, "http")]
     [InlineData(true, "https")]
+    [Trait("Feat", "2193")] // https://github.com/ThreeMammals/Ocelot/issues/2193
+    [Trait("PR", "2201")] // https://github.com/ThreeMammals/Ocelot/pull/2201
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task ShouldApplyUpstreamSchemeToXForwardedProtoHeader(bool global, string upstreamScheme)
     {
         var port = PortFinder.GetRandomPort();
