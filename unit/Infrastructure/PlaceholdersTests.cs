@@ -235,20 +235,42 @@ public class PlaceholdersTests
     }
 
     [Fact]
+    [Trait("Feat", "2193")] // https://github.com/ThreeMammals/Ocelot/issues/2193
+    [Trait("PR", "2201")] // https://github.com/ThreeMammals/Ocelot/pull/2201
     public void Should_return_upstream_scheme()
     {
-        var scheme = "http1000.1";
+        // Arrange
+        var scheme = "myproto";
         var httpContext = new DefaultHttpContext { Request = { Scheme = scheme } };
         _accessor.Setup(x => x.HttpContext).Returns(httpContext);
+
+        // Act
         var result = _placeholders.Get("{UpstreamScheme}");
-        result.Data.ShouldBe(scheme);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.IsType<OkResponse<string>>(result);
+        Assert.Equal(scheme, result.Data);
     }
 
     [Fact]
+    [Trait("Feat", "2193")] // https://github.com/ThreeMammals/Ocelot/issues/2193
+    [Trait("PR", "2201")] // https://github.com/ThreeMammals/Ocelot/pull/2201
     public void Should_return_error_finding_upstream_scheme_because_exception_thrown()
     {
+        // Arrange
         _accessor.Setup(x => x.HttpContext).Throws(new Exception());
+
+        // Act
         var result = _placeholders.Get("{UpstreamScheme}");
-        result.IsError.ShouldBeTrue();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.IsType<ErrorResponse<string>>(result);
+        Assert.True(result.IsError);
+        Assert.Null(result.Data);
+        var err = Assert.Single(result.Errors);
+        Assert.IsType<CouldNotFindPlaceholderError>(err);
+        Assert.Equal("Unable to find placeholder called {UpstreamScheme}", err.Message);
     }
 }

@@ -31,7 +31,7 @@ public class Placeholders : IPlaceholders
             { "{TraceId}", GetTraceId },
             { "{RemoteIpAddress}", GetRemoteIpAddress },
             { "{UpstreamHost}", GetUpstreamHost },
-            { "{UpstreamScheme}", GetUpstreamScheme },
+            { "{UpstreamScheme}", GetUpstreamScheme }, // TODO Define public constants to be reused anywhere in the core + docs
         };
 
         _requestPlaceholders = new Dictionary<string, Func<DownstreamRequest, string>>
