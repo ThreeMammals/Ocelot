@@ -1,4 +1,5 @@
 ﻿using Ocelot.Configuration;
+using Ocelot.Infrastructure.Extensions;
 using Ocelot.Request.Middleware;
 
 namespace Ocelot.Cache;
@@ -16,7 +17,7 @@ public class DefaultCacheKeyGenerator : ICacheKeyGenerator
             .Append(downstreamRequest.OriginalString);
 
         var options = downstreamRoute.CacheOptions ?? new();
-        if (!string.IsNullOrEmpty(options.Header))
+        if (options.Header.IsNotEmpty())
         {
             var header = downstreamRequest.Headers.TryGetValues(options.Header, out var values)
                 ? string.Join(string.Empty, values)
@@ -25,9 +26,7 @@ public class DefaultCacheKeyGenerator : ICacheKeyGenerator
         }
 
         if (!options.EnableContentHashing || !downstreamRequest.HasContent)
-        {
             return MD5Helper.GenerateMd5(builder.ToString());
-        }
 
         var requestContent = await downstreamRequest.Request.Content.ReadAsStringAsync();
         builder.Append(Delimiter).Append(requestContent);
