@@ -20,8 +20,7 @@ public class DefaultCacheKeyGenerator : ICacheKeyGenerator
         if (options.Header.IsNotEmpty())
         {
             var header = downstreamRequest.Headers.TryGetValues(options.Header, out var values)
-                ? string.Join(string.Empty, values)
-                : string.Empty;
+                ? values.Csv() : string.Empty;
             builder.Append(Delimiter).Append(header);
         }
 
