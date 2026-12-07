@@ -106,9 +106,9 @@ public static class OcelotPipelineExtensions
         // This takes the downstream route we retrieved earlier and replaces any placeholders with the variables that should be used
         app.UseMiddleware<DownstreamUrlCreatorMiddleware>();
 
-        // Not sure if this is the best place for this but we use the downstream url
-        // as the basis for our cache key.
-        app.UseMiddleware<OutputCacheMiddleware>();
+        // Not sure if this is the best place for this but we use the downstream url as the basis for our cache key.
+        app.UseIfNotNull<OutputCacheMiddleware>(configuration.OutputCacheMiddlewareType)
+           .UseIfNotNull<OutputCacheMiddleware>(configuration.OutputCacheMiddleware, configuration.OutputCacheMiddlewareType is null);
 
         //We fire off the request and set the response on the scoped data repo
         app.UseMiddleware<HttpRequesterMiddleware>();
