@@ -197,15 +197,21 @@ public class OutputCacheMiddlewareTests : UnitTest
     [Fact]
     public async Task CreateCachedResponse_should_return_null_for_null_response()
     {
+        // Arrange
         var middleware = new TestableOutputCacheMiddleware(
             _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
 
-        Assert.Null(await middleware.CreateCachedResponseAsync(null));
+        // Act
+        var actual = await middleware.CreateCachedResponseAsync(null);
+
+        // Assert
+        Assert.Null(actual);
     }
 
     [Fact]
     public async Task CreateCachedResponse_should_include_headers_and_content()
     {
+        // Arrange
         var middleware = new TestableOutputCacheMiddleware(
             _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
         var message = new HttpResponseMessage(HttpStatusCode.Created)
@@ -215,8 +221,10 @@ public class OutputCacheMiddlewareTests : UnitTest
         };
         message.Headers.Add("X-Response", "yes");
 
+        // Act
         var cached = await middleware.CreateCachedResponseAsync(new DownstreamResponse(message));
 
+        // Assert
         Assert.Equal(HttpStatusCode.Created, cached.StatusCode);
         Assert.Equal("Created", cached.ReasonPhrase);
         Assert.Equal(Convert.ToBase64String("created body"u8.ToArray()), cached.Body);
@@ -227,12 +235,15 @@ public class OutputCacheMiddlewareTests : UnitTest
     [Fact]
     public async Task CreateCachedResponse_should_support_null_content()
     {
+        // Arrange
         var middleware = new TestableOutputCacheMiddleware(
             _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
         var message = new HttpResponseMessage(HttpStatusCode.NoContent);
 
+        // Act
         var cached = await middleware.CreateCachedResponseAsync(new DownstreamResponse(message));
 
+        // Assert
         Assert.Equal(HttpStatusCode.NoContent, cached.StatusCode);
         Assert.Equal(string.Empty, cached.Body);
         Assert.Contains(cached.ContentHeaders, h => h.Key == "Content-Length");
