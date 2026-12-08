@@ -146,6 +146,98 @@ public class OutputCacheMiddlewareTests : UnitTest
         ThenTheCacheGetIsCalledCorrectly();
     }
 
+    [Fact]
+    public async Task Should_restore_cached_response_with_body_and_headers()
+    {
+        // Arrange
+        var contentHeaders = new Dictionary<string, IEnumerable<string>>
+        {
+            { HeaderNames.ContentType, [MediaTypeNames.Text.Plain] },
+        };
+        var headers = new Dictionary<string, IEnumerable<string>>
+        {
+            { "X-Cached", ["true"] },
+        };
+        var cachedResponse = new CachedResponse(
+            HttpStatusCode.Accepted,
+            headers,
+            Convert.ToBase64String("cached body"u8.ToArray()),
+            contentHeaders,
+            "Accepted");
+        GivenThereIsACachedResponse(cachedResponse);
+        GivenTheDownstreamRouteIs();
+
+        // Act
+        await WhenICallTheMiddlewareAsync();
+
+        // Assert
+        var response = _httpContext.Items.DownstreamResponse();
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal("Accepted", response.ReasonPhrase);
+        Assert.Contains(response.Headers, h => h.Key == "X-Cached" && h.Values.Single() == "true");
+    }
+
+    [Fact]
+    public async Task Should_not_add_cache_when_status_is_not_cacheable()
+    {
+        // Arrange
+        GivenResponseIsNotCached(new HttpResponseMessage(HttpStatusCode.OK));
+        GivenTheDownstreamRouteIs();
+        _middleware = new NotCacheableOutputCacheMiddleware(
+            _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenTheCacheAddIsCalled(Times.Never);
+        ThenTheMessageIs("HTTP request failed: could not create cache for the 'GET-https://some.url/blah?abcd=123' key.");
+    }
+
+    [Fact]
+    public async Task CreateCachedResponse_should_return_null_for_null_response()
+    {
+        var middleware = new TestableOutputCacheMiddleware(
+            _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
+
+        Assert.Null(await middleware.CreateCachedResponseAsync(null));
+    }
+
+    [Fact]
+    public async Task CreateCachedResponse_should_include_headers_and_content()
+    {
+        var middleware = new TestableOutputCacheMiddleware(
+            _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
+        var message = new HttpResponseMessage(HttpStatusCode.Created)
+        {
+            ReasonPhrase = "Created",
+            Content = new StringContent("created body"),
+        };
+        message.Headers.Add("X-Response", "yes");
+
+        var cached = await middleware.CreateCachedResponseAsync(new DownstreamResponse(message));
+
+        Assert.Equal(HttpStatusCode.Created, cached.StatusCode);
+        Assert.Equal("Created", cached.ReasonPhrase);
+        Assert.Equal(Convert.ToBase64String("created body"u8.ToArray()), cached.Body);
+        Assert.Contains(cached.Headers, h => h.Key == "X-Response");
+        Assert.Contains(cached.ContentHeaders, h => h.Key == HeaderNames.ContentType);
+    }
+
+    [Fact]
+    public async Task CreateCachedResponse_should_support_null_content()
+    {
+        var middleware = new TestableOutputCacheMiddleware(
+            _next, _loggerFactory.Object, _cache.Object, _cacheGenerator.Object);
+        var message = new HttpResponseMessage(HttpStatusCode.NoContent);
+
+        var cached = await middleware.CreateCachedResponseAsync(new DownstreamResponse(message));
+
+        Assert.Equal(HttpStatusCode.NoContent, cached.StatusCode);
+        Assert.Equal(string.Empty, cached.Body);
+        Assert.Contains(cached.ContentHeaders, h => h.Key == "Content-Length");
+    }
+
     private void ThenTheMessageIs(string expected)
     {
         Assert.NotNull(_message);
@@ -198,5 +290,30 @@ public class OutputCacheMiddlewareTests : UnitTest
         _cache.Verify(
             x => x.Add(It.IsAny<string>(), It.IsAny<CachedResponse>(), It.IsAny<string>(), It.IsAny<TimeSpan>()),
             howMany ?? Times.Once);
+    }
+
+    private sealed class NotCacheableOutputCacheMiddleware(
+        RequestDelegate next,
+        IOcelotLoggerFactory loggerFactory,
+        IOcelotCache<CachedResponse> outputCache,
+        ICacheKeyGenerator cacheGenerator)
+        : OutputCacheMiddleware(next, loggerFactory, outputCache, cacheGenerator)
+    {
+        protected override bool IsStatusToBeCached(HttpContext context, out DownstreamResponse response)
+        {
+            response = context.Items.DownstreamResponse();
+            return false;
+        }
+    }
+
+    private sealed class TestableOutputCacheMiddleware(
+        RequestDelegate next,
+        IOcelotLoggerFactory loggerFactory,
+        IOcelotCache<CachedResponse> outputCache,
+        ICacheKeyGenerator cacheGenerator)
+        : OutputCacheMiddleware(next, loggerFactory, outputCache, cacheGenerator)
+    {
+        public Task<CachedResponse> CreateCachedResponseAsync(DownstreamResponse response)
+            => CreateCachedResponse(response);
     }
 }
