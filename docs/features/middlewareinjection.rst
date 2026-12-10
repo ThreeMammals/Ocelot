@@ -32,12 +32,17 @@ This allows users to supply any behavior they want before and after the Ocelot p
 
 .. _mi-ocelotpipelineconfiguration-class:
 
-``OcelotPipelineConfiguration`` Class
--------------------------------------
+Pipeline Configuration
+----------------------
+.. _OcelotPipelineConfiguration: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Middleware/OcelotPipelineConfiguration.cs
+.. _AuthenticationMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Authentication/AuthenticationMiddleware.cs
+.. _AuthorizationMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Authorization/AuthorizationMiddleware.cs
+.. _ClaimsToHeadersMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Headers/Middleware/ClaimsToHeadersMiddleware.cs
+.. _OutputCacheMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Cache/OutputCacheMiddleware.cs
+.. _WebSocketsProxyMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/WebSockets/WebSocketsProxyMiddleware.cs
+.. _ResponderMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Responder/Middleware/ResponderMiddleware.cs
 
-.. _OcelotPipelineConfiguration: https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Middleware/OcelotPipelineConfiguration.cs
-
-  Class: `OcelotPipelineConfiguration`_
+  Class: :class:`OcelotPipelineConfiguration`
 
 The user can set middleware-functions aka custom user's middleware against the following:
 
@@ -55,7 +60,7 @@ The user can set middleware-functions aka custom user's middleware against the f
     * - | ``ResponderMiddleware``
         | Prev: ``PreErrorResponderMiddleware``
         | Next: ``DownstreamRouteFinderMiddleware``
-      - This allows the user to completely override Ocelot's `ResponderMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Responder/Middleware/ResponderMiddleware.cs>`_. :sup:`1`
+      - This allows the user to completely override Ocelot's ResponderMiddleware_. :sup:`1`
     * - | ``PreAuthenticationMiddleware``
         | Prev: ``RequestIdMiddleware``
         | Next: ``AuthenticationMiddleware``
@@ -63,7 +68,7 @@ The user can set middleware-functions aka custom user's middleware against the f
     * - | ``AuthenticationMiddleware``
         | Prev: ``PreAuthenticationMiddleware``
         | Next: ``ClaimsToClaimsMiddleware``
-      - This allows the user to completely override Ocelot's `AuthenticationMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Authentication/Middleware/AuthenticationMiddleware.cs>`_. :sup:`1`
+      - This allows the user to completely override Ocelot's AuthenticationMiddleware_. :sup:`1`
     * - | ``PreAuthorizationMiddleware``
         | Prev: ``ClaimsToClaimsMiddleware``
         | Next: ``AuthorizationMiddleware``
@@ -71,29 +76,29 @@ The user can set middleware-functions aka custom user's middleware against the f
     * - | ``AuthorizationMiddleware``
         | Prev: ``PreAuthorizationMiddleware``
         | Next: ``ClaimsToHeadersMiddleware``
-      - This allows the user to completely override Ocelot's `AuthorizationMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Authorization/Middleware/AuthorizationMiddleware.cs>`_. :sup:`1`
+      - This allows the user to completely override Ocelot's AuthorizationMiddleware_. :sup:`1`
     * - | ``ClaimsToHeadersMiddleware``
         | Prev: ``AuthorizationMiddleware``
         | Next: ``PreQueryStringBuilderMiddleware``
-      - This allows the user to completely override Ocelot's `ClaimsToHeadersMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Headers/Middleware/ClaimsToHeadersMiddleware.cs>`_. :sup:`1`
+      - This allows the user to completely override Ocelot's ClaimsToHeadersMiddleware_. :sup:`1`
     * - | ``PreQueryStringBuilderMiddleware``
         | Prev: ``ClaimsToHeadersMiddleware``
         | Next: ``ClaimsToQueryStringMiddleware``
       - This allows the user to implement own query string manipulation logic.
     * - ``WebSocketsMiddleware`` :sup:`2`
-      - This allows the user to completely override Ocelot's `WebSocketsProxyMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/WebSockets/WebSocketsProxyMiddleware.cs>`_ for *WebSockets* requests. :sup:`1`
+      - This allows the user to completely override Ocelot's WebSocketsProxyMiddleware_ for *WebSockets* requests. :sup:`1`
         This delegate is ignored when ``WebSocketsMiddlewareType`` is also set.
     * - ``WebSocketsMiddlewareType`` :sup:`2`
-      - This allows the user to specify a ``Type`` derived from `WebSocketsProxyMiddleware`_ to use as the custom *WebSockets* proxy middleware. :sup:`1`
+      - This allows the user to specify a ``Type`` derived from WebSocketsProxyMiddleware_ to use as the custom *WebSockets* proxy middleware. :sup:`1`
         This option takes **priority** over ``WebSocketsMiddleware`` when both properties are set.
         Useful for customizing behaviors such as the buffer size; see the :ref:`Sample <ws-sample>` section in the :doc:`../features/websockets` chapter.
     * - | ``OutputCacheMiddleware`` :sup:`3`
         | Prev: ``DownstreamUrlCreatorMiddleware``
         | Next: ``HttpRequesterMiddleware``
-      - This allows the user to completely override Ocelot's `OutputCacheMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Cache/OutputCacheMiddleware.cs>`_. :sup:`1`
+      - This allows the user to completely override Ocelot's OutputCacheMiddleware_. :sup:`1`
         This delegate is ignored when ``OutputCacheMiddlewareType`` is also set.
     * - ``OutputCacheMiddlewareType`` :sup:`3`
-      - This allows the user to specify a ``Type`` derived from ``OutputCacheMiddleware`` as the custom output-cache middleware. :sup:`1`
+      - This allows the user to specify a ``Type`` derived from OutputCacheMiddleware_ as the custom output-cache middleware. :sup:`1`
         This option takes **priority** over ``OutputCacheMiddleware`` when both properties are set.
         See :ref:`Middleware Injection <caching-middleware-injection>` in the :doc:`../features/caching` chapter for examples.
 
@@ -106,10 +111,8 @@ As a result, the next-called middleware **will not** affect the Ocelot configura
   If you encounter any exceptions or strange behavior in your middleware pipeline, remove the overridden middleware and try again.
 
 .. note::
-  :sup:`2` Overriding the `WebSocketsProxyMiddleware`_ is available starting from Ocelot version `25.0`_.
-
-.. note::
-  :sup:`3` Overriding the ``OutputCacheMiddleware`` is available starting from Ocelot version `26.0`_.
+  | :sup:`2` Overriding the :class:`WebSocketsProxyMiddleware` is available starting from Ocelot version `25.0`_.
+  | :sup:`3` Overriding the :class:`OutputCacheMiddleware` is available starting from Ocelot version `26.0`_.
 
 .. _mi-ocelot-pipeline-builder:
 
@@ -124,7 +127,7 @@ The `BuildOcelotPipeline <https://github.com/search?q=repo%3AThreeMammals%2FOcel
 The last middleware in the ``BuildOcelotPipeline`` method is ``HttpRequesterMiddleware``, which calls the next middleware if it is added to the pipeline.
 
 The internal `HttpRequesterMiddleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot+HttpRequesterMiddleware+path%3A%2F%5Esrc%5C%2FOcelot%5C%2F%2F&type=code>`_ is part of the pipeline,
-but it is private and cannot be overridden since this middleware is not included in the list of `user-accessible public middlewares <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Middleware/OcelotPipelineConfiguration.cs>`_ that can be overridden.
+but it is private and cannot be overridden since this middleware is not included in the list of `user-accessible public middlewares <https://github.com/ThreeMammals/Ocelot/blob/main/src/Middleware/OcelotPipelineConfiguration.cs>`_ that can be overridden.
 Therefore, it is the `final middleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot%20app.UseMiddleware%3CHttpRequesterMiddleware%3E()&type=code>`_ in both the Ocelot and ASP.NET pipelines, and it handles non-user operations.
 The last user (public) middleware that can be overridden is `OutputCacheMiddleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot+OutputCacheMiddleware+language%3AC%23&type=code&l=C%23>`__, which is read from the pipeline configuration object.
 For more details, see the previous :ref:`mi-ocelotpipelineconfiguration-class` section.

@@ -159,11 +159,9 @@ public class OutputCacheMiddlewareTests : UnitTest
             { "X-Cached", ["true"] },
         };
         var cachedResponse = new CachedResponse(
-            HttpStatusCode.Accepted,
-            headers,
+            HttpStatusCode.Accepted, headers,
             Convert.ToBase64String("cached body"u8.ToArray()),
-            contentHeaders,
-            "Accepted");
+            contentHeaders, "Accepted");
         GivenThereIsACachedResponse(cachedResponse);
         GivenTheDownstreamRouteIs();
 
@@ -304,10 +302,7 @@ public class OutputCacheMiddlewareTests : UnitTest
     }
 
     private sealed class NotCacheableOutputCacheMiddleware(
-        RequestDelegate next,
-        IOcelotLoggerFactory loggerFactory,
-        IOcelotCache<CachedResponse> outputCache,
-        ICacheKeyGenerator cacheGenerator)
+        RequestDelegate next, IOcelotLoggerFactory loggerFactory, IOcelotCache<CachedResponse> outputCache, ICacheKeyGenerator cacheGenerator)
         : OutputCacheMiddleware(next, loggerFactory, outputCache, cacheGenerator)
     {
         protected override bool IsStatusToBeCached(HttpContext context, out DownstreamResponse response)
@@ -318,10 +313,7 @@ public class OutputCacheMiddlewareTests : UnitTest
     }
 
     private sealed class TestableOutputCacheMiddleware(
-        RequestDelegate next,
-        IOcelotLoggerFactory loggerFactory,
-        IOcelotCache<CachedResponse> outputCache,
-        ICacheKeyGenerator cacheGenerator)
+        RequestDelegate next, IOcelotLoggerFactory loggerFactory, IOcelotCache<CachedResponse> outputCache, ICacheKeyGenerator cacheGenerator)
         : OutputCacheMiddleware(next, loggerFactory, outputCache, cacheGenerator)
     {
         public Task<CachedResponse> CreateCachedResponseAsync(DownstreamResponse response)
