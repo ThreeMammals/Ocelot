@@ -233,6 +233,92 @@ However, for the "my-service" service, the *caching* TTL has been explicitly red
   2. Prior to version `23.3`_, global ``CacheOptions`` were not available.
   Starting with version `24.1`_, global configuration is supported for both static and dynamic routes.
 
+.. _caching-middleware-injection:
+
+Middleware Injection
+--------------------
+
+Ocelot creates ``OutputCacheMiddleware`` as part of the Ocelot pipeline after the downstream URL has been generated and before the request is sent by ``HttpRequesterMiddleware``.
+Starting with version `26.0`_, the middleware can be replaced through :ref:`OcelotPipelineConfiguration <mi-ocelotpipelineconfiguration-class>`.
+Use this when the cache provider alone is insufficient and the cache-pipeline behavior itself must be customized.
+
+There are two injection options:
+
+* ``OutputCacheMiddleware`` accepts a middleware delegate.
+  The delegate can instantiate and invoke a custom ``OutputCacheMiddleware`` subclass, which preserves access to the middleware's protected extension points.
+* ``OutputCacheMiddlewareType`` accepts the ``Type`` of a custom subclass.
+  Ocelot registers and constructs that type through dependency injection.
+
+The ``OutputCacheMiddlewareType`` option takes priority if both properties are set.
+In either case, the custom middleware replaces the default middleware, so it is responsible for preserving any default behavior that the application still needs.
+
+The following example uses the delegate option and restricts caching to successful ``2xx`` responses:
+
+.. code-block:: csharp
+
+    using Microsoft.AspNetCore.Http;
+    using Microsoft.Extensions.DependencyInjection;
+    using Ocelot.Cache;
+    using Ocelot.Logging;
+    using Ocelot.Middleware;
+    using Ocelot.Requester;
+    using System.Net;
+
+    public sealed class SuccessfulOnlyCacheMiddleware : OutputCacheMiddleware
+    {
+        public SuccessfulOnlyCacheMiddleware(
+            RequestDelegate next,
+            IOcelotLoggerFactory loggerFactory,
+            IOcelotCache<CachedResponse> outputCache,
+            ICacheKeyGenerator cacheGenerator)
+            : base(next, loggerFactory, outputCache, cacheGenerator)
+        {
+        }
+
+        protected override bool IsStatusToBeCached(
+            HttpContext context,
+            out DownstreamResponse response)
+        {
+            return base.IsStatusToBeCached(context, out response)
+                && response.StatusCode >= HttpStatusCode.OK
+                && response.StatusCode < HttpStatusCode.MultipleChoices;
+        }
+    }
+
+    var app = builder.Build();
+    var pipeline = new OcelotPipelineConfiguration
+    {
+        OutputCacheMiddleware = (context, next) =>
+        {
+            var middleware = ActivatorUtilities
+                .CreateInstance<SuccessfulOnlyCacheMiddleware>(
+                    context.RequestServices,
+                    (RequestDelegate)(_ => next()));
+            return middleware.Invoke(context);
+        }
+    };
+
+    await app.UseOcelot(pipeline);
+    await app.RunAsync();
+
+When the subclass does not need request-specific construction, prefer the type-based option:
+
+.. code-block:: csharp
+
+    using Ocelot.Middleware;
+
+    var app = builder.Build();
+    var pipeline = new OcelotPipelineConfiguration
+    {
+        OutputCacheMiddlewareType = typeof(SuccessfulOnlyCacheMiddleware)
+    };
+
+    await app.UseOcelot(pipeline);
+    await app.RunAsync();
+
+The custom type must be registered with compatible constructor services, including the built-in Ocelot cache, cache-key generator, and logger factory.
+These services are already available after Ocelot and its cache provider are registered.
+
 .. Sample
 .. -----
 
@@ -278,3 +364,4 @@ Please, open a new `Show and tell <https://github.com/ThreeMammals/Ocelot/discus
 .. _23.0: https://github.com/ThreeMammals/Ocelot/releases/tag/23.0.0
 .. _23.3: https://github.com/ThreeMammals/Ocelot/releases/tag/23.3.0
 .. _24.1: https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0

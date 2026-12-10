@@ -87,6 +87,15 @@ The user can set middleware-functions aka custom user's middleware against the f
       - This allows the user to specify a ``Type`` derived from `WebSocketsProxyMiddleware`_ to use as the custom *WebSockets* proxy middleware. :sup:`1`
         This option takes **priority** over ``WebSocketsMiddleware`` when both properties are set.
         Useful for customizing behaviors such as the buffer size; see the :ref:`Sample <ws-sample>` section in the :doc:`../features/websockets` chapter.
+    * - | ``OutputCacheMiddleware`` :sup:`3`
+        | Prev: ``DownstreamUrlCreatorMiddleware``
+        | Next: ``HttpRequesterMiddleware``
+      - This allows the user to completely override Ocelot's `OutputCacheMiddleware <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Cache/OutputCacheMiddleware.cs>`_. :sup:`1`
+        This delegate is ignored when ``OutputCacheMiddlewareType`` is also set.
+    * - ``OutputCacheMiddlewareType`` :sup:`3`
+      - This allows the user to specify a ``Type`` derived from ``OutputCacheMiddleware`` as the custom output-cache middleware. :sup:`1`
+        This option takes **priority** over ``OutputCacheMiddleware`` when both properties are set.
+        See :ref:`Middleware Injection <caching-middleware-injection>` in the :doc:`../features/caching` chapter for examples.
 
 Obviously, you can add the mentioned Ocelot middleware overrides as normal before the call to ``app.UseOcelot``.
 They cannot be added afterward because Ocelot does not invoke subsequent middleware overrides based on the specified middleware configuration.
@@ -98,6 +107,9 @@ As a result, the next-called middleware **will not** affect the Ocelot configura
 
 .. note::
   :sup:`2` Overriding the `WebSocketsProxyMiddleware`_ is available starting from Ocelot version `25.0`_.
+
+.. note::
+  :sup:`3` Overriding the ``OutputCacheMiddleware`` is available starting from Ocelot version `26.0`_.
 
 .. _mi-ocelot-pipeline-builder:
 
@@ -114,7 +126,7 @@ The last middleware in the ``BuildOcelotPipeline`` method is ``HttpRequesterMidd
 The internal `HttpRequesterMiddleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot+HttpRequesterMiddleware+path%3A%2F%5Esrc%5C%2FOcelot%5C%2F%2F&type=code>`_ is part of the pipeline,
 but it is private and cannot be overridden since this middleware is not included in the list of `user-accessible public middlewares <https://github.com/ThreeMammals/Ocelot/blob/main/src/Ocelot/Middleware/OcelotPipelineConfiguration.cs>`_ that can be overridden.
 Therefore, it is the `final middleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot%20app.UseMiddleware%3CHttpRequesterMiddleware%3E()&type=code>`_ in both the Ocelot and ASP.NET pipelines, and it handles non-user operations.
-The last user (public) middleware that can be overridden is `PreQueryStringBuilderMiddleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot+PreQueryStringBuilderMiddleware+language%3AC%23&type=code&l=C%23>`_, which is read from the pipeline configuration object.
+The last user (public) middleware that can be overridden is `OutputCacheMiddleware <https://github.com/search?q=repo%3AThreeMammals%2FOcelot+OutputCacheMiddleware+language%3AC%23&type=code&l=C%23>`__, which is read from the pipeline configuration object.
 For more details, see the previous :ref:`mi-ocelotpipelineconfiguration-class` section.
 
 To understand the actual order of middleware execution, here is a quick list of them, with an asterisk (*) marking the ones that can be overridden:
@@ -141,10 +153,10 @@ To understand the actual order of middleware execution, here is a quick list of 
 20. ``ClaimsToDownstreamPathMiddleware``
 21. ``LoadBalancingMiddleware``
 22. ``DownstreamUrlCreatorMiddleware``
-23. ``OutputCacheMiddleware``
+23. ``OutputCacheMiddleware``\*
 24. ``HttpRequesterMiddleware``
 
-Considering that ``PreQueryStringBuilderMiddleware`` and ``HttpRequesterMiddleware`` are the final user and system middleware, there are no other middleware components in the pipeline.
+Considering that ``OutputCacheMiddleware`` and ``HttpRequesterMiddleware`` are the final user and system middleware, there are no other middleware components in the pipeline.
 However, you can still extend the ASP.NET pipeline, as demonstrated in the following code:
 
 .. code-block:: csharp
@@ -173,3 +185,4 @@ In any case, if the current overridden middleware does not provide enough pipeli
   :class: img-valign-middle
 
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
