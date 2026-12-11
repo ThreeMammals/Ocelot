@@ -144,14 +144,14 @@ To address this issue, it is recommended to enable the option either at the rout
       "EnableContentHashing": true
     }
 
-.. rubric:: Ocelot Team Recommendation
+.. admonition:: Best Practice
 
-Although the community raised concerns about backward compatibility in issue `2234`_, Ocelot team maintains that *caching* performance takes precedence over backward compatibility when migrating from versions prior to `23.0`_.
-The proposed option clarifies that ``POST`` requests should **not** be cached; only ``GET`` requests are eligible for caching.
-Therefore, ``POST`` and ``GET`` verbs must be separated into distinct routes:
+  Although the community raised concerns about backward compatibility in issue `2234`_, Ocelot team maintains that *caching* performance takes precedence over backward compatibility when migrating from versions prior to `23.0`_.
+  The proposed option clarifies that ``POST`` requests should **not** be cached; only ``GET`` requests are eligible for caching.
+  Therefore, ``POST`` and ``GET`` HTTP methods must be separated into distinct routes:
 
-* POST routes with *caching* disabled
-* GET routes with *caching* enabled
+  * POST routes with *caching* disabled
+  * GET routes with *caching* enabled
 
 .. _caching-global-configuration:
 
@@ -233,6 +233,83 @@ However, for the "my-service" service, the *caching* TTL has been explicitly red
   2. Prior to version `23.3`_, global ``CacheOptions`` were not available.
   Starting with version `24.1`_, global configuration is supported for both static and dynamic routes.
 
+.. _caching-middleware-injection:
+
+Middleware Injection [#f4]_
+---------------------------
+
+Ocelot creates :class:`OutputCacheMiddleware` as part of the :ref:`Ocelot Pipeline <mi-ocelot-pipeline-builder>` after the downstream URL has been generated and before the request is sent by :class:`HttpRequesterMiddleware`.
+Starting with version `26.0`_, the middleware can be replaced through :ref:`mi-ocelotpipelineconfiguration-class`.
+Use this when the cache provider alone is insufficient and the cache-pipeline behavior itself must be customized.
+
+There are two injection options of the :class:`OcelotPipelineConfiguration` class:
+
+* ``OutputCacheMiddleware`` accepts a middleware delegate.
+  The delegate can instantiate and invoke a custom ``OutputCacheMiddleware`` subclass, which preserves access to the middleware's protected extension points.
+* ``OutputCacheMiddlewareType`` accepts the ``Type`` of a custom subclass.
+  Ocelot registers and constructs that type through dependency injection.
+
+The ``OutputCacheMiddlewareType`` option takes priority if both properties are set.
+In either case, the custom middleware replaces the default middleware, so it is responsible for preserving any default behavior that the application still needs.
+
+The following example uses the delegate option and restricts caching to successful ``2xx`` responses:
+
+.. code-block:: csharp
+  :emphasize-lines: 22
+
+  using Ocelot.Cache;
+  using Ocelot.Logging;
+  using Ocelot.Middleware;
+
+  public sealed class SuccessfulOnlyCacheMiddleware : OutputCacheMiddleware
+  {
+      public SuccessfulOnlyCacheMiddleware(RequestDelegate next,
+          IOcelotLoggerFactory loggerFactory, IOcelotCache<CachedResponse> outputCache, ICacheKeyGenerator cacheGenerator)
+          : base(next, loggerFactory, outputCache, cacheGenerator)
+      { }
+
+      protected override bool IsStatusToBeCached(HttpContext context, out DownstreamResponse response)
+      {
+          return base.IsStatusToBeCached(context, out response)
+              && response.StatusCode >= HttpStatusCode.OK && response.StatusCode < HttpStatusCode.MultipleChoices;
+      }
+  }
+
+  var builder = WebApplication.CreateBuilder(args);
+  // ...
+  var app = builder.Build();
+  var pipeline = new OcelotPipelineConfiguration
+  {
+      OutputCacheMiddleware = (context, next) =>
+      {
+          var middleware = ActivatorUtilities
+              .CreateInstance<SuccessfulOnlyCacheMiddleware>(context.RequestServices, (RequestDelegate)(_ => next()));
+          return middleware.Invoke(context);
+      }
+  };
+
+  await app.UseOcelot(pipeline);
+  await app.RunAsync();
+
+When the subclass does not need request-specific construction, prefer the type-based option:
+
+.. code-block:: csharp
+  :emphasize-lines: 4
+
+  using Ocelot.Middleware;
+
+  var app = builder.Build();
+  var pipeline = new OcelotPipelineConfiguration
+  {
+      OutputCacheMiddlewareType = typeof(SuccessfulOnlyCacheMiddleware)
+  };
+
+  await app.UseOcelot(pipeline);
+  await app.RunAsync();
+
+The custom type must be registered with compatible constructor services, including the built-in Ocelot cache, cache-key generator, and logger factory.
+These services are already available after Ocelot and its cache provider are registered.
+
 .. Sample
 .. -----
 
@@ -266,8 +343,10 @@ Please, open a new `Show and tell <https://github.com/ThreeMammals/Ocelot/discus
 .. [#f2] The ":ref:`EnableContentHashing option <caching-enablecontenthashing-option>`" feature was requested in issue `2059`_ and released in version `23.3`_.
 .. [#f3] :ref:`Global Configuration <caching-global-configuration>` for static routes was first introduced in pull request `2058`_ and released in version `23.3`_.
   Support for dynamic routes was added in pull request `2331`_ and delivered in version `24.1`_.
+.. [#f4] The ":ref:`Middleware Injection <caching-middleware-injection>`" feature was open for override, and appropriate :class:`OcelotPipelineConfiguration` class options were developed as part of pull request 1221_ and released in version `26.0`_.
 
 .. _109: https://github.com/ThreeMammals/Ocelot/pull/109
+.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
 .. _2058: https://github.com/ThreeMammals/Ocelot/pull/2058
 .. _2059: https://github.com/ThreeMammals/Ocelot/issues/2059
 .. _2234: https://github.com/ThreeMammals/Ocelot/issues/2234
@@ -278,3 +357,4 @@ Please, open a new `Show and tell <https://github.com/ThreeMammals/Ocelot/discus
 .. _23.0: https://github.com/ThreeMammals/Ocelot/releases/tag/23.0.0
 .. _23.3: https://github.com/ThreeMammals/Ocelot/releases/tag/23.3.0
 .. _24.1: https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0

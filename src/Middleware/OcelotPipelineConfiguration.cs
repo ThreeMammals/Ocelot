@@ -49,4 +49,9 @@ public class OcelotPipelineConfiguration
     /// <value>A <see cref="Func{T1, T2, T3}"/> delegate object.</value>
     public Func<HttpContext, Func<Task>, Task> WebSocketsMiddleware { get; set; }
     public Type WebSocketsMiddlewareType { get; set; }
+
+    /// <summary>This allows the user to completely override Ocelot's <see cref="Cache.OutputCacheMiddleware"/>.</summary>
+    /// <value>A <see cref="Func{T1, T2, T3}"/> delegate object.</value>
+    public Func<HttpContext, Func<Task>, Task> OutputCacheMiddleware { get; set; }
+    public Type OutputCacheMiddlewareType { get; set; }
 }

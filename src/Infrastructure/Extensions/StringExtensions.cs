@@ -47,4 +47,11 @@ public static class StringExtensions
 
     public static string Plural(this int count) => count == 1 ? string.Empty : "s";
     public static string Plural(this string source, int count) => count == 1 ? source : string.Concat(source, "s");
+
+    public const char Comma = ',';
+    public static IEnumerable<string> SplitCsv(this string csv, bool nullOrWhitespaceInputReturnsNull = false,
+        StringSplitOptions splitOptions = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        => csv.IsEmpty()
+            ? (nullOrWhitespaceInputReturnsNull ? null : [])
+            : csv.Trim().TrimEnd(Comma).Split(Comma, splitOptions);
 }
