@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
@@ -44,8 +45,7 @@ public class RequestMapper : IRequestMapper
         HttpContent content;
 
         // No content if we have no body or if the request has no content according to RFC 2616 section 4.3
-        if (request.Body == null
-            || (!request.ContentLength.HasValue && StringValues.IsNullOrEmpty(request.Headers.TransferEncoding)))
+        if (request.Body == null || !HasBody(request))
         {
             return null;
         }
@@ -57,6 +57,20 @@ public class RequestMapper : IRequestMapper
         AddContentHeaders(request, content);
 
         return content;
+    }
+
+    private static bool HasBody(HttpRequest request)
+    {
+        // An empty body with Content-Length: 0 still has content headers, e.g. Content-Type
+        if (request.ContentLength is 0)
+        {
+            return true;
+        }
+
+        // HTTP/2 and HTTP/3 requests may have a body without both Content-Length and Transfer-Encoding headers
+        var bodyDetection = request.HttpContext.Features.Get<IHttpRequestBodyDetectionFeature>();
+        return bodyDetection?.CanHaveBody
+            ?? (request.ContentLength.HasValue || !StringValues.IsNullOrEmpty(request.Headers.TransferEncoding));
     }
 
     private static void AddContentHeaders(HttpRequest request, HttpContent content)
