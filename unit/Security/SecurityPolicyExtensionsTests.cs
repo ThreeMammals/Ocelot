@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Ocelot.Infrastructure.Extensions;
 using Ocelot.Security;
 
 namespace Ocelot.UnitTests.Security;
@@ -12,7 +13,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         HttpContext context = null;
 
         // Act, Assert
-        Assert.Null(context.GetClientIpAddress());
+        Assert.Null(IPSecurityPolicy.GetClientIpAddress(context));
     }
 
     [Fact]
@@ -23,7 +24,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Request.Headers["X-Forwarded-For"] = " 192.168.1.10, 192.168.1.11 ";
 
         // Act, Assert
-        Assert.Equal("192.168.1.10", context.GetClientIpAddress());
+        Assert.Equal("192.168.1.10", IPSecurityPolicy.GetClientIpAddress(context));
     }
 
     [Fact]
@@ -35,7 +36,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
 
         // Act, Assert
-        Assert.Equal("192.168.1.20", context.GetClientIpAddress(false));
+        Assert.Equal("192.168.1.20", IPSecurityPolicy.GetClientIpAddress(context, false));
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
 
         // Act, Assert
-        Assert.Equal("192.168.1.20", context.GetClientIpAddress());
+        Assert.Equal("192.168.1.20", IPSecurityPolicy.GetClientIpAddress(context));
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
 
         // Act, Assert
-        Assert.Equal("192.168.1.30", context.GetClientIpAddress());
+        Assert.Equal("192.168.1.30", IPSecurityPolicy.GetClientIpAddress(context));
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Connection.RemoteIpAddress = IPAddress.IPv6Loopback;
 
         // Act, Assert
-        Assert.Equal("127.0.0.1", context.GetClientIpAddress());
+        Assert.Equal("127.0.0.1", IPSecurityPolicy.GetClientIpAddress(context));
     }
 
     [Fact]
@@ -78,9 +79,9 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         var context = new DefaultHttpContext();
 
         // Act, Assert
-        Assert.Equal(string.Empty, context.GetHeaderValue("Missing"));
+        Assert.Equal(string.Empty, IPSecurityPolicy.GetHeaderValue(context, "Missing"));
         // Act, Assert
-        Assert.Equal(string.Empty, ((HttpContext)null).GetHeaderValue("Missing"));
+        Assert.Equal(string.Empty, IPSecurityPolicy.GetHeaderValue(((HttpContext)null), "Missing"));
     }
 
     [Fact]
@@ -91,7 +92,7 @@ public sealed class SecurityPolicyExtensionsTests : UnitTest
         context.Request.Headers["Test"] = "one,two";
 
         // Act, Assert
-        Assert.Equal("one,two", context.GetHeaderValue("Test"));
+        Assert.Equal("one,two", IPSecurityPolicy.GetHeaderValue(context, "Test"));
     }
 
     [Fact]
