@@ -2,6 +2,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Creator;
+using Ocelot.Configuration.File;
+using Ocelot.DependencyInjection;
 using Ocelot.Responses;
 using Ocelot.Security;
 using Ocelot.UnitTests.DependencyInjection;
@@ -23,6 +25,23 @@ public class ServiceCollectionExtensionsTests : DepInjectionUnitTest
     }
 
     [Fact]
+    public void AddOcelotSecurity_Default_DoesNotReplaceExistingServices()
+    {
+        // Arrange
+        var creator = new FakeSecurityOptionsCreator();
+        var policy = new FakeSecurityPolicy();
+        Services.AddSingleton<ISecurityOptionsCreator>(creator);
+        Services.AddSingleton<ISecurityPolicy>(policy);
+
+        // Act
+        Services.AddOcelotSecurity();
+
+        // Assert
+        Assert.Same(creator, Services.Single(d => d.ServiceType == typeof(ISecurityOptionsCreator)).ImplementationInstance);
+        Assert.Same(policy, Services.Single(d => d.ServiceType == typeof(ISecurityPolicy)).ImplementationInstance);
+    }
+
+    [Fact]
     public void AddOcelotSecurity_Generic_RegistersCustomPolicy()
     {
         // Arrange, Act
@@ -30,7 +49,7 @@ public class ServiceCollectionExtensionsTests : DepInjectionUnitTest
 
         // Assert
         Assert.Same(Services, actual);
-        AssertSingleton<ISecurityOptionsCreator, SecurityOptionsCreator>();
+        Assert.DoesNotContain(Services, d => d.ServiceType == typeof(ISecurityOptionsCreator));
         AssertSingleton<ISecurityPolicy, FakeSecurityPolicy>();
     }
 
@@ -58,5 +77,10 @@ public class ServiceCollectionExtensionsTests : DepInjectionUnitTest
     {
         public Response Security(DownstreamRoute downstreamRoute, HttpContext context) => new OkResponse();
         public Task<Response> SecurityAsync(DownstreamRoute downstreamRoute, HttpContext context) => Task.FromResult<Response>(new OkResponse());
+    }
+
+    private sealed class FakeSecurityOptionsCreator : ISecurityOptionsCreator
+    {
+        public SecurityOptions Create(FileSecurityOptions securityOptions, FileGlobalConfiguration global) => new();
     }
 }
