@@ -1,20 +1,27 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Ocelot.Configuration;
 using Ocelot.Infrastructure.Extensions;
-using Ocelot.Middleware;
 using Ocelot.Responses;
 
 namespace Ocelot.Security;
 
 public class IPSecurityPolicy : ISecurityPolicy
 {
+    private readonly IHttpContextAccessor _contextAccessor;
+    public IPSecurityPolicy(IHttpContextAccessor contextAccessor)
+    {
+        ArgumentNullException.ThrowIfNull(contextAccessor);
+        _contextAccessor = contextAccessor;
+    }
 
     public Response Security(DownstreamRoute downstreamRoute, HttpContext context)
     {
-        var clientIp = GetClientIpAddress(context);
+        var ip = ClientIpAddress(out string clientIp, context);
+        if (ip is not null)
+            clientIp = ip.ToString(); // Prefer IPAddress over the detected string
+
         var options = downstreamRoute.SecurityOptions;
-        if (options == null || clientIp == null)
+        if (options == null || clientIp.IsEmpty())
             return new OkResponse();
 
         if (options.IPBlockedList.Count > 0 && options.IPBlockedList.Contains(clientIp))
@@ -37,51 +44,67 @@ public class IPSecurityPolicy : ISecurityPolicy
 
     protected virtual IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {
-        clientIp = string.Empty;
-        // GetClientIpAddress(context);
+        clientIp = GetClientIpAddress(context);
         return context.Connection?.RemoteIpAddress;
     }
 
-    public static string GetClientIpAddress(HttpContext context, bool tryUseXForwardHeader = true)
+    // TODO: Add support of Forwarded header -> https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded
+    protected virtual string GetClientIpAddress(HttpContext context,
+        bool useRemoteIpAddress = true, bool useXForwardedFor = true, bool useCustomHeaders = true, bool useLoopback = true)
     {
+        context ??= _contextAccessor.HttpContext;
         if (context == null)
             return null;
 
-        string ip = null;
+        var ip = string.Empty;
+        if (useXForwardedFor)
+            ip = XForwardedFor(context);
 
-        // X-Forwarded-For =>  Using the First entry in the list
-        if (string.IsNullOrWhiteSpace(ip) && tryUseXForwardHeader)
-        {
-            var value = GetHeaderValue(context, "X-Forwarded-For");
-            ip = value.SplitCsv().FirstOrDefault();
-        }
+        if (ip.IsEmpty() && useRemoteIpAddress)
+            ip = RemoteIpAddress(context);
 
-        // RemoteIpAddress is always null in DNX RC1 Update1 (bug).
-        if (string.IsNullOrWhiteSpace(ip) && context.Connection?.RemoteIpAddress != null)
-        {
-            ip = context.Connection.RemoteIpAddress.ToString();
-        }
+        if (ip.IsEmpty() && useCustomHeaders)
+            ip = CustomHeaders(context);
 
-        if (string.IsNullOrWhiteSpace(ip))
-        {
-            ip = GetHeaderValue(context, "REMOTE_ADDR");
-        }
-
-        if (ip == "::1")
-        {
-            ip = "127.0.0.1";
-        }
+        if (useLoopback)
+            ip = Loopback(ip);
 
         return ip;
     }
 
-    public static string GetHeaderValue(HttpContext httpContext, string headerName)
+    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
+    protected virtual string XForwardedFor(HttpContext context = null)
     {
-        if (httpContext?.Request?.Headers?.TryGetValue(headerName, out StringValues values) ?? false)
+        context ??= _contextAccessor.HttpContext;
+        var ip = string.Empty;
+        if (context.Request.Headers.TryGetValue("X-Forwarded-For", out var xff) && xff.Count > 0)
         {
-            return values.ToString();
+            ip = xff.ToString().SplitCsv().FirstOrDefault(); // client IP is in 1st position due to header syntax -> <client>, <proxy>, …, <proxyN>
         }
+        return ip;
+    }
 
-        return string.Empty;
+    protected virtual string RemoteIpAddress(HttpContext context = null)
+    {
+        context ??= _contextAccessor.HttpContext;
+        return context.Connection?.RemoteIpAddress != null
+            ? context.Connection.RemoteIpAddress.ToString()
+            : string.Empty;
+    }
+
+    protected virtual string CustomHeaders(HttpContext context = null)
+    {
+        context ??= _contextAccessor.HttpContext;
+        return context.Request.Headers.TryGetValue("REMOTE_ADDR", out var addr)
+            ? addr.ToString()
+            : string.Empty;
+    }
+
+    protected virtual string Loopback(string detectedIp, HttpContext context = null)
+    {
+        context ??= _contextAccessor.HttpContext;
+        return detectedIp == "::1" || IPAddress.TryParse(detectedIp, out var address) && address == IPAddress.IPv6Loopback
+            ? IPAddress.Loopback.ToString()
+            : detectedIp;
     }
 }

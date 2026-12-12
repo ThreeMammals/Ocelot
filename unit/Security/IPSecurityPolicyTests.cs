@@ -6,26 +6,25 @@ using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
 using Ocelot.Responses;
 using Ocelot.Security;
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Ocelot.UnitTests.Security;
 
 public sealed class IPSecurityPolicyTests : UnitTest
 {
-    private readonly DownstreamRouteBuilder _downstreamRouteBuilder;
+    private readonly DownstreamRouteBuilder _downstreamRouteBuilder = new();
     private readonly IPSecurityPolicy _policy;
-    private readonly DefaultHttpContext _context;
-    private readonly SecurityOptionsCreator _securityOptionsCreator;
+    private readonly DefaultHttpContext _context = new();
+    private readonly SecurityOptionsCreator _securityOptionsCreator = new();
     private static readonly FileGlobalConfiguration Empty = new();
+    private readonly Mock<IHttpContextAccessor> _contextAccessor = new();
 
     public IPSecurityPolicyTests()
     {
-        _context = new DefaultHttpContext();
         _context.Items.UpsertDownstreamRequest(new DownstreamRequest(new HttpRequestMessage(HttpMethod.Get, "http://test.com")));
         _context.Connection.RemoteIpAddress = Dns.GetHostAddresses("192.168.1.1")[0];
-        _downstreamRouteBuilder = new DownstreamRouteBuilder();
-        _policy = new IPSecurityPolicy();
-        _securityOptionsCreator = new SecurityOptionsCreator();
+        _policy = new(_contextAccessor.Object);
     }
 
     [Fact]
@@ -574,7 +573,11 @@ public sealed class IPSecurityPolicyTests : UnitTest
     }
     #endregion
 
-    // PR 1221 -> https://github.com/ThreeMammals/Ocelot/pull/1221
+    #region PR 1221 -> https://github.com/ThreeMammals/Ocelot/pull/1221
+    private MethodInfo GetClientIpAddress() => _policy.GetType().GetMethod(nameof(GetClientIpAddress), BindingFlags.NonPublic | BindingFlags.Instance);
+    private string GetClientIpAddress(HttpContext context,
+        bool useRemoteIpAddress = true, bool useXForwardedFor = true, bool useCustomHeaders = true, bool useLoopback = true)
+        => (string)GetClientIpAddress().Invoke(_policy, [context, useRemoteIpAddress, useXForwardedFor, useCustomHeaders, useLoopback]);
 
     [Fact]
     public void GetClientIpAddress_should_return_null_for_null_context()
@@ -582,8 +585,11 @@ public sealed class IPSecurityPolicyTests : UnitTest
         // Arrange
         HttpContext context = null;
 
-        // Act, Assert
-        Assert.Null(IPSecurityPolicy.GetClientIpAddress(context));
+        // Act
+        var ip = GetClientIpAddress(context);
+
+        // Assert
+        Assert.Null(ip);
     }
 
     [Fact]
@@ -593,8 +599,10 @@ public sealed class IPSecurityPolicyTests : UnitTest
         var context = new DefaultHttpContext();
         context.Request.Headers["X-Forwarded-For"] = " 192.168.1.10, 192.168.1.11 ";
 
-        // Act, Assert
-        Assert.Equal("192.168.1.10", IPSecurityPolicy.GetClientIpAddress(context));
+        // Act
+        var ip = GetClientIpAddress(context);
+        // Assert
+        Assert.Equal("192.168.1.10", ip);
     }
 
     [Fact]
@@ -605,8 +613,11 @@ public sealed class IPSecurityPolicyTests : UnitTest
         context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
 
-        // Act, Assert
-        Assert.Equal("192.168.1.20", IPSecurityPolicy.GetClientIpAddress(context, false));
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: false);
+
+        // Assert
+        Assert.Equal("192.168.1.20", ip);
     }
 
     [Fact]
@@ -616,8 +627,11 @@ public sealed class IPSecurityPolicyTests : UnitTest
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
 
-        // Act, Assert
-        Assert.Equal("192.168.1.20", IPSecurityPolicy.GetClientIpAddress(context));
+        // Act
+        var ip = GetClientIpAddress(context);
+
+        // Assert
+        Assert.Equal("192.168.1.20", ip);
     }
 
     [Fact]
@@ -627,8 +641,11 @@ public sealed class IPSecurityPolicyTests : UnitTest
         var context = new DefaultHttpContext();
         context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
 
-        // Act, Assert
-        Assert.Equal("192.168.1.30", IPSecurityPolicy.GetClientIpAddress(context));
+        // Act
+        var ip = GetClientIpAddress(context, useCustomHeaders: true);
+
+        // Assert
+        Assert.Equal("192.168.1.30", ip);
     }
 
     [Fact]
@@ -638,32 +655,28 @@ public sealed class IPSecurityPolicyTests : UnitTest
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.IPv6Loopback;
 
-        // Act, Assert
-        Assert.Equal("127.0.0.1", IPSecurityPolicy.GetClientIpAddress(context));
+        // Act
+        var ip = GetClientIpAddress(context, useLoopback: true);
+
+        // Assert
+        Assert.Equal("127.0.0.1", ip);
     }
 
     [Fact]
     public void GetHeaderValue_should_return_empty_for_missing_header()
     {
         // Arrange
-        var context = new DefaultHttpContext();
-
-        // Act, Assert
-        Assert.Equal(string.Empty, IPSecurityPolicy.GetHeaderValue(context, "Missing"));
-        // Act, Assert
-        Assert.Equal(string.Empty, IPSecurityPolicy.GetHeaderValue(((HttpContext)null), "Missing"));
-    }
-
-    [Fact]
-    public void GetHeaderValue_should_return_header_value()
-    {
         // Arrange
         var context = new DefaultHttpContext();
-        context.Request.Headers["Test"] = "one,two";
+        context.Request.Headers["X-Forwarded-Missing"] = "192.168.1.10";
 
-        // Act, Assert
-        Assert.Equal("one,two", IPSecurityPolicy.GetHeaderValue(context, "Test"));
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: true);
+
+        // Assert
+        Assert.Equal(string.Empty, ip);
     }
+    #endregion
 }
 
 /// <summary>
