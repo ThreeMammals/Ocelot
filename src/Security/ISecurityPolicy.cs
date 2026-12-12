@@ -6,6 +6,6 @@ namespace Ocelot.Security;
 
 public interface ISecurityPolicy
 {
-    Response Security(DownstreamRoute downstreamRoute, HttpContext context);
-    Task<Response> SecurityAsync(DownstreamRoute downstreamRoute, HttpContext context);
+    Response Security(DownstreamRoute route, HttpContext context);
+    Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context); // TODO Add CancellationToken opt-parameter
 }

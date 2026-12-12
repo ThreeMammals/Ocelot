@@ -14,13 +14,13 @@ public class IPSecurityPolicy : ISecurityPolicy
         _contextAccessor = contextAccessor;
     }
 
-    public Response Security(DownstreamRoute downstreamRoute, HttpContext context)
+    public Response Security(DownstreamRoute route, HttpContext context)
     {
         var ip = ClientIpAddress(out string clientIp, context);
         if (ip is not null)
             clientIp = ip.ToString(); // Prefer IPAddress over the detected string
 
-        var options = downstreamRoute.SecurityOptions;
+        var options = route.SecurityOptions;
         if (options == null || clientIp.IsEmpty())
             return new OkResponse();
 
@@ -39,8 +39,8 @@ public class IPSecurityPolicy : ISecurityPolicy
         return new OkResponse();
     }
 
-    public Task<Response> SecurityAsync(DownstreamRoute downstreamRoute, HttpContext context)
-        => Task.Run(() => Security(downstreamRoute, context), context.RequestAborted);
+    public Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context) // TODO Add CancellationToken opt-parameter
+        => Task.Run(() => Security(route, context), context.RequestAborted);
 
     protected virtual IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {

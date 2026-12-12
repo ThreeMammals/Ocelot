@@ -7,10 +7,11 @@ Security
 .. _security-options:
 .. _routing-security-options:
 
-Security Options [#f1]_
------------------------
+About [#f1]_
+------------
+  Class: :class:`SecurityMiddleware`
 
-Ocelot provides IP allow-list and block-list filtering through the *Security* middleware.
+Ocelot provides IP allow-list and block-list filtering through the *Security* middleware (a.k.a. :class:`SecurityMiddleware` class).
 The lists are configured with the ``SecurityOptions`` section and evaluated by the default :ref:`IPSecurityPolicy <security-ip-policy>`.
 
 Ocelot uses the `IPAddressRange <https://github.com/jsakamoto/ipaddressrange>`_ package, licensed under the `MPL-2.0 license <https://github.com/jsakamoto/ipaddressrange/blob/master/LICENSE>`_, to expand IP patterns during configuration loading.
@@ -35,14 +36,22 @@ The supported patterns are:
   * - CIDR IPv6
     - ``fe80::/10``
 
-.. _security-configuration:
+.. _security-options-schema:
 
-Configuration
--------------
+``SecurityOptions`` Schema
+--------------------------
 
   Class: :class:`FileSecurityOptions`
 
 The ``SecurityOptions`` schema has three properties:
+
+.. code-block:: json
+
+  "SecurityOptions": {
+    "IPAllowedList": [],
+    "IPBlockedList": [],
+    "ExcludeAllowedFromBlocked": false
+  }
 
 .. list-table::
   :widths: 30 20 50
@@ -60,6 +69,11 @@ The ``SecurityOptions`` schema has three properties:
   * - ``ExcludeAllowedFromBlocked``
     - ``false``
     - Removes all expanded allowed addresses from the expanded blocked addresses.
+
+.. _security-configuration:
+
+Configuration
+-------------
 
 Here is a route-level example:
 
@@ -140,10 +154,8 @@ The ``ISecurityPolicy`` contract exposes synchronous and asynchronous entry poin
 
   public interface ISecurityPolicy
   {
-      Response Security(DownstreamRoute downstreamRoute, HttpContext context);
-      Task<Response> SecurityAsync(
-          DownstreamRoute downstreamRoute,
-          HttpContext context);
+      Response Security(DownstreamRoute route, HttpContext context);
+      Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context);
   }
 
 The current Security middleware uses the synchronous ``Security`` method.
@@ -151,10 +163,11 @@ Implementations should still provide both methods consistently, especially if th
 
 .. _security-ip-policy:
 
-``IPSecurityPolicy`` [#f3]_
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+IP Security Policy [#f3]_
+^^^^^^^^^^^^^^^^^^^^^^^^^
+  Class: :class:`IPSecurityPolicy`
 
-``IPSecurityPolicy`` is the default built-in service registered for ``ISecurityPolicy``.
+:class:`IPSecurityPolicy` is the default built-in service registered for :class:`ISecurityPolicy`.
 It reads the client's address, applies ``SecurityOptions``, and returns:
 
 * an :class:`ErrorResponse` if the address is in ``IPBlockedList``;
@@ -196,20 +209,15 @@ The following policy allows a request only when a required header is present:
 
   public sealed class HeaderSecurityPolicy : ISecurityPolicy
   {
-      public Response Security(
-          DownstreamRoute downstreamRoute,
-          HttpContext context)
+      public Response Security(DownstreamRoute route, HttpContext context)
       {
           return context.Request.Headers.ContainsKey("X-Client-Certificate")
               ? new OkResponse()
-              : new ErrorResponse(
-                  new SecurityError("A client certificate header is required."));
+              : new ErrorResponse(new SecurityError("A client certificate header is required."));
       }
 
-      public Task<Response> SecurityAsync(
-          DownstreamRoute downstreamRoute,
-          HttpContext context)
-          => Task.FromResult(Security(downstreamRoute, context));
+      public Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context)
+          => Task.FromResult(Security(route, context));
   }
 
 Inject a custom policy through the Ocelot builder:
@@ -236,70 +244,65 @@ The default ``AddOcelot`` registration is additive and uses ``TryAddSingleton``;
 
 Custom ``IPSecurityPolicy``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. _Forwarded: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded
+.. _X-Forwarded-For: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
 
-Derive from ``IPSecurityPolicy`` to preserve its allow-list and block-list evaluation while extending client IP detection.
-This example adds support for the standard ``Forwarded`` header when ``X-Forwarded-For`` has no value:
+Derive from :class:`IPSecurityPolicy` to preserve its allow-list and block-list evaluation while extending client IP detection.
+This example adds support for the standard Forwarded_ header when `X-Forwarded-For`_ has no value:
 
-.. code-block:: csharp
+  .. code-block:: csharp
 
-  using Microsoft.AspNetCore.Http;
-  using Ocelot.Security;
+    using Microsoft.AspNetCore.Http;
+    using Ocelot.Security;
 
-  public sealed class ForwardedIPSecurityPolicy : IPSecurityPolicy
-  {
-      public ForwardedIPSecurityPolicy(IHttpContextAccessor accessor)
-          : base(accessor)
-      {
-      }
+    public sealed class ForwardedIPSecurityPolicy : IPSecurityPolicy
+    {
+        public ForwardedIPSecurityPolicy(IHttpContextAccessor accessor)
+            : base(accessor) { }
 
-      protected override IPAddress ClientIpAddress(
-          out string clientIp,
-          HttpContext context = null)
-      {
-          clientIp = GetClientIpAddress(
-              context,
-              useRemoteIpAddress: false);
-          return IPAddress.TryParse(clientIp, out var address)
-              ? address
-              : null;
-      }
+        protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
+        {
+            clientIp = GetClientIpAddress(context, useRemoteIpAddress: false);
+            return IPAddress.TryParse(clientIp, out var address)
+                ? address : null;
+        }
 
-      protected override string XForwardedFor(HttpContext context = null)
-      {
-          var ip = base.XForwardedFor(context);
-          if (!string.IsNullOrWhiteSpace(ip))
-              return ip;
+        protected override string XForwardedFor(HttpContext context = null)
+        {
+            var ip = base.XForwardedFor(context);
+            if (!string.IsNullOrWhiteSpace(ip))
+                return ip;
 
-          var forwarded = context.Request.Headers["Forwarded"].ToString();
-          var first = forwarded.Split(',')[0];
-          var forParameter = first.Split(';')
-              .Select(value => value.Trim())
-              .FirstOrDefault(value =>
-                  value.StartsWith("for=", StringComparison.OrdinalIgnoreCase));
-          if (forParameter == null)
-              return string.Empty;
+            var forwarded = context.Request.Headers["Forwarded"].ToString();
+            var first = forwarded.Split(',')[0];
+            var forParameter = first.Split(';')
+                .Select(value => value.Trim())
+                .FirstOrDefault(value =>
+                    value.StartsWith("for=", StringComparison.OrdinalIgnoreCase));
+            if (forParameter == null)
+                return string.Empty;
 
-          var identifier = forParameter[(forParameter.IndexOf('=') + 1)..]
-              .Trim()
-              .Trim('"');
+            var identifier = forParameter[(forParameter.IndexOf('=') + 1)..]
+                .Trim()
+                .Trim('"');
 
-          if (identifier.StartsWith('['))
-          {
-              var end = identifier.IndexOf(']');
-              return end > 0 ? identifier[1..end] : string.Empty;
-          }
+            if (identifier.StartsWith('['))
+            {
+                var end = identifier.IndexOf(']');
+                return end > 0 ? identifier[1..end] : string.Empty;
+            }
 
-          if (IPAddress.TryParse(identifier, out var address))
-              return address.ToString();
+            if (IPAddress.TryParse(identifier, out var address))
+                return address.ToString();
 
-          var portSeparator = identifier.LastIndexOf(':');
-          if (portSeparator > 0 &&
-              IPAddress.TryParse(identifier[..portSeparator], out address))
-              return address.ToString();
+            var portSeparator = identifier.LastIndexOf(':');
+            if (portSeparator > 0 &&
+                IPAddress.TryParse(identifier[..portSeparator], out address))
+                return address.ToString();
 
-          return string.Empty;
-      }
-  }
+            return string.Empty;
+        }
+    }
 
 Register it with either ``.AddSecurity<ForwardedIPSecurityPolicy>()`` or ``AddOcelotSecurity<ForwardedIPSecurityPolicy>()``.
 The override calls the base method first, preserving the normal ``X-Forwarded-For`` behavior, and only reads ``Forwarded`` as a fallback.
@@ -315,12 +318,25 @@ The protected extension points are:
 * ``CustomHeaders``: read additional trusted request headers.
 * ``Loopback``: normalize a detected loopback address.
 
+Roadmap
+-------
+The community would be interested in a more flexible security policy system, such as a pluggable pipeline of policies that can be configured per route or globally.
+
+* Evolve current :ref:`IP Security Policy <security-ip-policy>` to support more scenarios including standard Forwarded_ header.
+* Add more useful built-in policies, such as :class:`ForwardedIPSecurityPolicy` etc.
+
+.. note::
+  1. The roadmap is not a commitment to implement any feature or change.
+     It is a summary of the community's current interests and priorities.
+  2. Ocelot development team expects breaking changes (aka IBC) to the security system in future major versions,
+     so :class:`ISecurityPolicy` service should be used with caution. Therefore, watch for and read the :ref:`release-notes`!
+
 """"
 
-.. [#f1] The ":ref:`Security Options <security-options>`" feature was requested in issue `628`_, documented in version `20.0`_, and redesigned in issue `1400`_ for version `23.4.1`_.
+.. [#f1] The ":ref:`Security <security-options>`" feature was requested in issue `628`_, documented in version `20.0`_, and redesigned in issue `1400`_ for version `23.4.1`_.
   :doc:`../features/websockets` support was requested in bug `2403`_ and implemented by pull request `2406`_ for version `25.0`_.
 .. [#f2] Global Security Options were requested in issue `2165`_ and released in version `23.4.1`_.
-.. [#f3] The protected customization points for IP client-address detection were introduced by pull request `1221`_.
+.. [#f3] The protected customization points for IP client-address detection were introduced by pull request `1221`_, and released in version `26.0`_.
 
 .. _403 Forbidden: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
 .. _Forwarded Headers Middleware: https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer
@@ -334,3 +350,4 @@ The protected extension points are:
 .. _20.0: https://github.com/ThreeMammals/Ocelot/releases/tag/20.0.0
 .. _23.4.1: https://github.com/ThreeMammals/Ocelot/releases/tag/23.4.1
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
