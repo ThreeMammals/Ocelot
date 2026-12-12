@@ -579,6 +579,12 @@ public sealed class IPSecurityPolicyTests : UnitTest
         bool useRemoteIpAddress = true, bool useXForwardedFor = true, bool useCustomHeaders = true, bool useLoopback = true)
         => (string)GetClientIpAddress().Invoke(_policy, [context, useRemoteIpAddress, useXForwardedFor, useCustomHeaders, useLoopback]);
 
+    private MethodInfo GetProtectedMethod(string methodName)
+        => _policy.GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance);
+
+    private T InvokeProtected<T>(string methodName, params object[] arguments)
+        => (T)GetProtectedMethod(methodName).Invoke(_policy, arguments);
+
     [Fact]
     public void GetClientIpAddress_should_return_null_for_null_context()
     {
@@ -660,6 +666,71 @@ public sealed class IPSecurityPolicyTests : UnitTest
 
         // Assert
         Assert.Equal("127.0.0.1", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_not_normalize_loopback_when_disabled()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.IPv6Loopback;
+
+        // Act
+        var ip = GetClientIpAddress(context, useLoopback: false);
+
+        // Assert
+        Assert.Equal("::1", ip);
+    }
+
+    [Fact]
+    public void ClientIpAddress_should_handle_missing_connection()
+    {
+        // Arrange
+        var request = new Mock<HttpRequest>();
+        request.SetupGet(x => x.Headers).Returns(new HeaderDictionary
+        {
+            ["REMOTE_ADDR"] = "192.168.1.30",
+        });
+        var context = new Mock<HttpContext>();
+        context.SetupGet(x => x.Request).Returns(request.Object);
+        context.SetupGet(x => x.Connection).Returns((ConnectionInfo)null);
+        object[] arguments = [null, context.Object];
+
+        // Act
+        var ip = ClientIpAddress(arguments);
+
+        // Assert
+        Assert.Null(ip);
+        Assert.Equal("192.168.1.30", arguments[0]);
+    }
+    private IPAddress ClientIpAddress(params object[] arguments)
+        => (IPAddress)GetProtectedMethod(nameof(ClientIpAddress)).Invoke(_policy, arguments);
+
+    [Fact]
+    public void Client_ip_helpers_should_use_accessor_context()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+        context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
+        _contextAccessor.SetupGet(x => x.HttpContext).Returns(context);
+
+        // Act
+        var forwardedIp = InvokeProtected<string>("XForwardedFor", [null]);
+        var remoteIp = InvokeProtected<string>("RemoteIpAddress", [null]);
+        var customIp = InvokeProtected<string>("CustomHeaders", [null]);
+        var loopbackArguments = new object[] { "192.168.1.40", null };
+        var normalizedLoopbackArguments = new object[] { "::1", context };
+        var loopback = (string)GetProtectedMethod("Loopback").Invoke(_policy, loopbackArguments);
+        var normalizedLoopback = (string)GetProtectedMethod("Loopback").Invoke(_policy, normalizedLoopbackArguments);
+
+        // Assert
+        Assert.Equal("192.168.1.10", forwardedIp);
+        Assert.Equal("192.168.1.20", remoteIp);
+        Assert.Equal("192.168.1.30", customIp);
+        Assert.Equal("192.168.1.40", loopback);
+        Assert.Equal("127.0.0.1", normalizedLoopback);
     }
 
     [Fact]
