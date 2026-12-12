@@ -118,8 +118,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IWebSocketsFactory, WebSocketsFactory>(); // TODO Move to features?
 
         // Add security
-        Services.TryAddSingleton<ISecurityOptionsCreator, SecurityOptionsCreator>();
-        Services.TryAddSingleton<ISecurityPolicy, IPSecurityPolicy>();
+        Services.AddOcelotSecurity();
 
         // Features
         Services.AddOcelotAggregation();
@@ -370,6 +369,13 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddSingleton<QosDelegatingHandlerDelegate>(provider =>
             (route, contextAccessor, loggerFactory) =>
                 ActivatorUtilities.CreateInstance<T>(provider, route, loggerFactory));
+        return this;
+    }
+
+    public IOcelotBuilder AddSecurity<T>()
+        where T : class, ISecurityPolicy
+    {
+        Services.AddOcelotSecurity<T>();
         return this;
     }
 

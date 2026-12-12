@@ -29,6 +29,7 @@ using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
 using Ocelot.Requester;
 using Ocelot.Responses;
+using Ocelot.Security;
 using Ocelot.ServiceDiscovery;
 using Ocelot.ServiceDiscovery.Providers;
 using Ocelot.UnitTests.Multiplexer;
@@ -269,6 +270,23 @@ public class OcelotBuilderTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1221")]
+    public void AddSecurity_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddSecurity<FakeSecurityPolicy>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeSecurityPolicy>(_serviceProvider.GetRequiredService<ISecurityPolicy>());
+        Assert.Single(_serviceProvider.GetServices<ISecurityPolicy>());
+    }
+
+    [Fact]
     public void Should_add_singleton_defined_aggregators()
     {
         // Arrange
@@ -287,6 +305,12 @@ public class OcelotBuilderTests : UnitTest
         aggregators = _serviceProvider.GetServices<IDefinedAggregator>().ToList();
         var second = aggregators[0];
         first.ShouldBe(second);
+    }
+
+    private sealed class FakeSecurityPolicy : ISecurityPolicy
+    {
+        public Response Security(DownstreamRoute downstreamRoute, HttpContext context) => new OkResponse();
+        public Task<Response> SecurityAsync(DownstreamRoute downstreamRoute, HttpContext context) => Task.FromResult<Response>(new OkResponse());
     }
 
     private sealed class FakeDynamicRouting : IDynamicRouting

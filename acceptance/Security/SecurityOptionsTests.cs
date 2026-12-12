@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides; // !!!
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
@@ -225,23 +224,24 @@ public sealed class SecurityOptionsTests : Steps
     }
 
     private static void WithForwardedIPSecurityPolicy(IServiceCollection services)
-    {
-        services.AddOcelot();
-        services.RemoveAll<ISecurityPolicy>();
-        services.AddSingleton<ISecurityPolicy, ForwardedIPSecurityPolicy>();
-    }
+        => services
+            .AddOcelot()
+            .AddSecurity<ForwardedIPSecurityPolicy>();
 
     private static void WithXRealIPSecurityPolicy(IServiceCollection services)
-    {
-        services.AddOcelot();
-        services.RemoveAll<ISecurityPolicy>();
-        services.AddSingleton<ISecurityPolicy, XRealIPSecurityPolicy>();
-    }
+        => services
+            .AddOcelot()
+            .AddSecurity<XRealIPSecurityPolicy>();
 }
 
-internal abstract class HeaderIPSecurityPolicy(IHttpContextAccessor contextAccessor) : IPSecurityPolicy(contextAccessor)
+internal abstract class HeaderIPSecurityPolicy : IPSecurityPolicy
 {
-    protected HttpContext GetContext(HttpContext context) => context ?? contextAccessor.HttpContext;
+    private readonly IHttpContextAccessor _contextAccessor;
+
+    protected HeaderIPSecurityPolicy(IHttpContextAccessor contextAccessor) : base(contextAccessor)
+        => _contextAccessor = contextAccessor;
+
+    protected HttpContext GetContext(HttpContext context) => context ?? _contextAccessor.HttpContext;
 
     protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {

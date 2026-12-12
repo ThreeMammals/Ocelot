@@ -8,6 +8,7 @@ using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
 using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
+using Ocelot.Security;
 using Ocelot.ServiceDiscovery;
 using Ocelot.ServiceDiscovery.Providers;
 
@@ -122,6 +123,14 @@ public interface IOcelotBuilder
     /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
     IOcelotBuilder AddQualityOfService<T>()
         where T : CircuitBreakerDelegatingHandler;
+
+    /// <summary>
+    /// Forcibly adds a custom <see cref="ISecurityPolicy"/> implementation to the DI container.
+    /// </summary>
+    /// <typeparam name="T">The security policy type.</typeparam>
+    /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
+    IOcelotBuilder AddSecurity<T>()
+        where T : class, ISecurityPolicy;
 
     /// <summary>
     /// Forcibly adds a custom <see cref="IDynamicRouting"/> implementation to the DI container.
