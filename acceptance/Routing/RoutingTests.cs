@@ -707,6 +707,8 @@ public sealed class RoutingTests : Steps
     [InlineData("/api/v1.0/items", "/api/v1X0/items")]
     [InlineData("/files/.well-known", "/files")]
     [InlineData("/api/items|admin", "/api/admin")]
+    [InlineData("/odata/Orders?$top={top}", "/odata/Orders?top=5")]
+    [InlineData("/api/v1.0/items?id={id}", "/api/v1X0/items?id=1")]
     [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
     [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
     public async Task Should_not_match_route_when_path_differs_from_upstream_path_template_by_special_characters(string upstreamPath, string requestUrl)
@@ -719,6 +721,29 @@ public sealed class RoutingTests : Steps
         GivenOcelotIsRunning();
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("/odata/Orders?$top={top}", "/api/orders?top={top}", "/odata/Orders?$top=5", "/api/orders", "?top=5&$top=5")]
+    [InlineData("/odata/Orders/?$top={top}", "/api/orders?top={top}", "/odata/Orders/?$top=5", "/api/orders", "?top=5&$top=5")]
+    [InlineData("/odata/Orders?$top={top}", "/api/orders?top={top}", "/odata/Orders?$top=5&$skip=10", "/api/orders", "?top=5&$top=5&$skip=10")]
+    [InlineData("/odata/Products({key})?$select={fields}", "/api/products/{key}?fields={fields}", "/odata/Products(1)?$select=Name", "/api/products/1", "?fields=Name&$select=Name")]
+    [InlineData("/api/v1.0/items?id={id}", "/api/items/{id}", "/api/v1.0/items?id=1", "/api/items/1", "")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    public async Task Should_match_route_when_upstream_path_template_contains_special_characters_and_query_string(string upstreamPath, string downstreamPath, string requestUrl, string expectedDownstreamPath, string expectedQueryString)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstreamPath, downstreamPath);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Laura");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway(requestUrl);
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheDownstreamUrlPathShouldBe(expectedDownstreamPath);
+        ThenTheDownstreamUrlQueryStringShouldBe(expectedQueryString);
+        await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
     }
 
     private void GivenThereIsAServiceRunningOn(int port, string basePath, HttpStatusCode statusCode, string responseBody)
