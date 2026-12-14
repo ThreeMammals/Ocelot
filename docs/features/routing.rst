@@ -476,19 +476,23 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
   As a quick recipe, the Ocelot team recommends increasing the route :ref:`config-timeout` in your configuration.
   This adjustment can help resolve timeout-related issues with sluggish downstream services, ultimately reducing occurrences of `504 (Gateway Timeout)`_.
 
-* **Special characters in templates**.
-  Apart from placeholders, the ``UpstreamPathTemplate`` is matched literally, so characters such as ``$``, ``(``, ``)`` and ``.`` match only themselves. [#f9]_
-  This allows OData paths like ``/odata/$metadata`` or ``/odata/Products(1)`` to be routed without any escaping.
-  Please note that regular expressions are not supported in templates; use :ref:`routing-placeholders` instead.
-
-.. _break: http://break.do
-
-  **Note**: For comprehensive documentation regarding errors and status codes in Ocelot, please refer to the :doc:`../features/errorcodes` chapter.
+  .. note::
+    For comprehensive documentation regarding errors and status codes in Ocelot, please refer to the :doc:`../features/errorcodes` chapter.
 
 * **The** ``multipart/form-data`` **content type**.
   For handling file uploads and form submissions with binary data, Ocelot automatically preserves the multipart structure,
   allowing downstream services to receive the complete request with all form fields and file boundaries intact.
   See the ":ref:`rproxy-multipart-form-data`" feature for detailed configuration and examples.
+
+* **Special characters in templates**.
+  Apart from :ref:`routing-placeholders`, the ``UpstreamPathTemplate`` is matched literally, so characters such as ``$``, ``(``, ``)`` and ``.`` match only themselves.
+  This allows `OData <https://learn.microsoft.com/en-us/odata/>`_ paths like ``/odata/$metadata`` or ``/odata/Products(1)`` to be routed without any escaping.
+  Please note that regular expressions are not supported in templates; use :ref:`routing-placeholders` instead.
+
+  .. tip::
+    Before version `26.0`_, the ``UpstreamPathTemplate`` was converted into a regular expression without escaping,
+    so templates with special characters failed to match their own paths or matched unrelated ones (see issues 859_ and 2143_).
+    The fix was delivered as part of the `26.0`_ release.
 
 """"
 
@@ -503,8 +507,6 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
   However, this feature is only available for :ref:`static routes <config-route-schema>` and is not supported by :doc:`../features/dynamic-routing` (refer to the :ref:`schema <config-dynamic-route-schema>`).
 .. [#f8] The ":doc:`../features/dynamic-routing`" feature was requested as part of issue `340`_, and released in version `7.0.1`_.
   Refer to the complete reference in the :doc:`../features/dynamic-routing` chapter.
-.. [#f9] Before version `25.1`_, the ``UpstreamPathTemplate`` was converted into a regular expression without escaping, so templates with special characters failed to match their own paths or matched unrelated ones (see issues `859`_ and `2143`_).
-  The fix was delivered as part of the `25.1`_ release.
 
 .. _model binding: https://learn.microsoft.com/en-us/aspnet/core/mvc/models/model-binding?view=aspnetcore-8.0#collections
 .. _Bind arrays and string values from headers and query strings: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/parameter-binding?view=aspnetcore-8.0#bind-arrays-and-string-values-from-headers-and-query-strings
@@ -540,4 +542,4 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 .. _23.4: https://github.com/ThreeMammals/Ocelot/releases/tag/23.4.0
 .. _23.4.1: https://github.com/ThreeMammals/Ocelot/releases/tag/23.4.1
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
-.. _25.1: https://github.com/ThreeMammals/Ocelot/milestone/12
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
