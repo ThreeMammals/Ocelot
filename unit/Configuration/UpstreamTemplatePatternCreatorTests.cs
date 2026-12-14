@@ -413,11 +413,11 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
     }
 
     /// <summary>
-    /// OData v4.02 Part 2 URL Conventions, section 4 Resource Path.
-    /// URL examples from sections 4.1-4.16 are expected to match literally;
+    /// OData v4.02 Part 2 URL Conventions, sections 4 Resource Path and 5 Query Options.
+    /// URL examples from sections 4.1-4.16 and 5 are expected to match literally;
     /// section 4.17 is excluded because its examples pass query options in a request body.
     /// </summary>
-    [Theory(DisplayName = "Match OData v4.02 Resource Path specification examples literally")]
+    [Theory(DisplayName = "Match OData v4.02 Resource Path and Query Options specification examples literally")]
     [InlineData("/$metadata")] // Example 5 -> Addressing the Model for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheModelforaService
     [InlineData("/$batch")] // Example 7 -> Addressing the Batch Endpoint for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheBatchEndpointforaService
     [InlineData("/Products")] // Example 8 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
@@ -477,22 +477,112 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
     [InlineData("/$crossjoin(Products,Sales)?$filter=Products/ID eq Sales/ProductID")] // Example 49 -> Addressing the Cross Join of Entity Sets -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheCrossJoinofEntitySets
     [InlineData("/$all?$search=red")] // Example 50 -> Addressing All Entities in a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingAllEntitiesinaService
     [InlineData("/$all/Model.Customer?$filter=contains(Name,'red')")] // Example 51 -> Addressing All Entities in a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingAllEntitiesinaService
+    [InlineData("/People?$filter=Age gt '50'")] // Example 56 -> Common Expression Syntax -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#CommonExpressionSyntax
+    [InlineData("/Products?$filter=Name eq 'Milk'")] // Example 57 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name ne 'Milk'")] // Example 58 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name gt 'Milk'")] // Example 59 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name ge 'Milk'")] // Example 60 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name lt 'Milk'")] // Example 61 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name le 'Milk'")] // Example 62 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name eq 'Milk' and Price lt 2.55")] // Example 63 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name eq 'Milk' or Price lt 2.55")] // Example 64 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=not endswith(Name,'ilk')")] // Example 65 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=style has Sales.Pattern'Yellow'")] // Example 66 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Name in ('Milk', 'Cheese')")] // Example 67 -> Logical Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#LogicalOperatorExamples
+    [InlineData("/Products?$filter=Price add 2.45 eq 5.00")] // Example 68 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Price sub 0.55 eq 2.00")] // Example 69 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Price mul 2.0 eq 5.10")] // Example 70 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Price div 2.55 eq 1")] // Example 71 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Rating div 2 eq 2")] // Example 72 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Rating divby 2 eq 2.5")] // Example 73 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=Rating mod 5 eq 0")] // Example 74 -> Arithmetic Operator Examples -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ArithmeticOperatorExamples
+    [InlineData("/Products?$filter=(4 add 5) mod (4 sub 1) eq 0")] // Example 75 -> Grouping -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#Grouping
+    [InlineData("/Customers?$filter=concat(concat(City,', '),Country) eq 'Berlin, Germany'")] // Example 76 -> concat -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#concat
+    [InlineData("/Customers?$filter=contains(CompanyName,'Alfreds')")] // Example 77 -> contains -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#contains
+    [InlineData("/Customers?$filter=endswith(CompanyName,'Futterkiste')")] // Example 78 -> endswith -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#endswith
+    [InlineData("/Customers?$filter=indexof(CompanyName,'lfreds') eq 1")] // Example 79 -> indexof -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#indexof
+    [InlineData("/Customers?$filter=length(CompanyName) eq 19")] // Example 80 -> length -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#length
+    [InlineData("/Customers?$filter=startswith(CompanyName,'Alfr')")] // Example 81 -> startswith -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#startswith
+    [InlineData("/Customers?$filter=substring(CompanyName,1) eq 'lfreds Futterkiste'")] // Example 82 -> substring -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#substring
+    [InlineData("/Customers?$filter=substring(CompanyName,1,2) eq 'lf'")] // Example 83 -> substring -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#substring
+    [InlineData("/Customers?$filter=matchespattern(CompanyName,'%5EA.*e$')")] // Example 88 -> matchespattern -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#matchespattern
+    [InlineData("/Customers?$filter=matchespattern(FormattedAddress,'berg$','m')")] // Example 89 -> matchespattern -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#matchespattern
+    [InlineData("/Customers?$filter=tolower(CompanyName) eq 'alfreds futterkiste'")] // Example 90 -> tolower -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#tolower
+    [InlineData("/Customers?$filter=toupper(CompanyName) eq 'ALFREDS FUTTERKISTE'")] // Example 91 -> toupper -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#toupper
+    [InlineData("/Customers?$filter=trim(CompanyName) eq CompanyName")] // Example 92 -> trim -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#trim
+    [InlineData("/Employees?$filter=day(BirthDate) eq 8")] // Example 93 -> day -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#day
+    [InlineData("/Employees?$filter=[fractionalseconds(BirthDate) lt 0.1")] // Example 94 -> fractionalseconds -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#fractionalseconds
+    [InlineData("/Employees?$filter=hour(BirthDate) eq 4")] // Example 95 -> hour -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#hour
+    [InlineData("/Employees?$filter=minute(BirthDate) eq 40")] // Example 96 -> minute -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#minute
+    [InlineData("/Employees?$filter=month(BirthDate) eq 5")] // Example 97 -> month -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#month
+    [InlineData("/Employees?$filter=second(BirthDate) eq 40")] // Example 98 -> second -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#second
+    [InlineData("/Employees?$filter=year(BirthDate) eq 1971")] // Example 99 -> year -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#year
+    [InlineData("/Orders?$filter=ceiling(Freight) eq 32")] // Example 100 -> ceiling -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ceiling
+    [InlineData("/Orders?$filter=floor(Freight) eq 32")] // Example 101 -> floor -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#floor
+    [InlineData("/Orders?$filter=round(Freight) eq 32")] // Example 102 -> round -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#round
+    [InlineData("/Orders?$filter=isof(NorthwindModel.BigOrder)")] // Example 103 -> isof -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#isof
+    [InlineData("/Orders?$filter=isof($it,NorthwindModel.BigOrder)")] // Example 103 -> isof -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#isof
+    [InlineData("/Orders?$filter=isof(Customer,NorthwindModel.VIPCustomer)")] // Example 104 -> isof -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#isof
+    [InlineData("/Orders?$filter=Items/any(d:d/Quantity gt 100)")] // Example 106 -> any -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#any
+    [InlineData("/Customers?$filter=Orders/any(o:o/ShippingAddress ne Address)")] // Example 107 -> any -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#any
+    [InlineData("/Categories?$expand=Products($filter=OrderItems/any(oi:oi/UnitPrice ne UnitPrice))")] // Example 108 -> any -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#any
+    [InlineData("/Orders?$filter=Items/all(d:d/Quantity gt 100)")] // Example 109 -> all -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#all
+    [InlineData("/ProductsByColors(colors=@c)?@c=[\"red\",\"green\"]")] // Example 111 -> Structured and Collection Literals -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#StructuredandCollectionLiterals
+    [InlineData("/Price(Product=@p)?@p={\"Color\":\"red\"}")] // Example 113 -> Structured and Collection Literals -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#StructuredandCollectionLiterals
+    [InlineData("/Customers(1)/EmailAddresses?$filter=endswith($it,'.com')")] // Example 114 -> $it -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#it
+    [InlineData("/Customers?$expand=Orders($filter=$it/Address/City eq ShipTo/City)")] // Example 115 -> $it -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#it
+    [InlineData("/Products?$filter=$it/Model.PositiveReviews()/$count ge 10")] // Example 116 -> $it -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#it
+    [InlineData("/Employees?$filter=LastName eq $root/Employees('A1245')/LastName")] // Example 117 -> $root -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#root
+    [InlineData("/ProductsOrderedBy(Customers=@c)?@c=[$root/Customers('ALFKI'),$root/Customers('BLAUS')]")] // Example 118 -> $root -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#root
+    [InlineData("/Employees('A1245')/self.AvgRating(RatedBy=@peers)?@peers=$root/Employees/$filter(Department eq 'D1')")] // Example 119 -> $root -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#root
+    [InlineData("/Customers?$select=EmailAddresses($filter=endswith($this,'.com'))")] // Example 120 -> $this -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#this
+    [InlineData("/Products?$filter=Price/@Measures.Currency eq 'EUR'")] // Example 122 -> Annotation Values in Expressions -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AnnotationValuesinExpressions
+    [InlineData("/Employees?$filter=@Core.Messages/any(m:m/severity eq 'error')")] // Example 123 -> Annotation Values in Expressions -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AnnotationValuesinExpressions
+    [InlineData("/Products?$expand=Category")] // Example 124 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Customers?$expand=Addresses/Country")] // Example 125 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products/$count")] // Example 126 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products/$count($search=blue)")] // Example 127 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products/$ref")] // Example 128 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products/Sales.PremierProduct/$ref")] // Example 129 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products/Sales.PremierProduct/$ref($filter=CurrentPromotion eq null)")] // Example 130 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=*/$ref,Supplier")] // Example 131 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Employees?$expand=Photo")] // Example 132 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Products?$expand=$value")] // Example 133 -> System Query Option $expand -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionexpand
+    [InlineData("/Categories?$expand=Products($filter=DiscontinuedDate eq null)")] // Example 134 -> Expand Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ExpandOptions
+    [InlineData("/Employees?$expand=ReportsTo($levels=3)")] // Example 135 -> Expand Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ExpandOptions
+    [InlineData("/Categories?$expand=*($levels=2)")] // Example 136 -> Expand Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ExpandOptions
+    [InlineData("/Products?$select=Rating,ReleaseDate")] // Example 137 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Products?$select=*")] // Example 138 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Products?$select=Name,Description&$expand=Category($select=Name)")] // Example 139 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Suppliers?$select=Namespace.PreferredSupplier/AccountRepresentative,Address/Street,Address/Namespace.AddressWithLocation/Location")] // Example 140 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Customers?$select=ID,Addresses/$count")] // Example 141 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Customers?$select=ID,Addresses/$count($filter=startswith(City,'H'))")] // Example 142 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Products?$select=ID,Model.ActionName,Model2.*")] // Example 143 -> System Query Option $select -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionselect
+    [InlineData("/Customers?$select=Address($select=City)")] // Example 144 -> Select Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SelectOptions
+    [InlineData("/Customers?$select=Addresses($filter=startswith(City,'H');$top=5;$orderby=Country/Name,City,Street)&$expand=Addresses/Country")] // Example 145 -> Select Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SelectOptions
+    [InlineData("/Products?$search=blue OR green")] // Example 146 -> System Query Option $search -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptionsearch
+    [InlineData("/Orders(10)/Items?$select=Product/Description,Total&$filter=Total gt 100&$orderby=Total&$compute=Product/Price mul Quantity as Total")] // Example 147 -> System Query Option $compute -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#SystemQueryOptioncompute
+    [InlineData("/Products?debug-mode=true")] // Example 148 -> Custom Query Options -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#CustomQueryOptions
+    [InlineData("/Movies?$filter=contains(@word,Title)&@word='Black'")] // Example 149 -> Parameter Aliases -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ParameterAliases
+    [InlineData("/Movies?$filter=Title eq @title&@title='Wizard of Oz'")] // Example 150 -> Parameter Aliases -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ParameterAliases
+    [InlineData("/Products/Model.WithIngredients(Ingredients=@i)?@i=[\"Carrots\",\"Ginger\",\"Oranges\"]")] // Example 151 -> Parameter Aliases -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ParameterAliases
     [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
     [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
     [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ResourcePath")]
-    public void Should_match_OData_v4_02_ResourcePath_spec_examples(string resourcePath)
+    [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#QueryOptions")]
+    public void Should_match_OData_v4_02_ResourcePath_and_QueryOptions_spec_examples(string url)
     {
         // Arrange
         var route = new FileRoute
         {
-            UpstreamPathTemplate = resourcePath,
+            UpstreamPathTemplate = url,
         };
 
         // Act
         var result = _creator.Create(route);
 
         // Assert
-        result.ShouldMatchWithRegex(resourcePath, true);
+        result.ShouldMatchWithRegex(url, true);
     }
 
     private static Type Me { get; } = typeof(UpstreamTemplatePatternCreator);
