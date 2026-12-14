@@ -412,6 +412,89 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
         result.ShouldMatchWithRegex(requestPath, shouldMatch);
     }
 
+    /// <summary>
+    /// OData v4.02 Part 2 URL Conventions, section 4 Resource Path.
+    /// URL examples from sections 4.1-4.16 are expected to match literally;
+    /// section 4.17 is excluded because its examples pass query options in a request body.
+    /// </summary>
+    [Theory(DisplayName = "Match OData v4.02 Resource Path specification examples literally")]
+    [InlineData("/$metadata")]
+    [InlineData("/$metadata?$format=json")]
+    [InlineData("/$batch")]
+    [InlineData("/Products")]
+    [InlineData("/ProductsByCategoryId(categoryId=2)")]
+    [InlineData("/ProductsByColor(color=@color)?@color='red'")]
+    [InlineData("/BestProductEverCreated")]
+    [InlineData("/Categories(1)")]
+    [InlineData("/Categories(1)/Children/myNs.Product(7)")]
+    [InlineData("/Products/Model.MostExpensive()")]
+    [InlineData("/Products(1)/Supplier")]
+    [InlineData("/Products(1)/Model.MostRecentOrder()")]
+    [InlineData("/Categories(1)/Products")]
+    [InlineData("/Categories(1)/Model.TopTenProducts()")]
+    [InlineData("/Categories(1)/Products/Model.AllOrders()")]
+    [InlineData("/Categories(ID=1)/Products(ID=1)")]
+    [InlineData("/Products(1)")]
+    [InlineData("/Company")]
+    [InlineData("/Orders(1)/Items(OrderID=1,ItemNo=2)")]
+    [InlineData("/Orders(1)/Items(2)")]
+    [InlineData("/$entity?$id=Products(0)")]
+    [InlineData("/Employees(SSN='123-45-6789')")]
+    [InlineData("/Employees(ID='A1245')")]
+    [InlineData("/Employees('A1245')")]
+    [InlineData("/Employees/A1245")]
+    [InlineData("/People/O'Neil")]
+    [InlineData("/People/O%27Neil")]
+    [InlineData("/Categories/Smartphone%2FTablet")]
+    [InlineData("/ThingyWithDurationKey/P12DT23H59M59.999999999999S")]
+    [InlineData("/ThingyWithEnumerationKey/Yellow")]
+    [InlineData("/OrderItems(OrderID=1,ItemNo=2)")]
+    [InlineData("/OrderItems/1/2")]
+    [InlineData("/Orders/1/Items/2")]
+    [InlineData("/Categories(1)/Products/$ref")]
+    [InlineData("/Categories(1)/Products/$ref?$id=../../Products(0)")]
+    [InlineData("/Categories(1)/Products(0)/$ref")]
+    [InlineData("/Products(0)/Category/$ref")]
+    [InlineData("/Employees(23)/self.PendingLeaveRequests(StartDate=@start,EndDate=@end,Approver=@approver)?@start=now()&@end=now() add duration'P14D'&@approver=Manager")]
+    [InlineData("/PendingLeaveRequests(Requester=@requester,StartDate=@start,EndDate=@end,Approver=@approver)?@requester=$root/services/Employee(23)&@start=now()&@end=now() add duration'P14D'&@approver=$root/services/Employee(23)/Manager")]
+    [InlineData("/Categories(1)/Products/$count")]
+    [InlineData("/Products/$count")]
+    [InlineData("/Categories?$filter=Products/$count gt 0")]
+    [InlineData("/Categories?$filter=Products/$count($filter=Price gt 5.00) gt 2")]
+    [InlineData("/Categories?$orderby=Products/$count")]
+    [InlineData("/MainSupplier/Addresses/0")]
+    [InlineData("/Customers/Model.VipCustomer")]
+    [InlineData("/Customers/Model.VipCustomer(1)")]
+    [InlineData("/Customers(1)/Model.VipCustomer")]
+    [InlineData("/Customers(1)/Address/Model.DetailedAddress/Location")]
+    [InlineData("/Customers?$filter=Model.VipCustomer/PercentageOfVipPromotionProductsOrdered gt 80")]
+    [InlineData("/Orders?$expand=Customer/Model.VipCustomer")]
+    [InlineData("/Products/$filter(@foo)?@foo=Price lt 10&$filter=Color eq 'red'")]
+    [InlineData("/Products/$filter(@p)/$filter(@c)?@p=Price lt 10&@c=Color eq 'red'")]
+    [InlineData("/Categories?$filter=Products/$filter(Age gt 3)/$count lt 10")]
+    [InlineData("/Products/$filter(@foo)/Special.Cluster?@foo=Age gt 3")]
+    [InlineData("/Pictures('Sunset4321299432')/$value")]
+    [InlineData("/$crossjoin(Products,Sales)?$filter=Products/ID eq Sales/ProductID")]
+    [InlineData("/$all?$search=red")]
+    [InlineData("/$all/Model.Customer?$filter=contains(Name,'red')")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ResourcePath")]
+    public void Should_match_OData_v4_02_ResourcePath_spec_examples(string resourcePath)
+    {
+        // Arrange
+        var route = new FileRoute
+        {
+            UpstreamPathTemplate = resourcePath,
+        };
+
+        // Act
+        var result = _creator.Create(route);
+
+        // Assert
+        result.ShouldMatchWithRegex(resourcePath, true);
+    }
+
     private static Type Me { get; } = typeof(UpstreamTemplatePatternCreator);
     private static MethodInfo GetRegex { get; } = Me.GetMethod(nameof(GetRegex), BindingFlags.NonPublic | BindingFlags.Instance);
     private static MethodInfo CreateTemplate { get; } = Me.GetMethod(nameof(CreateTemplate), BindingFlags.NonPublic | BindingFlags.Instance);
