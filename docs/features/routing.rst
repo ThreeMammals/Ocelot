@@ -449,14 +449,13 @@ For more details, refer to the :doc:`../features/dynamic-routing` complete refer
 
 OData Routing [#f9]_
 --------------------
+  | MS Learn: `OData documentation <https://learn.microsoft.com/en-us/odata/>`_
+  | OASIS Open: `OData Version 4.02. Part 1: Protocol <https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part1-protocol.html>`_
+  | OASIS Open: `OData Version 4.02. Part 2: URL Conventions <https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html>`_
 
 `OData`_ resource paths commonly use special characters such as ``$``, ``(``, ``)``, ``.`` and ``@``.
 System query options such as ``$filter`` and ``$select`` can also contain spaces, parentheses, and additional query parameters.
 Starting with version `26.0`_, Ocelot treats all non-placeholder text in ``UpstreamPathTemplate`` literally, so these URL components do not require regular-expression escaping.
-
-OData routing support developed in two stages.
-Catch-all query string forwarding first allowed OData filters to pass through Ocelot (see issues `548`_ and `1174`_).
-Later, literal matching of special characters in path templates fixed OData resource paths containing characters such as ``$``, parentheses, and dots (see issues 859_ and 2143_).
 
 For a resource path containing a variable key, use a :ref:`routing-placeholders` placeholder only for the variable part:
 
@@ -492,8 +491,7 @@ For an OData service where all resource paths should be forwarded unchanged, one
   }
 
 This catches paths such as ``/odata/$metadata`` and ``/odata/Products(1)``.
-If you also need to forward arbitrary OData query options, append the catch-all query-string placeholder as shown in the previous example:
-``/odata/{catchAllOData}?{query}``.
+Please note, arbitrary OData query options are included when using the catch-all route.
 
 Specific endpoints can override the universal route when they need different methods or downstream handling.
 For example, a route for the OData batch endpoint can restrict matching to ``POST`` requests whose advanced filters or operations are carried in the HTTP request body:
@@ -511,6 +509,11 @@ For example, a route for the OData batch endpoint can restrict matching to ``POS
   Ocelot routes OData requests but does not interpret or validate OData URL conventions, query options, request bodies, or headers.
   The OData service remains responsible for that validation.
   See ":ref:`Special characters in templates <routing-special-characters>`" in :ref:`routing-gotchas` for the routing-specific limitation.
+
+.. tip::
+  Ocelot's *OData routing* support developed in two stages.
+  Catch-all query string forwarding first allowed OData filters to pass through Ocelot (see issues `548`_ and `1174`_).
+  Later, literal matching of special characters in path templates fixed OData resource paths containing characters such as ``$``, parentheses, and dots (see issues 859_ and 2143_).
 
 .. _routing-gotchas:
 
@@ -579,7 +582,8 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
   However, this feature is only available for :ref:`static routes <config-route-schema>` and is not supported by :doc:`../features/dynamic-routing` (refer to the :ref:`schema <config-dynamic-route-schema>`).
 .. [#f8] The ":doc:`../features/dynamic-routing`" feature was requested as part of issue `340`_, and released in version `7.0.1`_.
   Refer to the complete reference in the :doc:`../features/dynamic-routing` chapter.
-.. [#f9] The ":ref:`OData Routing <routing-odata>`" documentation describes query-string forwarding introduced through issue `548`_ and later work tracked in issue `1174`_, followed by literal special-character matching from issues 859_ and 2143_, released in version `26.0`_.
+.. [#f9] The ":ref:`OData Routing <routing-odata>`" documentation describes query-string forwarding introduced through issue 548_ and later work tracked in issue 1174_,
+  followed by literal special-character matching from issues 859_ and 2143_, patched via pull request 2430_, released in version `26.0`_.
 
 .. _OData: https://learn.microsoft.com/en-us/odata/
 .. _model binding: https://learn.microsoft.com/en-us/aspnet/core/mvc/models/model-binding?view=aspnetcore-8.0#collections
@@ -606,6 +610,7 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 .. _2199: https://github.com/ThreeMammals/Ocelot/issues/2199
 .. _2403: https://github.com/ThreeMammals/Ocelot/issues/2403
 .. _2406: https://github.com/ThreeMammals/Ocelot/pull/2406
+.. _2430: https://github.com/ThreeMammals/Ocelot/pull/2430
 
 .. _3.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/3.0.1
 .. _5.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/5.0.1

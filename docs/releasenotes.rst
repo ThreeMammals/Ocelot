@@ -124,6 +124,7 @@ To be added...
 .. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
 .. _@rocleegithub: https://github.com/rocleegithub
+.. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -142,6 +143,12 @@ To be added...
 * :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
 
   The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
+
+* :doc:`../features/routing`: Thorough :ref:`OData Routing <routing-odata>` testing now covers `OData v4.02`_ resource paths and query options.
+  This milestone was achieved and the ``UpstreamPathTemplate`` (bug 2143_) patch was merged by `@bekammo`_ in pull request 2430_.
+
+  The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
+  The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
 
 ⚠️ Breaking Changes
 ------------------------
@@ -172,6 +179,9 @@ To be added...
 .. _2420: https://github.com/ThreeMammals/Ocelot/pull/2420
 .. _@rodri-oliveira-dev: https://github.com/rodri-oliveira-dev
 .. _RFC 9110: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5
+.. _2143: https://github.com/ThreeMammals/Ocelot/issues/2143
+.. _2430: https://github.com/ThreeMammals/Ocelot/pull/2430
+.. _@bekammo: https://github.com/bekammo
 
 * :doc:`../features/errorcodes`: Issue `1687`_ was patched by `@rodri-oliveira-dev`_ in pull request `2420`_.
 
@@ -188,6 +198,12 @@ To be added...
   ``RouteClaimsRequirement`` authorization options now preserve URL-shaped claim type keys such as ``http://schemas.microsoft.com/ws/2008/06/identity/claims/role`` when loaded from configuration.
   ASP.NET Core's binder previously split keys on ``:`` and silently discarded the requirement, causing standard .NET claim types to stop matching routes.
   The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
+
+* :doc:`../features/routing`: Issue `2143`_ was patched by `@bekammo`_ in pull request 2430_.
+
+  Ocelot now matches all non-placeholder text in ``UpstreamPathTemplate`` literally,
+  so special characters in OData_ URLs—including ``$``, parentheses, and dots—are forwarded without regular-expression escaping or unintended matches.
+  :ref:`routing-placeholders` remain dynamic, and existing path and query-string routing behavior is preserved.
 
 🔒 Security Patches
 --------------------

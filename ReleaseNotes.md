@@ -69,6 +69,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   The `{UpstreamScheme}` [placeholder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#placeholders) resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including [X-Forwarded-* headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#x-forwarded-headers).
 
+* [Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst): Thorough [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) testing now covers [OData v4.02](https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html) resource paths and query options. This milestone was achieved and the `UpstreamPathTemplate` (bug #2143) patch was merged by @bekammo in pull request #2430.
+
+  The test coverage includes literal [OData](https://learn.microsoft.com/en-us/odata/) system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases. The updated [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
+
 ### :warning: Breaking Changes
 
 1. Introduced in pull request #1198:
@@ -95,6 +99,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 * [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Issue #679 was patched by @Ommmarr111 in pull request #2414.
 
   `RouteClaimsRequirement` authorization options now preserve URL-shaped claim type keys such as `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` when loaded from configuration. ASP.NET Core's binder previously split keys on `:` and silently discarded the requirement, causing standard .NET claim types to stop matching routes. The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
+
+* [Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst): Issue #2143 was patched by @bekammo in pull request #2430.
+
+  Ocelot now matches all non-placeholder text in `UpstreamPathTemplate` literally, so special characters in [OData](https://learn.microsoft.com/en-us/odata/) URLs—including `$`, parentheses, and dots—are forwarded without regular-expression escaping or unintended matches. [Placeholders](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#placeholders) remain dynamic, and existing path and query-string routing behavior is preserved.
 
 ### :lock: Security Patches
 
