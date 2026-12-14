@@ -414,9 +414,15 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
 
     /// <summary>
     /// OData v4.02 Part 2 URL Conventions, sections 4 Resource Path and 5 Query Options.
-    /// URL examples from sections 4.1-4.16 and 5 are expected to match literally;
-    /// section 4.17 is excluded because its examples pass query options in a request body.
+    /// URL examples from sections 4.1-4.16 and 5 are expected to match literally; section 4.17 is excluded because its examples pass query options in a request body.
     /// </summary>
+    /// <remarks>
+    /// OData specification v4.02 (20 October 2026):
+    /// <list type="bullet">
+    /// <item><see href="https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ResourcePath">OData Version 4.02. Part 2: URL Conventions | 4 Resource Path</see></item>
+    /// <item><see href="https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#QueryOptions">OData Version 4.02. Part 2: URL Conventions | 5 Query Options</see></item>
+    /// </list>
+    /// </remarks>
     [Theory(DisplayName = "Match OData v4.02 Resource Path and Query Options specification examples literally")]
     [InlineData("/$metadata")] // Example 5 -> Addressing the Model for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheModelforaService
     [InlineData("/$batch")] // Example 7 -> Addressing the Batch Endpoint for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheBatchEndpointforaService
@@ -568,8 +574,6 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
     [InlineData("/Products/Model.WithIngredients(Ingredients=@i)?@i=[\"Carrots\",\"Ginger\",\"Oranges\"]")] // Example 151 -> Parameter Aliases -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ParameterAliases
     [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
     [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
-    [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ResourcePath")]
-    [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#QueryOptions")]
     public void Should_match_OData_v4_02_ResourcePath_and_QueryOptions_spec_examples(string url)
     {
         // Arrange
