@@ -51,18 +51,12 @@ public class ServiceDiscoveryProviderFactory : IServiceDiscoveryProviderFactory
             return new OkResponse<IServiceDiscoveryProvider>(new ServiceFabricServiceDiscoveryProvider(sfConfig));
         }
 
-        if (_delegates != null)
-        {
-            var provider = _delegates?.Invoke(_provider, config, route);
-            if (provider.GetType().Name.Equals(config.Type, StringComparison.OrdinalIgnoreCase))
-            {
-                return new OkResponse<IServiceDiscoveryProvider>(provider);
-            }
-        }
+        var provider = _delegates?.Invoke(_provider, config, route);
+        if (provider != null && provider.GetType().Name.Equals(config.Type, StringComparison.OrdinalIgnoreCase))
+            return new OkResponse<IServiceDiscoveryProvider>(provider);
 
         var message = $"Unable to find service discovery provider for {nameof(config.Type)}: '{config.Type}'!";
-        _logger.LogWarning(() => $"Unable to find service discovery provider for {nameof(config.Type)}: '{config.Type}'!");
-
+        _logger.LogWarning(message);
         return new ErrorResponse<IServiceDiscoveryProvider>(new UnableToFindServiceDiscoveryProviderError(message));
     }
 }

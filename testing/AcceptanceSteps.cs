@@ -108,22 +108,25 @@ public class AcceptanceSteps : IDisposable
         r.UpstreamHttpMethod.Clear();
 
         if (methods is not null && methods.Length > 0)
-            r.UpstreamHttpMethod = new(methods);
+            r.UpstreamHttpMethod = [.. methods];
 
         return r;
     }
 
-    public virtual void GivenThereIsAConfiguration(FileConfiguration configuration)
+    public virtual string GivenThereIsAConfiguration(FileConfiguration configuration)
         => GivenThereIsAConfiguration(configuration, ocelotConfigFileName);
-    public virtual void GivenThereIsAConfiguration(FileConfiguration from, string toFile)
+    public virtual string GivenThereIsAConfiguration(FileConfiguration from, string toFile)
     {
         var json = SerializeJson(from, ref toFile);
         File.WriteAllText(toFile, json);
+        return json;
     }
-    public virtual Task GivenThereIsAConfigurationAsync(FileConfiguration from, string toFile)
+    public virtual Task<string> GivenThereIsAConfigurationAsync(FileConfiguration from, string? toFile = null)
     {
+        toFile ??= ocelotConfigFileName;
         var json = SerializeJson(from, ref toFile);
-        return File.WriteAllTextAsync(toFile, json);
+        return File.WriteAllTextAsync(toFile, json, CancelMe)
+            .ContinueWith(t => json, CancelMe);
     }
     protected virtual string SerializeJson(FileConfiguration from, ref string toFile)
     {
@@ -451,6 +454,8 @@ public class AcceptanceSteps : IDisposable
     }
     public async Task WhenIDeleteUrlOnTheApiGateway(string url)
         => response = await ocelotClient.ShouldNotBeNull().DeleteAsync(url, CancelMe);
+    public async Task WhenIOptionsUrlOnTheApiGateway(string url)
+        => response = await ocelotClient.ShouldNotBeNull().SendAsync(new HttpRequestMessage(HttpMethod.Options, url), CancelMe);
 
     public void GivenIAddAHeader(string key, string value)
     {

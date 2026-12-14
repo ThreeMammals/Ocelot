@@ -166,6 +166,8 @@ Ocelot allows placeholders that can be used in header transformation.
     - This will use the :ref:`tr-butterfly` Trace ID. This only works for ``DownstreamHeaderTransform`` route option at the moment.
   * - ``{UpstreamHost}``
     - This will look for the incoming ``Host`` header.
+  * - ``{UpstreamScheme}``
+    - This will use the incoming request's scheme, for example ``http`` or ``https``.
 
 For now, we believe these placeholders are sufficient for basic user scenarios.
 However, if you need additional placeholders, refer to the :ref:`ht-roadmap`.
@@ -211,15 +213,25 @@ In this case you can do the following:
     "AllowAutoRedirect": false,
   }
 
-``X-Forwarded-For`` header
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. _ht-x-forwarded-headers:
 
-An example of using ``{RemoteIpAddress}`` placeholder:
+``X-Forwarded-*`` headers
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+An example of using the ``{RemoteIpAddress}`` placeholder for the `X-Forwarded-For <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For>`_ header:
 
 .. code-block:: json
 
   "UpstreamHeaderTransform": {
     "X-Forwarded-For": "{RemoteIpAddress}"
+  }
+
+An example of using the ``{UpstreamScheme}`` placeholder for the `X-Forwarded-Proto <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-Proto>`_ header:
+
+.. code-block:: json
+
+  "UpstreamHeaderTransform": {
+    "X-Forwarded-Proto": "{UpstreamScheme}"
   }
 
 .. _ht-roadmap:
@@ -245,7 +257,7 @@ Roadmap
 .. _significant effort: https://github.com/ThreeMammals/Ocelot/labels/large%20effort
 
 2. The *Headers Transformation* feature is not implemented for :ref:`Dynamic Routes <config-dynamic-route-schema>` and :ref:`Aggregate Routes <config-aggregate-route-schema>`.
-   For :ref:`Dynamic Routing <routing-dynamic>`, potential development would require `moderate effort`_.
+   For :doc:`../features/dynamic-routing`, potential development would require `moderate effort`_.
    However, the Ocelot team expects that designing and implementing *Headers Transformation* for :doc:`../features/aggregation` will demand `significant effort`_, as aggregated routes typically lose their headers.
 
 .. |octocat| image:: https://github.githubassets.com/images/icons/emoji/octocat.png
