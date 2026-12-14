@@ -2,7 +2,6 @@ using Ocelot.Cache;
 using Ocelot.Configuration.Creator;
 using Ocelot.Configuration.File;
 using Ocelot.Values;
-using System;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
@@ -350,13 +349,13 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
     public void Should_escape_special_characters_of_template(string urlPathTemplate, string expectedTemplate)
     {
         // Arrange
-        var fileRoute = new FileRoute
+        var route = new FileRoute
         {
             UpstreamPathTemplate = urlPathTemplate,
         };
 
         // Act
-        var result = _creator.Create(fileRoute);
+        var result = _creator.Create(route);
 
         // Assert
         result.Template.ShouldBe(expectedTemplate);
@@ -364,34 +363,50 @@ public class UpstreamTemplatePatternCreatorTests : UnitTest
     }
 
     [Theory]
-    [InlineData("/v3/Orders/$query", "/v3/Orders/$query", true)]
-    [InlineData("/v3/Orders/$query", "/v3/Orders/query", false)]
-    [InlineData("/odata/$metadata", "/odata/$metadata", true)]
-    [InlineData("/api/{id}/$count", "/api/5/$count", true)]
-    [InlineData("/odata/Products(1)", "/odata/Products(1)", true)]
-    [InlineData("/odata/Products({key})", "/odata/Products(1)", true)]
-    [InlineData("/odata/Products({key})", "/odata/Products1", false)]
-    [InlineData("/odata/Products({key})?$select={select}", "/odata/Products(1)?$select=Name", true)]
-    [InlineData("/api/a+b", "/api/a+b", true)]
-    [InlineData("/api/a+b", "/api/aab", false)]
-    [InlineData("/api/v1.0/items", "/api/v1.0/items", true)]
-    [InlineData("/api/v1.0/items", "/api/v1X0/items", false)]
-    [InlineData("/api/v1.0/{everything}", "/api/v1.0", true)]
-    [InlineData("/files/.well-known", "/files/.well-known", true)]
-    [InlineData("/files/.well-known", "/files", false)]
-    [InlineData("/api/items|admin", "/api/admin", false)]
+    [InlineData("/v3/Orders/$query",
+                "/v3/Orders/$query", true)]
+    [InlineData("/v3/Orders/$query",
+                "/v3/Orders/query", false)]
+    [InlineData("/odata/$metadata",
+                "/odata/$metadata", true)]
+    [InlineData("/api/{id}/$count",
+                "/api/5/$count", true)]
+    [InlineData("/odata/Products(1)",
+                "/odata/Products(1)", true)]
+    [InlineData("/odata/Products({key})",
+                "/odata/Products(1)", true)]
+    [InlineData("/odata/Products({key})",
+                "/odata/Products1", false)]
+    [InlineData("/odata/Products({key})?$select={select}",
+                "/odata/Products(1)?$select=Name", true)]
+    [InlineData("/api/a+b",
+                "/api/a+b", true)]
+    [InlineData("/api/a+b",
+                "/api/aab", false)]
+    [InlineData("/api/v1.0/items",
+                "/api/v1.0/items", true)]
+    [InlineData("/api/v1.0/items",
+                "/api/v1X0/items", false)]
+    [InlineData("/api/v1.0/{everything}",
+                "/api/v1.0", true)]
+    [InlineData("/files/.well-known",
+                "/files/.well-known", true)]
+    [InlineData("/files/.well-known",
+                "/files", false)]
+    [InlineData("/api/items|admin",
+                "/api/admin", false)]
     [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
     [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
     public void Should_match_special_characters_of_template_literally(string urlPathTemplate, string requestPath, bool shouldMatch)
     {
         // Arrange
-        var fileRoute = new FileRoute
+        var route = new FileRoute
         {
             UpstreamPathTemplate = urlPathTemplate,
         };
 
         // Act
-        var result = _creator.Create(fileRoute);
+        var result = _creator.Create(route);
 
         // Assert
         result.ShouldMatchWithRegex(requestPath, shouldMatch);

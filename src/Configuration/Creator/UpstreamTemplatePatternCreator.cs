@@ -123,7 +123,7 @@ public class UpstreamTemplatePatternCreator : IUpstreamTemplatePatternCreator
     private static bool IsPlaceHolder(string upstreamTemplate, int i)
         => upstreamTemplate[i] == '{';
 
-    /// <summary>Escapes all characters except braces, eg { and }.</summary>
+    /// <summary>Escapes all characters except braces, eg <c>{</c> and <c>}</c>.</summary>
     /// <remarks>The <see cref="Regex.Escape(string)"/> method escapes the left brace but never the right one.</remarks>
     /// <param name="input">The upstream path template.</param>
     /// <returns>The escaped <see cref="string"/>.</returns>
