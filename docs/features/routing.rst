@@ -254,7 +254,7 @@ The placeholder ``{query}`` is not significant, and any name can be used.
     "DownstreamPathTemplate": "/apipath/contracts?{query}",
   }
 
-This query string routing feature is particularly useful in scenarios where the query string needs to be routed without any transformations—for example, OData filters (see issue `1174`_).
+This query string routing feature is particularly useful in scenarios where the query string needs to be routed without any transformations—for example, :ref:`OData <routing-odata>` filters (see issue `1174`_).
 
   **Note**: The ``{query}`` placeholder can remain empty while catching all query strings, as this functionality is part of the ":ref:`Empty Placeholders <routing-empty-placeholders>`" feature [#f2]_.
   Consequently, upstream paths ``/contracts?`` and ``/contracts`` are routed to the downstream path ``/apipath/contracts``, with no query string attached.
@@ -445,6 +445,46 @@ Dynamic Routing [#f8]_
 The concept of dynamic *routing* allows you to use a :doc:`../features/servicediscovery` provider, eliminating the need to manually configure *route* settings.
 For more details, refer to the :doc:`../features/dynamic-routing` complete reference.
 
+.. _routing-odata:
+
+OData Routing [#f9]_
+--------------------
+
+`OData`_ resource paths commonly use special characters such as ``$``, ``(``, ``)``, ``.`` and ``@``.
+System query options such as ``$filter`` and ``$select`` can also contain spaces, parentheses, and additional query parameters.
+Starting with version `26.0`_, Ocelot treats all non-placeholder text in ``UpstreamPathTemplate`` literally, so these URL components do not require regular-expression escaping.
+
+OData routing support developed in two stages.
+Catch-all query string forwarding first allowed OData filters to pass through Ocelot (see issues `548`_ and `1174`_).
+Later, literal matching of special characters in path templates fixed OData resource paths containing characters such as ``$``, parentheses, and dots (see issues 859_ and 2143_).
+
+For a resource path containing a variable key, use a :ref:`routing-placeholders` placeholder only for the variable part:
+
+.. code-block:: json
+
+  {
+    "UpstreamPathTemplate": "/odata/Products({key})/Name",
+    "DownstreamPathTemplate": "/api/products/{key}/name"
+  }
+
+This route forwards ``/odata/Products(1)/Name`` to ``/api/products/1/name``.
+The parentheses and all other text outside ``{key}`` match literally.
+
+To forward arbitrary OData query options without transforming or enumerating them, use a :ref:`routing-catch-all-query-string` placeholder:
+
+.. code-block:: json
+
+  {
+    "UpstreamPathTemplate": "/odata/Products?{query}",
+    "DownstreamPathTemplate": "/api/products?{query}"
+  }
+
+For example, ``/odata/Products?$filter=Price gt 10&$select=Name,Price`` is routed to ``/api/products`` with the same query options.
+URI normalization may encode characters such as spaces in the downstream request, but the query parameter names and values are preserved.
+
+For literal endpoints, you can also configure ``/odata/$metadata`` or ``/odata/$batch`` directly in both path templates; the ``$`` character needs no escaping.
+Regular expressions are not supported in path templates, so use :ref:`routing-placeholders` for values that vary between requests.
+
 Errors and Gotchas
 ------------------
 .. _Show and tell: https://github.com/ThreeMammals/Ocelot/discussions/categories/show-and-tell
@@ -486,13 +526,14 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 
 * **Special characters in templates**.
   Apart from :ref:`routing-placeholders`, the ``UpstreamPathTemplate`` is matched literally, so characters such as ``$``, ``(``, ``)`` and ``.`` match only themselves.
-  This allows `OData <https://learn.microsoft.com/en-us/odata/>`_ paths like ``/odata/$metadata`` or ``/odata/Products(1)`` to be routed without any escaping.
+  This allows :ref:`OData <routing-odata>` paths like ``/odata/$metadata`` or ``/odata/Products(1)`` to be routed without any escaping.
   Please note that regular expressions are not supported in templates; use :ref:`routing-placeholders` instead.
 
   .. tip::
     Before version `26.0`_, the ``UpstreamPathTemplate`` was converted into a regular expression without escaping,
     so templates with special characters failed to match their own paths or matched unrelated ones (see issues 859_ and 2143_).
     The fix was delivered as part of the `26.0`_ release.
+    Refer to :ref:`OData Routing <routing-odata>` for route examples.
 
 """"
 
@@ -507,7 +548,9 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
   However, this feature is only available for :ref:`static routes <config-route-schema>` and is not supported by :doc:`../features/dynamic-routing` (refer to the :ref:`schema <config-dynamic-route-schema>`).
 .. [#f8] The ":doc:`../features/dynamic-routing`" feature was requested as part of issue `340`_, and released in version `7.0.1`_.
   Refer to the complete reference in the :doc:`../features/dynamic-routing` chapter.
+.. [#f9] The ":ref:`OData Routing <routing-odata>`" documentation describes query-string forwarding introduced through issue `548`_ and later work tracked in issue `1174`_, followed by literal special-character matching from issues 859_ and 2143_, released in version `26.0`_.
 
+.. _OData: https://learn.microsoft.com/en-us/odata/
 .. _model binding: https://learn.microsoft.com/en-us/aspnet/core/mvc/models/model-binding?view=aspnetcore-8.0#collections
 .. _Bind arrays and string values from headers and query strings: https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/parameter-binding?view=aspnetcore-8.0#bind-arrays-and-string-values-from-headers-and-query-strings
 .. _ocelot.json: https://github.com/ThreeMammals/Ocelot/blob/main/samples/Basic/ocelot.json
@@ -518,6 +561,7 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 .. _340: https://github.com/ThreeMammals/Ocelot/issues/340
 .. _360: https://github.com/ThreeMammals/Ocelot/issues/360
 .. _473: https://github.com/ThreeMammals/Ocelot/issues/473
+.. _548: https://github.com/ThreeMammals/Ocelot/issues/548
 .. _628: https://github.com/ThreeMammals/Ocelot/issues/628
 .. _748: https://github.com/ThreeMammals/Ocelot/issues/748
 .. _859: https://github.com/ThreeMammals/Ocelot/issues/859
