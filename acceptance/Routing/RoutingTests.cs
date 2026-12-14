@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Ocelot.LoadBalancer.Balancers;
 using System.Web;
 
@@ -678,6 +678,161 @@ public sealed class RoutingTests : Steps
         await WhenIGetUrlOnTheApiGateway("/products/2");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         ThenTheDownstreamUrlPathShouldBe("/api/products/2");
+    }
+
+    [Theory]
+    [InlineData("/v3/Orders/$query", "/v1/Orders/$query",
+                "/v3/Orders/$query", "/v1/Orders/$query")]
+    [InlineData("/v3/Orders/$query", "/v1/Orders/$query",
+                "/v3/Orders/%24query", "/v1/Orders/$query")]
+    [InlineData("/api/{id}/$count", "/api/{id}/$count",
+                "/api/5/$count", "/api/5/$count")]
+    [InlineData("/odata/Products(1)", "/odata/Products(1)",
+                "/odata/Products(1)", "/odata/Products(1)")]
+    [InlineData("/odata/Products(1)", "/odata/Products(1)",
+                "/odata/Products%281%29", "/odata/Products(1)")]
+    [InlineData("/odata/Products({key})/Name", "/api/products/{key}/name",
+                "/odata/Products(1)/Name", "/api/products/1/name")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_match_route_when_upstream_path_template_contains_special_characters(
+        string upstreamPath, string downstreamPath, string requestUrl, string expectedDownstreamPath)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstreamPath, downstreamPath);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway(requestUrl);
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheDownstreamUrlPathShouldBe(expectedDownstreamPath);
+        await ThenTheResponseBodyShouldBeAsync("Hello from Beka");
+    }
+
+    [Theory]
+    [InlineData("/api/v1.0/items", "/api/v1X0/items")]
+    [InlineData("/files/.well-known", "/files")]
+    [InlineData("/api/items|admin", "/api/admin")]
+    [InlineData("/odata/Orders?$top={top}", "/odata/Orders?top=5")]
+    [InlineData("/api/v1.0/items?id={id}", "/api/v1X0/items?id=1")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_not_match_route_when_path_differs_from_upstream_path_template_by_special_characters(
+        string upstreamPath, string requestUrl)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstreamPath, upstreamPath);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOnPath(port, upstreamPath);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway(requestUrl);
+        ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("/odata/Orders?$top={top}", "/api/orders?top={top}",
+                "/odata/Orders?$top=5", "/api/orders", "?top=5&$top=5")]
+    [InlineData("/odata/Orders/?$top={top}", "/api/orders?top={top}",
+                "/odata/Orders/?$top=5", "/api/orders", "?top=5&$top=5")]
+    [InlineData("/odata/Orders?$top={top}", "/api/orders?top={top}",
+                "/odata/Orders?$top=5&$skip=10", "/api/orders", "?top=5&$top=5&$skip=10")]
+    [InlineData("/odata/Products({key})?$select={fields}", "/api/products/{key}?fields={fields}",
+                "/odata/Products(1)?$select=Name", "/api/products/1", "?fields=Name&$select=Name")]
+    [InlineData("/api/v1.0/items?id={id}", "/api/items/{id}",
+                "/api/v1.0/items?id=1", "/api/items/1", "")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_match_route_when_upstream_path_template_contains_special_characters_and_query_string(
+        string upstreamPath, string downstreamPath, string requestUrl, string expectedDownstreamPath, string expectedQueryString)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstreamPath, downstreamPath);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway(requestUrl);
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheDownstreamUrlPathShouldBe(expectedDownstreamPath);
+        ThenTheDownstreamUrlQueryStringShouldBe(expectedQueryString);
+        await ThenTheResponseBodyShouldBeAsync("Hello from Beka");
+    }
+
+    /// <summary>
+    /// OData v4.02 Part 2 URL Conventions, section 4 Resource Path.
+    /// URL examples without query strings are routed end to end.
+    /// </summary>
+    /// <remarks>
+    /// Docs: <see href="https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#ResourcePath">OData Version 4.02. Part 2: URL Conventions | 4 Resource Path</see>.
+    /// </remarks>
+    [Theory(DisplayName = "Route OData v4.02 Resource Path specification examples without query strings")]
+    [InlineData("/$metadata")] // Example 5 -> Addressing the Model for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheModelforaService
+    [InlineData("/$batch")] // Example 7 -> Addressing the Batch Endpoint for a Service -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheBatchEndpointforaService
+    [InlineData("/Products")] // Example 8 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/ProductsByCategoryId(categoryId=2)")] // Example 9 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/BestProductEverCreated")] // Example 11 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(1)")] // Example 12 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(1)/Children/myNs.Product(7)")] // Example 13 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Products/Model.MostExpensive()")] // Example 14 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Products(1)/Supplier")] // Example 15 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Products(1)/Model.MostRecentOrder()")] // Example 16 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(1)/Products")] // Example 17 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(1)/Model.TopTenProducts()")] // Example 18 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(1)/Products/Model.AllOrders()")] // Example 19 -> Addressing Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingEntities
+    [InlineData("/Categories(ID=1)/Products(ID=1)")] // Example 20 -> Canonical URL -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#CanonicalURL
+    [InlineData("/Products(1)")] // Example 21 -> Canonical URL -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#CanonicalURL
+    [InlineData("/Company")] // Example 22 -> Canonical URL -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#CanonicalURL
+    [InlineData("/Orders(1)/Items(OrderID=1,ItemNo=2)")] // Example 23 -> URLs for Related Entities with Referential Constraints -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#URLsforRelatedEntitieswithReferentialConstraints
+    [InlineData("/Orders(1)/Items(2)")] // Example 24 -> URLs for Related Entities with Referential Constraints -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#URLsforRelatedEntitieswithReferentialConstraints
+    [InlineData("/Employees(SSN='123-45-6789')")] // Example 26 -> Alternate Keys -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AlternateKeys
+    [InlineData("/Employees(ID='A1245')")] // Example 26 -> Alternate Keys -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AlternateKeys
+    [InlineData("/Employees('A1245')")] // Example 26 -> Alternate Keys -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AlternateKeys
+    [InlineData("/Employees/A1245")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/People/O'Neil")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/People/O%27Neil")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/Categories/Smartphone%2FTablet")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/ThingyWithDurationKey/P12DT23H59M59.999999999999S")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/ThingyWithEnumerationKey/Yellow")] // Example 27 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/OrderItems(OrderID=1,ItemNo=2)")] // Example 28 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/OrderItems/1/2")] // Example 28 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/Orders/1/Items/2")] // Example 29 -> Key-as-Segment Convention -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#KeyasSegmentConvention
+    [InlineData("/Categories(1)/Products/$ref")] // Example 30 -> Addressing References between Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingReferencesbetweenEntities
+    [InlineData("/Categories(1)/Products(0)/$ref")] // Example 31 -> Addressing References between Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingReferencesbetweenEntities
+    [InlineData("/Products(0)/Category/$ref")] // Example 31 -> Addressing References between Entities -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingReferencesbetweenEntities
+    [InlineData("/Categories(1)/Products/$count")] // Example 33 -> Addressing the Count of a Collection -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheCountofaCollection
+    [InlineData("/Products/$count")] // Example 34 -> Addressing the Count of a Collection -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheCountofaCollection
+    [InlineData("/MainSupplier/Addresses/0")] // Example 38 -> Addressing a Member of an Ordered Collection -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingaMemberofanOrderedCollection
+    [InlineData("/Customers/Model.VipCustomer")] // Example 39 -> Addressing Derived Types -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingDerivedTypes
+    [InlineData("/Customers/Model.VipCustomer(1)")] // Example 40 -> Addressing Derived Types -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingDerivedTypes
+    [InlineData("/Customers(1)/Model.VipCustomer")] // Example 40 -> Addressing Derived Types -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingDerivedTypes
+    [InlineData("/Customers(1)/Address/Model.DetailedAddress/Location")] // Example 41 -> Addressing Derived Types -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingDerivedTypes
+    [InlineData("/Pictures('Sunset4321299432')/$value")] // Example 48 -> Addressing the Media Stream of a Media Entity -> https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#AddressingtheMediaStreamofaMediaEntity
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_route_OData_v4_02_ResourcePath_spec_examples_without_query_strings(string resourcePath)
+    {
+        // ASP.NET decodes escaped characters such as %27, but preserves escaped slashes (%2F) in Request.Path
+        var path = resourcePath.Contains("%2F", StringComparison.OrdinalIgnoreCase)
+            ? resourcePath
+            : Uri.UnescapeDataString(resourcePath);
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, path, path);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, path, HttpStatusCode.OK, "Hello from OData");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGateway(resourcePath);
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheDownstreamUrlPathShouldBe(path);
+        await ThenTheResponseBodyShouldBeAsync("Hello from OData");
     }
 
     private void GivenThereIsAServiceRunningOn(int port, string basePath, HttpStatusCode statusCode, string responseBody)
