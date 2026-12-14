@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using System.Web;
 
 namespace Ocelot.Acceptance.Routing;
 
@@ -147,6 +148,131 @@ public sealed class RoutingWithQueryStringTests : Steps
         ThenTheResponseBodyShouldBe("Hello from Laura");
         ThenTheDownstreamUrlPathShouldBe("/odata/customers");
         ThenTheDownstreamUrlQueryStringShouldBe("?$filter=Name%20eq%20%27Sam%27");
+    }
+
+    /// <summary>
+    /// OData v4.02 Part 2 URL Conventions, section 5 Query Options.
+    /// Every full-URL query-options example in the specification is expected to route
+    /// and forward its query string unchanged after standard URI normalization.
+    /// </summary>
+    [Theory(DisplayName = "Route OData v4.02 Query Options specification examples")]
+    [InlineData("/People?$filter=Age gt '50'")]
+    [InlineData("/Products?$filter=Name eq 'Milk'")]
+    [InlineData("/Products?$filter=Name ne 'Milk'")]
+    [InlineData("/Products?$filter=Name gt 'Milk'")]
+    [InlineData("/Products?$filter=Name ge 'Milk'")]
+    [InlineData("/Products?$filter=Name lt 'Milk'")]
+    [InlineData("/Products?$filter=Name le 'Milk'")]
+    [InlineData("/Products?$filter=Name eq 'Milk' and Price lt 2.55")]
+    [InlineData("/Products?$filter=Name eq 'Milk' or Price lt 2.55")]
+    [InlineData("/Products?$filter=not endswith(Name,'ilk')")]
+    [InlineData("/Products?$filter=style has Sales.Pattern'Yellow'")]
+    [InlineData("/Products?$filter=Name in ('Milk', 'Cheese')")]
+    [InlineData("/Products?$filter=Price add 2.45 eq 5.00")]
+    [InlineData("/Products?$filter=Price sub 0.55 eq 2.00")]
+    [InlineData("/Products?$filter=Price mul 2.0 eq 5.10")]
+    [InlineData("/Products?$filter=Price div 2.55 eq 1")]
+    [InlineData("/Products?$filter=Rating div 2 eq 2")]
+    [InlineData("/Products?$filter=Rating divby 2 eq 2.5")]
+    [InlineData("/Products?$filter=Rating mod 5 eq 0")]
+    [InlineData("/Products?$filter=(4 add 5) mod (4 sub 1) eq 0")]
+    [InlineData("/Customers?$filter=concat(concat(City,', '),Country) eq 'Berlin, Germany'")]
+    [InlineData("/Customers?$filter=contains(CompanyName,'Alfreds')")]
+    [InlineData("/Customers?$filter=endswith(CompanyName,'Futterkiste')")]
+    [InlineData("/Customers?$filter=indexof(CompanyName,'lfreds') eq 1")]
+    [InlineData("/Customers?$filter=length(CompanyName) eq 19")]
+    [InlineData("/Customers?$filter=startswith(CompanyName,'Alfr')")]
+    [InlineData("/Customers?$filter=substring(CompanyName,1) eq 'lfreds Futterkiste'")]
+    [InlineData("/Customers?$filter=substring(CompanyName,1,2) eq 'lf'")]
+    [InlineData("/Customers?$filter=matchespattern(CompanyName,'%5EA.*e$')")]
+    [InlineData("/Customers?$filter=matchespattern(FormattedAddress,'berg$','m')")]
+    [InlineData("/Customers?$filter=tolower(CompanyName) eq 'alfreds futterkiste'")]
+    [InlineData("/Customers?$filter=toupper(CompanyName) eq 'ALFREDS FUTTERKISTE'")]
+    [InlineData("/Customers?$filter=trim(CompanyName) eq CompanyName")]
+    [InlineData("/Employees?$filter=day(BirthDate) eq 8")]
+    [InlineData("/Employees?$filter=[fractionalseconds(BirthDate) lt 0.1")]
+    [InlineData("/Employees?$filter=hour(BirthDate) eq 4")]
+    [InlineData("/Employees?$filter=minute(BirthDate) eq 40")]
+    [InlineData("/Employees?$filter=month(BirthDate) eq 5")]
+    [InlineData("/Employees?$filter=second(BirthDate) eq 40")]
+    [InlineData("/Employees?$filter=year(BirthDate) eq 1971")]
+    [InlineData("/Orders?$filter=ceiling(Freight) eq 32")]
+    [InlineData("/Orders?$filter=floor(Freight) eq 32")]
+    [InlineData("/Orders?$filter=round(Freight) eq 32")]
+    [InlineData("/Orders?$filter=isof(NorthwindModel.BigOrder)")]
+    [InlineData("/Orders?$filter=isof($it,NorthwindModel.BigOrder)")]
+    [InlineData("/Orders?$filter=isof(Customer,NorthwindModel.VIPCustomer)")]
+    [InlineData("/Orders?$filter=Items/any(d:d/Quantity gt 100)")]
+    [InlineData("/Customers?$filter=Orders/any(o:o/ShippingAddress ne Address)")]
+    [InlineData("/Categories?$expand=Products($filter=OrderItems/any(oi:oi/UnitPrice ne UnitPrice))")]
+    [InlineData("/Orders?$filter=Items/all(d:d/Quantity gt 100)")]
+    [InlineData("/ProductsByColors(colors=@c)?@c=[\"red\",\"green\"]")]
+    [InlineData("/Price(Product=@p)?@p={\"Color\":\"red\"}")]
+    [InlineData("/Customers(1)/EmailAddresses?$filter=endswith($it,'.com')")]
+    [InlineData("/Customers?$expand=Orders($filter=$it/Address/City eq ShipTo/City)")]
+    [InlineData("/Products?$filter=$it/Model.PositiveReviews()/$count ge 10")]
+    [InlineData("/Employees?$filter=LastName eq $root/Employees('A1245')/LastName")]
+    [InlineData("/ProductsOrderedBy(Customers=@c)?@c=[$root/Customers('ALFKI'),$root/Customers('BLAUS')]")]
+    [InlineData("/Employees('A1245')/self.AvgRating(RatedBy=@peers)?@peers=$root/Employees/$filter(Department eq 'D1')")]
+    [InlineData("/Customers?$select=EmailAddresses($filter=endswith($this,'.com'))")]
+    [InlineData("/Products?$filter=Price/@Measures.Currency eq 'EUR'")]
+    [InlineData("/Employees?$filter=@Core.Messages/any(m:m/severity eq 'error')")]
+    [InlineData("/Products?$expand=Category")]
+    [InlineData("/Customers?$expand=Addresses/Country")]
+    [InlineData("/Categories?$expand=Products/$count")]
+    [InlineData("/Categories?$expand=Products/$count($search=blue)")]
+    [InlineData("/Categories?$expand=Products/$ref")]
+    [InlineData("/Categories?$expand=Products/Sales.PremierProduct/$ref")]
+    [InlineData("/Categories?$expand=Products/Sales.PremierProduct/$ref($filter=CurrentPromotion eq null)")]
+    [InlineData("/Categories?$expand=*/$ref,Supplier")]
+    [InlineData("/Employees?$expand=Photo")]
+    [InlineData("/Products?$expand=$value")]
+    [InlineData("/Categories?$expand=Products($filter=DiscontinuedDate eq null)")]
+    [InlineData("/Employees?$expand=ReportsTo($levels=3)")]
+    [InlineData("/Categories?$expand=*($levels=2)")]
+    [InlineData("/Products?$select=Rating,ReleaseDate")]
+    [InlineData("/Products?$select=*")]
+    [InlineData("/Products?$select=Name,Description&$expand=Category($select=Name)")]
+    [InlineData("/Suppliers?$select=Namespace.PreferredSupplier/AccountRepresentative,Address/Street,Address/Namespace.AddressWithLocation/Location")]
+    [InlineData("/Customers?$select=ID,Addresses/$count")]
+    [InlineData("/Customers?$select=ID,Addresses/$count($filter=startswith(City,'H'))")]
+    [InlineData("/Products?$select=ID,Model.ActionName,Model2.*")]
+    [InlineData("/Customers?$select=Address($select=City)")]
+    [InlineData("/Customers?$select=Addresses($filter=startswith(City,'H');$top=5;$orderby=Country/Name,City,Street)&$expand=Addresses/Country")]
+    [InlineData("/Products?$search=blue OR green")]
+    [InlineData("/Orders(10)/Items?$select=Product/Description,Total&$filter=Total gt 100&$orderby=Total&$compute=Product/Price mul Quantity as Total")]
+    [InlineData("/Products?debug-mode=true")]
+    [InlineData("/Movies?$filter=contains(@word,Title)&@word='Black'")]
+    [InlineData("/Movies?$filter=Title eq @title&@title='Wizard of Oz'")]
+    [InlineData("/Products/Model.WithIngredients(Ingredients=@i)?@i=[\"Carrots\",\"Ginger\",\"Oranges\"]")]
+    [Trait("Bug", "2143")] // https://github.com/ThreeMammals/Ocelot/issues/2143
+    [Trait("PR", "2430")] // https://github.com/ThreeMammals/Ocelot/pull/2430
+    [Trait("Docs", "https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html#QueryOptions")]
+    public async Task Should_route_OData_v4_02_QueryOptions_spec_examples(string requestUrl)
+    {
+        var port = PortFinder.GetRandomPort();
+        var queryIndex = requestUrl.IndexOf('?');
+        var path = requestUrl[..queryIndex];
+        var options = requestUrl[(queryIndex + 1)..].Split('&');
+        for (var i = 0; i < options.Length; i++)
+        {
+            var equalsIndex = options[i].IndexOf('=');
+            options[i] = $"{options[i][..(equalsIndex + 1)]}{{query{i}}}";
+        }
+
+        var upstreamTemplate = $"{path}?{string.Join('&', options)}";
+        var route = GivenRoute(port, upstreamTemplate, path);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, path, "Hello from OData");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGateway(requestUrl);
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheResponseBodyShouldBe("Hello from OData");
+        ThenTheDownstreamUrlPathShouldBe(path);
+        ThenTheDownstreamUrlQueryStringShouldDecodeTo(new Uri($"http://localhost{requestUrl}").Query);
     }
 
     [Fact]
@@ -372,4 +498,6 @@ public sealed class RoutingWithQueryStringTests : Steps
     private string _downstreamQuery;
     private void ThenTheDownstreamUrlPathShouldBe(string expected) => _downstreamPath.ShouldBe(expected);
     private void ThenTheDownstreamUrlQueryStringShouldBe(string expected) => _downstreamQuery.ShouldBe(expected);
+    private void ThenTheDownstreamUrlQueryStringShouldDecodeTo(string expected)
+        => HttpUtility.UrlDecode(_downstreamQuery).ShouldBe(HttpUtility.UrlDecode(expected));
 }
