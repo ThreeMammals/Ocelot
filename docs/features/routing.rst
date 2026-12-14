@@ -482,8 +482,37 @@ To forward arbitrary OData query options without transforming or enumerating the
 For example, ``/odata/Products?$filter=Price gt 10&$select=Name,Price`` is routed to ``/api/products`` with the same query options.
 URI normalization may encode characters such as spaces in the downstream request, but the query parameter names and values are preserved.
 
-For literal endpoints, you can also configure ``/odata/$metadata`` or ``/odata/$batch`` directly in both path templates; the ``$`` character needs no escaping.
-Regular expressions are not supported in path templates, so use :ref:`routing-placeholders` for values that vary between requests.
+For an OData service where all resource paths should be forwarded unchanged, one :ref:`routing-catch-all` route is usually sufficient:
+
+.. code-block:: json
+
+  {
+    "UpstreamPathTemplate": "/odata/{catchAllOData}",
+    "DownstreamPathTemplate": "/odata/{catchAllOData}"
+  }
+
+This catches paths such as ``/odata/$metadata`` and ``/odata/Products(1)``.
+If you also need to forward arbitrary OData query options, append the catch-all query-string placeholder as shown in the previous example:
+``/odata/{catchAllOData}?{query}``.
+
+Specific endpoints can override the universal route when they need different methods or downstream handling.
+For example, a route for the OData batch endpoint can restrict matching to ``POST`` requests whose advanced filters or operations are carried in the HTTP request body:
+
+.. code-block:: json
+
+  {
+    "UpstreamHttpMethod": [ "Post" ],
+    "UpstreamPathTemplate": "/odata/$batch",
+    "DownstreamPathTemplate": "/odata/$batch",
+    "Priority": 1
+  }
+
+.. warning::
+  Ocelot routes OData requests but does not interpret or validate OData URL conventions, query options, request bodies, or headers.
+  The OData service remains responsible for that validation.
+  See ":ref:`Special characters in templates <routing-special-characters>`" in :ref:`routing-gotchas` for the routing-specific limitation.
+
+.. _routing-gotchas:
 
 Errors and Gotchas
 ------------------
@@ -523,6 +552,8 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
   For handling file uploads and form submissions with binary data, Ocelot automatically preserves the multipart structure,
   allowing downstream services to receive the complete request with all form fields and file boundaries intact.
   See the ":ref:`rproxy-multipart-form-data`" feature for detailed configuration and examples.
+
+.. _routing-special-characters:
 
 * **Special characters in templates**.
   Apart from :ref:`routing-placeholders`, the ``UpstreamPathTemplate`` is matched literally, so characters such as ``$``, ``(``, ``)`` and ``.`` match only themselves.
