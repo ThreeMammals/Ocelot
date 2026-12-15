@@ -363,6 +363,7 @@ public sealed class RoutingWithQueryStringTests : Steps
     [InlineData("/api/orders/?top={top}", "/api/v2/orders/{top}", "/api/orders?top=5", "/api/v2/orders/5", "")]
     [InlineData("/api/orders/?{everything}", "/api/v2/orders?{everything}", "/api/orders?top=5", "/api/v2/orders", "?top=5")]
     [Trait("Bug", "2450")] // https://github.com/ThreeMammals/Ocelot/issues/2450
+    [Trait("PR", "2451")] // https://github.com/ThreeMammals/Ocelot/pull/2451
     public async Task Should_replace_placeholders_when_request_and_upstream_path_template_differ_by_slash_before_query_string(
         string upstream, string downstream, string url, string path, string query)
     {

@@ -483,6 +483,7 @@ public class UrlPathPlaceholderNameAndValueFinderTests : UnitTest
     [InlineData("/api/{id}/?top={top}", "/api/7", "?top=5", "{id}=7", "{top}=5")]
     [InlineData("/api/{id}?top={top}", "/api/7/", "?top=5", "{id}=7", "{top}=5")]
     [Trait("Bug", "2450")] // https://github.com/ThreeMammals/Ocelot/issues/2450
+    [Trait("PR", "2451")] // https://github.com/ThreeMammals/Ocelot/pull/2451
     public void Should_find_placeholders_when_path_and_template_differ_by_slash_before_query_string(string template, string path, string query, params string[] expected)
     {
         // Arrange
