@@ -54,6 +54,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Configuration [Reloading recipes](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#reloading-recipes) help set up `MultipleSegmentUrlPathDynamicRouter` to observe live `FileGlobalConfiguration` [dynamic routing options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamicrouting-options-schema), so `UrlPath` values can be refreshed by a JSON provider with [Reload On Change](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change) or by the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api) without restarting Ocelot. Advanced applications can opt into the pilot `DynamicRouterDispatcher` service to switch the concrete router at runtime; the default `UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
+* [Caching](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst): New [Middleware Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst#middleware-injection-4) options were added by @nurhat in pull request #1221.
+
+  `OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware. Applications can inject a complete delegate or a middleware type through `OcelotPipelineConfiguration`, and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries. This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
+
 ### :up: What's Updated?
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
@@ -73,20 +77,15 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   The test coverage includes literal [OData](https://learn.microsoft.com/en-us/odata/) system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases. The updated [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
 
-### :warning: Breaking Changes
+* [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): New security registration helpers were added by @nurhat in pull request #1221.
 
-1. Introduced in pull request #1198:
+  `IOcelotBuilder.AddSecurity<T>()` and the `IServiceCollection.AddOcelotSecurity<T>()` extension register custom `ISecurityPolicy` implementations through dependency injection. Both helpers support replacing the default policy or registering an additional policy. Applications can therefore inject an independently implemented policy or a subclass of `IPSecurityPolicy` while preserving access to constructor dependencies supplied by the host container.
 
-* (IBC) `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`. The previous string-based overload remains but is obsolete; custom providers must implement the request-based method. Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`. Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
+* [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst): [IP Security Policy](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst#security-ip-policy) was completely redeveloped by @nurhat in pull request #1221 for advanced, secure client-IP detection and customization.
 
-* `GlobalConfiguration.DynamicRouting` is now a reserved schema section. Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
+  The default policy gives precedence to the transport-derived `HttpContext.Connection.RemoteIpAddress`, does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client, and normalizes IPv6 loopback addresses. Custom subclasses can override protected virtual methods for the final address, detection strategy, `X-Forwarded-For`, transport address, custom headers, and loopback normalization, allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
 
-* (IBC) The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters. Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
-
-* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`: `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
-  Update namespaces in downstream applications.
-
-* (IBC) `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
+  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective by enumerating spoofed `X-Forwarded-For` and `REMOTE_ADDR` values while confirming that the default policy still permits a legitimate transport IP. The [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst) feature also has its own dedicated documentation chapter, including best practices for public gateways, proxies, private networks, and custom IP policies.
 
 ### :package: Patches
 
@@ -109,3 +108,30 @@ https://www.nuget.org/packages/Ocelot/{0}
 * [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst) and [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Security advisory [GHSA-3jpf-4rxj-6xx5](https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5) was patched by @markofranjic in pull request #2446.
 
   Ocelot now skips authentication and authorization for [OPTIONS requests](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#options-requests) only when the request is forwarded downstream as `OPTIONS`. If [Method Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/methodtransformation.rst) sends the request with another `DownstreamHttpMethod`, Ocelot authenticates and authorizes it like any other request. The patch is scheduled for version 26.0 release.
+
+### :warning: Breaking Changes
+
+1. Introduced in pull request #1198:
+
+* (IBC) `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`. The previous string-based overload remains but is obsolete; custom providers must implement the request-based method. Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`. Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
+
+* `GlobalConfiguration.DynamicRouting` is now a reserved schema section. Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
+
+* (IBC) The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters. Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`: `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* (IBC) `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
+
+2. Introduced in pull request #1221:
+
+* (IBC) The implicit public parameterless `IPSecurityPolicy` constructor was replaced by `IPSecurityPolicy(IHttpContextAccessor)`. Existing direct construction and derived classes relying on an implicit `base()` constructor must provide the accessor. Existing binaries can also fail because the previous constructor is absent.
+
+* (IBC) `IOcelotBuilder` gained the `AddSecurity<T>(bool forcedReplacement = true)` member. Third-party implementations of `IOcelotBuilder` must implement it. Invoking the new member on an older implementation can also fail at runtime.
+
+* Configured IP security rules now fail closed when the client IP cannot be determined. Such requests return `403 Forbidden` instead of being allowed. Deployments must ensure that `HttpContext.Connection.RemoteIpAddress` is populated, configure trusted proxy middleware, or register a custom `IPSecurityPolicy`.
+
+* Public parameter names changed from `downstreamRoute` to `route` and, in caching middleware, from `httpContext` to `context`. Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
+
+* The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators. Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.

@@ -79,4 +79,64 @@ public class StringExtensionsTests
         var actual = str.IfEmpty(def);
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    [Trait("PR", "1221")] // https://github.com/ThreeMammals/Ocelot/pull/1221
+    public void SplitCsv_ShouldSplitAndTrimValues()
+    {
+        // Arrange, Act
+        var actual = "one, two,".SplitCsv();
+
+        // Assert
+        Assert.Equal(["one", "two"], actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1221")]
+    public void SplitCsv_ShouldApplyStringSplitOptions()
+    {
+        // Arrange
+        var csv = " , , one, two, , ,";
+
+        // Act, Assert
+        var actual = csv.SplitCsv();
+        Assert.Equal(["one", "two"], actual);
+
+        actual = csv.SplitCsv(splitOptions: StringSplitOptions.None);
+        Assert.Equal(["", " ", " one", " two", " ", " "], actual);
+
+        actual = csv.SplitCsv(splitOptions: StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal([" ", " one", " two", " ", " "], actual);
+
+        actual = csv.SplitCsv(splitOptions: StringSplitOptions.TrimEntries);
+        Assert.Equal(["", "", "one", "two", "", ""], actual);
+
+        actual = csv.SplitCsv(splitOptions: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.Equal(["one", "two"], actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1221")]
+    public void SplitCsv_ShouldReturnEmptyForBlankInput()
+    {
+        // Arrange, Act
+        var actual = " ".SplitCsv();
+
+        // Assert
+        Assert.Empty(actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1221")]
+    public void SplitCsv_ShouldReturnNullForBlankInput_WhenRequested()
+    {
+        // Arrange
+        // Act
+        var actual = " ".SplitCsv(true);
+        var actualNull = ((string)null).SplitCsv(true);
+
+        // Assert
+        Assert.Null(actual);
+        Assert.Null(actualNull);
+    }
 }

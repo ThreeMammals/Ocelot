@@ -6,26 +6,25 @@ using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
 using Ocelot.Responses;
 using Ocelot.Security;
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Ocelot.UnitTests.Security;
 
 public sealed class IPSecurityPolicyTests : UnitTest
 {
-    private readonly DownstreamRouteBuilder _downstreamRouteBuilder;
+    private readonly DownstreamRouteBuilder _downstreamRouteBuilder = new();
     private readonly IPSecurityPolicy _policy;
-    private readonly DefaultHttpContext _context;
-    private readonly SecurityOptionsCreator _securityOptionsCreator;
+    private readonly DefaultHttpContext _context = new();
+    private readonly SecurityOptionsCreator _securityOptionsCreator = new();
     private static readonly FileGlobalConfiguration Empty = new();
+    private readonly Mock<IHttpContextAccessor> _contextAccessor = new();
 
     public IPSecurityPolicyTests()
     {
-        _context = new DefaultHttpContext();
         _context.Items.UpsertDownstreamRequest(new DownstreamRequest(new HttpRequestMessage(HttpMethod.Get, "http://test.com")));
         _context.Connection.RemoteIpAddress = Dns.GetHostAddresses("192.168.1.1")[0];
-        _downstreamRouteBuilder = new DownstreamRouteBuilder();
-        _policy = new IPSecurityPolicy();
-        _securityOptionsCreator = new SecurityOptionsCreator();
+        _policy = new(_contextAccessor.Object);
     }
 
     [Fact]
@@ -55,6 +54,23 @@ public sealed class IPSecurityPolicyTests : UnitTest
         // Assert
         Assert.False(actual.IsError);
         Assert.IsType<OkResponse>(actual);
+    }
+
+    [Theory]
+    [InlineData("192.168.1.1", "")]
+    [InlineData("", "192.168.1.1")]
+    public void Should_deny_when_IP_security_is_configured_but_remote_IP_is_unknown(string allowed, string blocked)
+    {
+        // Arrange
+        _context.Connection.RemoteIpAddress = null;
+        var options = new FileSecurityOptions(allowed, blocked);
+
+        // Act
+        var actual = WhenTheSecurityPolicy(options);
+
+        // Assert
+        Assert.True(actual.IsError);
+        Assert.IsType<ErrorResponse>(actual);
     }
 
     [Fact]
@@ -574,31 +590,223 @@ public sealed class IPSecurityPolicyTests : UnitTest
     }
     #endregion
 
-    /// <summary>
-    /// Mock connection that introduces a 100ms delay when accessing RemoteIpAddress.
-    /// This gives the cancellation token time to trigger before the synchronous Security() method completes.
-    /// </summary>
-    private class MockConnectionInfo(IPAddress ipAddress, int remoteIpAddressTimeout) : ConnectionInfo
+    #region PR 1221 -> https://github.com/ThreeMammals/Ocelot/pull/1221
+    private MethodInfo GetClientIpAddress() => _policy.GetType().GetMethod(nameof(GetClientIpAddress), BindingFlags.NonPublic | BindingFlags.Instance);
+    private string GetClientIpAddress(HttpContext context,
+        bool useRemoteIpAddress = true, bool useXForwardedFor = false, bool useCustomHeaders = false, bool useLoopback = true)
+        => (string)GetClientIpAddress().Invoke(_policy, [context, useRemoteIpAddress, useXForwardedFor, useCustomHeaders, useLoopback]);
+
+    private MethodInfo GetProtectedMethod(string methodName)
+        => _policy.GetType().GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance);
+
+    private T InvokeProtected<T>(string methodName, params object[] arguments)
+        => (T)GetProtectedMethod(methodName).Invoke(_policy, arguments);
+
+    [Fact]
+    public void GetClientIpAddress_should_return_null_for_null_context()
     {
-        private readonly IPAddress _ipAddress = ipAddress;
-        private readonly int _remoteIpAddressTimeout = remoteIpAddressTimeout;
+        // Arrange
+        HttpContext context = null;
 
-        public override IPAddress RemoteIpAddress
-        {
-            get
-            {
-                Thread.Sleep(_remoteIpAddressTimeout);
-                return _ipAddress;
-            }
-            set { }
-        }
+        // Act
+        var ip = GetClientIpAddress(context);
 
-        public override string Id { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public override int RemotePort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public override IPAddress LocalIpAddress { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public override int LocalPort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-        public override X509Certificate2 ClientCertificate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-
-        public override Task<X509Certificate2> GetClientCertificateAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        // Assert
+        Assert.Null(ip);
     }
+
+    [Fact]
+    public void GetClientIpAddress_should_use_first_forwarded_address()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = " 192.168.1.10, 192.168.1.11 ";
+
+        // Act
+        var ip = GetClientIpAddress(context, useRemoteIpAddress: false, useXForwardedFor: true);
+        // Assert
+        Assert.Equal("192.168.1.10", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_not_use_forwarded_address_when_disabled()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
+
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: false);
+
+        // Assert
+        Assert.Equal("192.168.1.20", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_use_remote_address()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: true);
+
+        // Assert
+        Assert.Equal("192.168.1.20", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_ignore_untrusted_headers_by_default()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+        context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
+
+        // Act
+        var ip = GetClientIpAddress(context);
+
+        // Assert
+        Assert.Empty(ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_use_remote_addr_header()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
+
+        // Act
+        var ip = GetClientIpAddress(context, useCustomHeaders: true);
+
+        // Assert
+        Assert.Equal("192.168.1.30", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_normalize_ipv6_loopback()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.IPv6Loopback;
+
+        // Act
+        var ip = GetClientIpAddress(context, useLoopback: true);
+
+        // Assert
+        Assert.Equal("127.0.0.1", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_not_normalize_loopback_when_disabled()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.IPv6Loopback;
+
+        // Act
+        var ip = GetClientIpAddress(context, useLoopback: false);
+
+        // Assert
+        Assert.Equal("::1", ip);
+    }
+
+    [Fact]
+    public void ClientIpAddress_should_handle_missing_connection()
+    {
+        // Arrange
+        var request = new Mock<HttpRequest>();
+        request.SetupGet(x => x.Headers).Returns(new HeaderDictionary
+        {
+            ["REMOTE_ADDR"] = "192.168.1.30",
+        });
+        var context = new Mock<HttpContext>();
+        context.SetupGet(x => x.Request).Returns(request.Object);
+        context.SetupGet(x => x.Connection).Returns((ConnectionInfo)null);
+        object[] arguments = [null, context.Object];
+
+        // Act
+        var ip = ClientIpAddress(arguments);
+
+        // Assert
+        Assert.Null(ip);
+        Assert.Empty((string)arguments[0]);
+    }
+    private IPAddress ClientIpAddress(params object[] arguments)
+        => (IPAddress)GetProtectedMethod(nameof(ClientIpAddress)).Invoke(_policy, arguments);
+
+    [Fact]
+    public void Client_ip_helpers_should_use_accessor_context()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+        context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
+        _contextAccessor.SetupGet(x => x.HttpContext).Returns(context);
+
+        // Act
+        var forwardedIp = InvokeProtected<string>("XForwardedFor", [null]);
+        var remoteIp = InvokeProtected<string>("RemoteIpAddress", [null]);
+        var customIp = InvokeProtected<string>("CustomHeaders", [null]);
+        var loopbackArguments = new object[] { "192.168.1.40", null };
+        var normalizedLoopbackArguments = new object[] { "::1", context };
+        var loopback = (string)GetProtectedMethod("Loopback").Invoke(_policy, loopbackArguments);
+        var normalizedLoopback = (string)GetProtectedMethod("Loopback").Invoke(_policy, normalizedLoopbackArguments);
+
+        // Assert
+        Assert.Equal("192.168.1.10", forwardedIp);
+        Assert.Equal("192.168.1.20", remoteIp);
+        Assert.Equal("192.168.1.30", customIp);
+        Assert.Equal("192.168.1.40", loopback);
+        Assert.Equal("127.0.0.1", normalizedLoopback);
+    }
+
+    [Fact]
+    public void GetHeaderValue_should_return_empty_for_missing_header()
+    {
+        // Arrange
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-Missing"] = "192.168.1.10";
+
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: true);
+
+        // Assert
+        Assert.Equal(string.Empty, ip);
+    }
+    #endregion
+}
+
+/// <summary>
+/// Mock connection that introduces a 100ms delay when accessing RemoteIpAddress.
+/// This gives the cancellation token time to trigger before the synchronous Security() method completes.
+/// </summary>
+internal class MockConnectionInfo(IPAddress ipAddress, int remoteIpAddressTimeout) : ConnectionInfo
+{
+    private readonly IPAddress _ipAddress = ipAddress;
+    private readonly int _remoteIpAddressTimeout = remoteIpAddressTimeout;
+
+    public override IPAddress RemoteIpAddress
+    {
+        get
+        {
+            Thread.Sleep(_remoteIpAddressTimeout);
+            return _ipAddress;
+        }
+        set { }
+    }
+
+    public override string Id { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public override int RemotePort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public override IPAddress LocalIpAddress { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public override int LocalPort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public override X509Certificate2 ClientCertificate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+
+    public override Task<X509Certificate2> GetClientCertificateAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 }

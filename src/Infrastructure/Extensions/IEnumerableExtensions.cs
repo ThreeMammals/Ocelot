@@ -26,7 +26,7 @@ public static class IEnumerableExtensions
     /// <param name="values">The collection of <typeparamref name="T"/> to join by comma separator.</param>
     /// <returns>A <see langword="string"/> in the comma-separated format.</returns>
     public static string Csv<T>(this IEnumerable<T> values)
-        => string.Join(',', values.NotNull());
+        => string.Join(StringExtensions.Comma, values.NotNull());
 
     public static IEnumerable<T> NotNull<T>(this IEnumerable<T> collection)
         => collection ?? Enumerable.Empty<T>();

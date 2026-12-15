@@ -65,6 +65,7 @@ We adhere to a :doc:`../building/devprocess` which is a part of :doc:`../buildin
     features/request-proxying
     features/routing
     features/dynamic-routing
+    features/security
     features/servicediscovery
     features/servicefabric
     features/tracing

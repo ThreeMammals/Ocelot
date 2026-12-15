@@ -384,62 +384,9 @@ If needed, a more complex upstream header template can be specified using placeh
 
   **Note 2**: Additionally, the ``UpstreamHeaderTemplates`` dictionary options are applicable for :doc:`../features/aggregation` as well.
 
-.. _routing-security-options:
-
-Security Options [#f6]_
------------------------
-
-Ocelot facilitates the management of multiple patterns for allowed and blocked IPs using the `IPAddressRange <https://github.com/jsakamoto/ipaddressrange>`_ package, which is licensed under the `MPL-2.0 license <https://github.com/jsakamoto/ipaddressrange/blob/master/LICENSE>`_.
-
-This feature is designed to enhance IP management, allowing for the inclusion or exclusion of a broad IP range using CIDR notation or specific IP ranges.
-The current managed patterns are as follows:
-
-.. list-table::
-    :widths: 35 65
-    :header-rows: 1
-
-    * - *IP Rule*
-      - *Example*
-    * - Single IP
-      - ``192.168.1.1``
-    * - IP Range
-      - ``192.168.1.1-192.168.1.250``
-    * - IP Short Range
-      - ``192.168.1.1-250``
-    * - IP Subnet
-      - ``192.168.1.0/255.255.255.0``
-    * - CIDR IPv4
-      - ``192.168.1.0/24``
-    * - CIDR IPv6
-      - ``fe80::/10``
-
-Here is a simple example:
-
-.. code-block:: json
-
-  {
-    "SecurityOptions": { 
-      "IPBlockedList": [ "192.168.0.0/23" ], 
-      "IPAllowedList": ["192.168.0.15", "192.168.1.15"], 
-      "ExcludeAllowedFromBlocked": true 
-    }
-  }
-
-Please **note**:
-
-* The allowed/blocked lists are evaluated during configuration loading.
-* The ``ExcludeAllowedFromBlocked`` property enables specifying a wide range of blocked IP addresses while allowing a subrange of IP addresses. Default value: ``false``.
-* The absence of a property in *Security Options* is permitted, as it takes the default value.
-* [#f7]_ *Security Options* can be configured *globally* in the ``GlobalConfiguration`` JSON. However, they are ignored if overriding options are specified at the route level.
-
-.. warning::
-  1. The *Security Options* feature is designed for :ref:`static routes <config-route-schema>` only, and it is not supported in :doc:`../features/dynamic-routing` mode.
-  2. :doc:`../features/websockets` support and its ``ws`` scheme have been available since version `25.0`_.
-     IP allowed/blocked lists are enforced on *WebSocket* upgrade requests (also known as `CONNECT method <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/CONNECT>`_).
-
 .. _routing-dynamic:
 
-Dynamic Routing [#f8]_
+Dynamic Routing [#f6]_
 ----------------------
 
 The concept of dynamic *routing* allows you to use a :doc:`../features/servicediscovery` provider, eliminating the need to manually configure *route* settings.
@@ -447,7 +394,7 @@ For more details, refer to the :doc:`../features/dynamic-routing` complete refer
 
 .. _routing-odata:
 
-OData Routing [#f9]_
+OData Routing [#f7]_
 --------------------
   | MS Learn: `OData documentation <https://learn.microsoft.com/en-us/odata/>`_
   | OASIS Open: `OData Version 4.02. Part 1: Protocol <https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part1-protocol.html>`_
@@ -571,18 +518,14 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 
 """"
 
-.. [#f1] The ":ref:`Embedded Placeholders <routing-embedded-placeholders>`" feature was requested as part of issue `2199`_ , and released in version `23.4`_
-.. [#f2] The ":ref:`Empty Placeholders <routing-empty-placeholders>`" feature is available starting in version `23.0`_, see issue `748`_ and the `23.0`_ release notes for details.
-.. [#f3] The ":ref:`Priority <routing-priority>`" feature was requested as part of issue `270`_, and released in version `5.0.1`_
-.. [#f4] The ":ref:`Upstream Host <routing-upstream-host>`" feature was requested as part of issue `209`_ (pull request `216`_), and released in version `3.0.1`_
-.. [#f5] The ":ref:`Upstream Headers <routing-upstream-headers>`" feature was proposed in issue `360`_ (pull request `1312`_), and released in version `23.3`_.
-.. [#f6] The ":ref:`Security Options <routing-security-options>`" feature was requested in issue `628`_ (version `12.0.1`_), documented in version `20.0`_, and redesigned in issue `1400`_ (version `23.4.1`_).
-  :doc:`../features/websockets` support, requested via bug `2403`_ (pull request `2406`_), was released in version `25.0`_.
-.. [#f7] The global ":ref:`Security Options <routing-security-options>`" feature was requested in issue `2165`_ and released in version `23.4.1`_.
-  However, this feature is only available for :ref:`static routes <config-route-schema>` and is not supported by :doc:`../features/dynamic-routing` (refer to the :ref:`schema <config-dynamic-route-schema>`).
-.. [#f8] The ":doc:`../features/dynamic-routing`" feature was requested as part of issue `340`_, and released in version `7.0.1`_.
+.. [#f1] The ":ref:`Embedded Placeholders <routing-embedded-placeholders>`" feature was requested as part of issue 2199_ , and released in version `23.4`_
+.. [#f2] The ":ref:`Empty Placeholders <routing-empty-placeholders>`" feature is available starting in version `23.0`_, see issue 748_ and the `23.0`_ release notes for details.
+.. [#f3] The ":ref:`Priority <routing-priority>`" feature was requested as part of issue 270_, and released in version `5.0.1`_
+.. [#f4] The ":ref:`Upstream Host <routing-upstream-host>`" feature was requested as part of issue 209_ (pull request 216_), and released in version `3.0.1`_
+.. [#f5] The ":ref:`Upstream Headers <routing-upstream-headers>`" feature was proposed in issue 360_ (pull request 1312_), and released in version `23.3`_.
+.. [#f6] The ":doc:`../features/dynamic-routing`" feature was requested as part of issue 340_, and released in version `7.0.1`_.
   Refer to the complete reference in the :doc:`../features/dynamic-routing` chapter.
-.. [#f9] The ":ref:`OData Routing <routing-odata>`" documentation describes query-string forwarding introduced through issue 548_ and later work tracked in issue 1174_,
+.. [#f7] The ":ref:`OData Routing <routing-odata>`" documentation describes query-string forwarding introduced through issue 548_ and later work tracked in issue 1174_,
   followed by literal special-character matching from issues 859_ and 2143_, patched via pull request 2430_, released in version `26.0`_.
 
 .. _OData: https://learn.microsoft.com/en-us/odata/
@@ -597,29 +540,20 @@ If your case is not included, feel free to open a "`Show and tell`_" discussion.
 .. _360: https://github.com/ThreeMammals/Ocelot/issues/360
 .. _473: https://github.com/ThreeMammals/Ocelot/issues/473
 .. _548: https://github.com/ThreeMammals/Ocelot/issues/548
-.. _628: https://github.com/ThreeMammals/Ocelot/issues/628
 .. _748: https://github.com/ThreeMammals/Ocelot/issues/748
 .. _859: https://github.com/ThreeMammals/Ocelot/issues/859
 .. _952: https://github.com/ThreeMammals/Ocelot/issues/952
 .. _1174: https://github.com/ThreeMammals/Ocelot/issues/1174
 .. _1312: https://github.com/ThreeMammals/Ocelot/pull/1312
-.. _1400: https://github.com/ThreeMammals/Ocelot/issues/1400
 .. _2072: https://github.com/ThreeMammals/Ocelot/discussions/2072
 .. _2143: https://github.com/ThreeMammals/Ocelot/issues/2143
-.. _2165: https://github.com/ThreeMammals/Ocelot/issues/2165
 .. _2199: https://github.com/ThreeMammals/Ocelot/issues/2199
-.. _2403: https://github.com/ThreeMammals/Ocelot/issues/2403
-.. _2406: https://github.com/ThreeMammals/Ocelot/pull/2406
 .. _2430: https://github.com/ThreeMammals/Ocelot/pull/2430
 
 .. _3.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/3.0.1
 .. _5.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/5.0.1
 .. _7.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/7.0.1
-.. _12.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/12.0.1
-.. _20.0: https://github.com/ThreeMammals/Ocelot/releases/tag/20.0.0
 .. _23.0: https://github.com/ThreeMammals/Ocelot/releases/tag/23.0.0
 .. _23.3: https://github.com/ThreeMammals/Ocelot/releases/tag/23.3.0
 .. _23.4: https://github.com/ThreeMammals/Ocelot/releases/tag/23.4.0
-.. _23.4.1: https://github.com/ThreeMammals/Ocelot/releases/tag/23.4.1
-.. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
 .. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0

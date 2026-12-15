@@ -117,10 +117,6 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IVersionPolicyCreator, HttpVersionPolicyCreator>();
         Services.TryAddSingleton<IWebSocketsFactory, WebSocketsFactory>(); // TODO Move to features?
 
-        // Add security
-        Services.TryAddSingleton<ISecurityOptionsCreator, SecurityOptionsCreator>();
-        Services.TryAddSingleton<ISecurityPolicy, IPSecurityPolicy>();
-
         // Features
         Services.AddOcelotAggregation();
         Services.AddOcelotAuthorization(MvcCoreBuilder, configurationRoot);
@@ -132,6 +128,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddOcelotQualityOfService();
         Services.AddOcelotRateLimiting();
         Services.AddOcelotRequester();
+        Services.AddOcelotSecurity();
         Services.AddOcelotServiceDiscovery(configurationRoot);
     }
 
@@ -391,6 +388,13 @@ public class OcelotBuilder : IOcelotBuilder
         where T : MultipleSegmentUrlPathDynamicRouter
     {
         Services.AddOcelotDynamicRouting<T>(isHeaderManagement);
+        return this;
+    }
+
+    public IOcelotBuilder AddSecurity<T>(bool forcedReplacement = true)
+        where T : class, ISecurityPolicy
+    {
+        Services.AddOcelotSecurity<T>(forcedReplacement);
         return this;
     }
 }
