@@ -21,8 +21,14 @@ public class IPSecurityPolicy : ISecurityPolicy
             clientIp = ip.ToString(); // Prefer IPAddress over the detected string
 
         var options = route.SecurityOptions;
-        if (options == null || clientIp.IsEmpty())
+        if (options == null)
             return new OkResponse();
+
+        if (clientIp.IsEmpty() && (options.IPAllowedList.Count > 0 || options.IPBlockedList.Count > 0))
+        {
+            var error = new SecurityError("Access denied: client IP could not be determined.");
+            return new ErrorResponse(error);
+        }
 
         if (options.IPBlockedList.Count > 0 && options.IPBlockedList.Contains(clientIp))
         {

@@ -56,6 +56,23 @@ public sealed class IPSecurityPolicyTests : UnitTest
         Assert.IsType<OkResponse>(actual);
     }
 
+    [Theory]
+    [InlineData("192.168.1.1", "")]
+    [InlineData("", "192.168.1.1")]
+    public void Should_deny_when_IP_security_is_configured_but_remote_IP_is_unknown(string allowed, string blocked)
+    {
+        // Arrange
+        _context.Connection.RemoteIpAddress = null;
+        var options = new FileSecurityOptions(allowed, blocked);
+
+        // Act
+        var actual = WhenTheSecurityPolicy(options);
+
+        // Assert
+        Assert.True(actual.IsError);
+        Assert.IsType<ErrorResponse>(actual);
+    }
+
     [Fact]
     public void Should_No_blocked_Ip_and_allowed_Ip()
     {
