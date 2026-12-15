@@ -39,7 +39,7 @@ public class IPSecurityPolicy : ISecurityPolicy
         return new OkResponse();
     }
 
-    public Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context) // TODO Add CancellationToken opt-parameter
+    public Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context)
         => Task.Run(() => Security(route, context), context.RequestAborted);
 
     protected virtual IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)

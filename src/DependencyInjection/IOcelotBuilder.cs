@@ -125,14 +125,6 @@ public interface IOcelotBuilder
         where T : CircuitBreakerDelegatingHandler;
 
     /// <summary>
-    /// Forcibly adds a custom <see cref="ISecurityPolicy"/> implementation to the DI container.
-    /// </summary>
-    /// <typeparam name="T">The security policy type.</typeparam>
-    /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
-    IOcelotBuilder AddSecurity<T>()
-        where T : class, ISecurityPolicy;
-
-    /// <summary>
     /// Forcibly adds a custom <see cref="IDynamicRouting"/> implementation to the DI container.
     /// </summary>
     /// <typeparam name="T">The dynamic router type.</typeparam>
@@ -152,4 +144,13 @@ public interface IOcelotBuilder
     /// <summary>Registers a multiple-segment router and sets whether request headers can manage routing.</summary>
     IOcelotBuilder AddDynamicRouting<T>(bool isHeaderManagement)
         where T : MultipleSegmentUrlPathDynamicRouter;
+
+    /// <summary>
+    /// Forcibly adds a custom <see cref="ISecurityPolicy"/> implementation to the DI container.
+    /// </summary>
+    /// <typeparam name="T">The security policy type.</typeparam>
+    /// <param name="forcedReplacement">The flag indicating forced replacement of the service.</param>
+    /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
+    IOcelotBuilder AddSecurity<T>(bool forcedReplacement = true)
+        where T : class, ISecurityPolicy;
 }

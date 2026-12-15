@@ -224,14 +224,10 @@ public sealed class SecurityOptionsTests : Steps
     }
 
     private static void WithForwardedIPSecurityPolicy(IServiceCollection services)
-        => services
-            .AddOcelot()
-            .AddSecurity<ForwardedIPSecurityPolicy>();
+        => services.AddOcelot().AddSecurity<ForwardedIPSecurityPolicy>();
 
     private static void WithXRealIPSecurityPolicy(IServiceCollection services)
-        => services
-            .AddOcelot()
-            .AddSecurity<XRealIPSecurityPolicy>();
+        => services.AddOcelot().AddSecurity<XRealIPSecurityPolicy>();
 }
 
 internal abstract class HeaderIPSecurityPolicy : IPSecurityPolicy
