@@ -86,6 +86,16 @@ To be added...
   The ``UpstreamHttpMethod`` option is available per aggregate route and globally in ``GlobalConfiguration``, and the two lists are merged.
   The default method, used as a fallback when JSON configuration is absent, can also be customized in C# by overriding the ``DefaultHttpMethod`` property of :class:`AggregatesCreator`.
 
+.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
+.. _@nurhat: https://github.com/nurhat
+
+* :doc:`../features/caching`: New :ref:`Middleware Injection <caching-middleware-injection>` options were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware.
+  Applications can inject a complete delegate or a middleware type through :class:`OcelotPipelineConfiguration`,
+  and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
+  This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
+
 .. _2421: https://github.com/ThreeMammals/Ocelot/pull/2421
 .. _RFC 7578: https://www.rfc-editor.org/info/rfc7578/
 .. _Content-Type: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type
@@ -139,6 +149,29 @@ To be added...
     ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<T>()``,
     ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
     :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+* :doc:`../features/dependencyinjection`: New security registration helpers were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`IOcelotBuilder`'s ``AddSecurity<T>()`` and the :class:`IServiceCollection` ``AddOcelotSecurity<T>()``
+  extension register custom :class:`ISecurityPolicy` implementations through dependency injection.
+  Both helpers support replacing the default policy or registering an additional policy.
+  Applications can therefore inject an independently implemented policy or a subclass of :class:`IPSecurityPolicy`
+  while preserving access to constructor dependencies supplied by the host container.
+
+* :doc:`../features/security`: :class:`IPSecurityPolicy` was completely redeveloped by `@nurhat`_ in pull request 1221_
+  for advanced, secure client-IP detection and customization.
+
+  The default policy gives precedence to the transport-derived ``HttpContext.Connection.RemoteIpAddress``,
+  does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client,
+  and normalizes IPv6 loopback addresses.
+  Custom subclasses can override protected virtual methods for the final address, detection strategy, ``X-Forwarded-For``,
+  transport address, custom headers, and loopback normalization,
+  allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
+
+  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective
+  by enumerating spoofed ``X-Forwarded-For`` and ``REMOTE_ADDR`` values while confirming that the default policy still permits a legitimate transport IP.
+  The :doc:`../features/security` feature also has its own dedicated documentation chapter,
+  including best practices for public gateways, proxies, private networks, and custom IP policies.
 
 * :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
 
