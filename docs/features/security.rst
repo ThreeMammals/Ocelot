@@ -161,6 +161,33 @@ The ``ISecurityPolicy`` contract exposes synchronous and asynchronous entry poin
 The current Security middleware uses the synchronous ``Security`` method.
 Implementations should still provide both methods consistently, especially if their asynchronous work needs to be consumed by another component.
 
+IP Security Best Practices
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+An internet-facing gateway should normally use the default :class:`IPSecurityPolicy` and let it identify the client from
+``HttpContext.Connection.RemoteIpAddress``. The hosting server initializes this property from the transport connection,
+so a publicly reachable request cannot replace it with a request header.
+
+For a gateway deployed inside a private or container network, or on a corporate local network, a custom
+:class:`IPSecurityPolicy` is appropriate when the surrounding infrastructure provides a trustworthy client-address
+source that differs from the direct transport peer. Explicitly enable the required forwarded or custom-header source
+and validate that the source can be written only by trusted components. Private network placement alone does not make
+attacker-controlled request headers trustworthy.
+
+When Ocelot is behind a reverse proxy or load balancer, configure ASP.NET Core's `Forwarded Headers Middleware`_ before
+Ocelot's Security middleware. Restrict forwarded-header processing to known proxies or proxy networks, set a finite
+forward limit, and prevent clients from bypassing the proxy and connecting directly to Ocelot.
+The middleware updates ``RemoteIpAddress`` to the trusted forwarded client address, which is then consumed by the
+default policy without trusting the raw request headers.
+
+``X-Forwarded-For`` and the ``REMOTE_ADDR`` request header are disabled in the default detection strategy.
+Enable header-based sources only in a custom policy and only when the deployment guarantees that the headers are
+created or sanitized by a trusted proxy. Otherwise, an untrusted caller can impersonate an allowed source address.
+
+If either IP list contains rules and the client address cannot be determined, :class:`IPSecurityPolicy` fails closed
+and returns a `403 Forbidden`_ response. Missing transport information therefore must be treated as a deployment
+configuration problem rather than as permission to process the request.
+
 .. _security-ip-policy:
 
 IP Security Policy [#f3]_
@@ -175,14 +202,21 @@ It reads the client's address, applies ``SecurityOptions``, and returns:
 * an :class:`OkResponse` otherwise.
 
 A blocked or disallowed request receives the standard Ocelot `403 Forbidden`_ response.
-If the route has no security options or no client address can be detected, the policy allows the request.
+If the route has no security options, the policy allows the request.
+If either IP list is configured but no client address can be detected, the policy returns an :class:`ErrorResponse`.
 
-Client IP detection uses protected virtual helpers in this order:
+By default, client IP detection uses protected virtual helpers in this order:
 
-1. ``XForwardedFor`` reads the first address from the ``X-Forwarded-For`` header.
-2. ``RemoteIpAddress`` reads ``HttpContext.Connection.RemoteIpAddress``.
-3. ``CustomHeaders`` reads the ``REMOTE_ADDR`` header.
-4. ``Loopback`` normalizes IPv6 loopback ``::1`` to ``127.0.0.1``.
+1. ``RemoteIpAddress`` reads ``HttpContext.Connection.RemoteIpAddress``.
+2. ``Loopback`` normalizes IPv6 loopback ``::1`` to ``127.0.0.1``.
+
+The ``GetClientIpAddress`` helper also supports explicitly enabling two fallback sources:
+
+* ``XForwardedFor`` reads the first address from ``X-Forwarded-For`` when ``useXForwardedFor`` is ``true``;
+* ``CustomHeaders`` reads ``REMOTE_ADDR`` when ``useCustomHeaders`` is ``true``.
+
+Both optional sources are disabled by default. Regardless of which optional sources are enabled, a detected
+``RemoteIpAddress`` remains authoritative and is used before the forwarding and custom-header fallbacks.
 
 ``ClientIpAddress`` then provides an ``IPAddress`` value and the detected string.
 The ``Security`` method prefers the returned ``IPAddress``; therefore a custom header policy must also override ``ClientIpAddress`` when its detected address should replace ``RemoteIpAddress``.
@@ -262,7 +296,9 @@ This example adds support for the standard Forwarded_ header when `X-Forwarded-F
 
         protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
         {
-            clientIp = GetClientIpAddress(context, useRemoteIpAddress: false);
+            clientIp = GetClientIpAddress(context,
+                useRemoteIpAddress: false,
+                useXForwardedFor: true);
             return IPAddress.TryParse(clientIp, out var address)
                 ? address : null;
         }
@@ -306,8 +342,15 @@ This example adds support for the standard Forwarded_ header when `X-Forwarded-F
 
 Register it with either ``.AddSecurity<ForwardedIPSecurityPolicy>()`` or ``AddOcelotSecurity<ForwardedIPSecurityPolicy>()``.
 The override calls the base method first, preserving the normal ``X-Forwarded-For`` behavior, and only reads ``Forwarded`` as a fallback.
+The explicit ``useXForwardedFor: true`` argument is required because raw forwarding headers are not trusted by default.
 The ``ClientIpAddress`` override prevents the real transport address from replacing the successfully parsed header address.
 The same pattern can be used to override ``CustomHeaders`` for a trusted reverse-proxy header such as ``X-Real-IP``.
+
+.. warning::
+  The example trusts client-provided forwarding headers and is suitable only when a trusted reverse proxy strips and
+  replaces them and clients cannot access Ocelot directly. For most deployments, prefer `Forwarded Headers Middleware`_
+  and the default policy. A custom policy that accepts raw proxy headers from an untrusted network can allow allow-list
+  bypass through a spoofed source address.
 
 The protected extension points are:
 
