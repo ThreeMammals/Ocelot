@@ -183,29 +183,6 @@ To be added...
   The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
   The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
 
-⚠️ Breaking Changes
-------------------------
-
-1. Introduced in pull request 1198_:
-
-* (IBC) :class:`IDownstreamRouteProvider` now requires ``Route Get(HttpRequest, out IEnumerable<Error>)``.
-  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
-  Custom service-name extraction must now implement :class:`IDynamicRouting` (or :class:`IUrlPathDynamicRouting`) and be registered as :class:`IDynamicRouting`.
-  Consequently, :class:`DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an :class:`IDynamicRouting` dependency now.
-
-* ``GlobalConfiguration.DynamicRouting`` is now a reserved schema section.
-  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required ``Router`` value and supported option shape.
-
-* (IBC) The public :class:`FileAndInternalConfigurationSetter` constructor now has optional :class:`IConfiguration` and :class:`IOptionsMonitorCache{FileGlobalConfiguration}` parameters.
-  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
-
-* Downstream path-manipulation public types moved from ``Ocelot.PathManipulation`` and ``Ocelot.DownstreamPathManipulation.Middleware`` into ``Ocelot.DownstreamPathManipulation``:
-  :class:`IChangeDownstreamPathTemplate`, :class:`ChangeDownstreamPathTemplate`, and :class:`ClaimsToDownstreamPathMiddleware`.
-  Update namespaces in downstream applications.
-
-* (IBC) :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
-  Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
-
 📦 Patches Included
 ---------------------
 .. _1687: https://github.com/ThreeMammals/Ocelot/issues/1687
@@ -278,3 +255,49 @@ We, as a team, advocate adhering to :ref:`dev-best-practices` throughout the dev
   See the `Identity-verification procedure for first-time contributors`_ for details.
 
 We extend our best wishes for your successful contributions to the Ocelot product! |octocat|
+
+⚠️ Breaking Changes
+------------------------
+
+1. Introduced in pull request 1198_:
+
+* (IBC) :class:`IDownstreamRouteProvider` now requires ``Route Get(HttpRequest, out IEnumerable<Error>)``.
+  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
+  Custom service-name extraction must now implement :class:`IDynamicRouting` (or :class:`IUrlPathDynamicRouting`) and be registered as :class:`IDynamicRouting`.
+  Consequently, :class:`DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an :class:`IDynamicRouting` dependency now.
+
+* ``GlobalConfiguration.DynamicRouting`` is now a reserved schema section.
+  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required ``Router`` value and supported option shape.
+
+* (IBC) The public :class:`FileAndInternalConfigurationSetter` constructor now has optional :class:`IConfiguration` and :class:`IOptionsMonitorCache{FileGlobalConfiguration}` parameters.
+  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* Downstream path-manipulation public types moved from ``Ocelot.PathManipulation`` and ``Ocelot.DownstreamPathManipulation.Middleware`` into ``Ocelot.DownstreamPathManipulation``:
+  :class:`IChangeDownstreamPathTemplate`, :class:`ChangeDownstreamPathTemplate`, and :class:`ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* (IBC) :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
+  Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
+
+2. Introduced in pull request 1221_:
+
+* (IBC) The implicit public parameterless :class:`IPSecurityPolicy` constructor was replaced by
+  ``IPSecurityPolicy(IHttpContextAccessor)``.
+  Existing direct construction and derived classes relying on an implicit ``base()`` constructor must provide the accessor.
+  Existing binaries can also fail because the previous constructor is absent.
+
+* (IBC) :class:`IOcelotBuilder` gained the ``AddSecurity<T>(bool forcedReplacement = true)`` member.
+  Third-party implementations of :class:`IOcelotBuilder` must implement it.
+  Invoking the new member on an older implementation can also fail at runtime.
+
+* Configured IP security rules now fail closed when the client IP cannot be determined.
+  Such requests return ``403 Forbidden`` instead of being allowed.
+  Deployments must ensure that ``HttpContext.Connection.RemoteIpAddress`` is populated,
+  configure trusted proxy middleware, or register a custom :class:`IPSecurityPolicy`.
+
+* Public parameter names changed from ``downstreamRoute`` to ``route`` and, in caching middleware,
+  from ``httpContext`` to ``context``.
+  Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
+
+* The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
+  Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.

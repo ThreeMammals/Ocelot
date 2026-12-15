@@ -87,21 +87,6 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   The test coverage includes literal [OData](https://learn.microsoft.com/en-us/odata/) system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases. The updated [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
 
-### :warning: Breaking Changes
-
-1. Introduced in pull request #1198:
-
-* (IBC) `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`. The previous string-based overload remains but is obsolete; custom providers must implement the request-based method. Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`. Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
-
-* `GlobalConfiguration.DynamicRouting` is now a reserved schema section. Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
-
-* (IBC) The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters. Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
-
-* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`: `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
-  Update namespaces in downstream applications.
-
-* (IBC) `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
-
 ### :package: Patches
 
 [RFC 9110]: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5
@@ -123,3 +108,30 @@ https://www.nuget.org/packages/Ocelot/{0}
 * [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst) and [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Security advisory [GHSA-3jpf-4rxj-6xx5](https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5) was patched by @markofranjic in pull request #2446.
 
   Ocelot now skips authentication and authorization for [OPTIONS requests](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#options-requests) only when the request is forwarded downstream as `OPTIONS`. If [Method Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/methodtransformation.rst) sends the request with another `DownstreamHttpMethod`, Ocelot authenticates and authorizes it like any other request. The patch is scheduled for version 26.0 release.
+
+### :warning: Breaking Changes
+
+1. Introduced in pull request #1198:
+
+* (IBC) `IDownstreamRouteProvider` now requires `Route Get(HttpRequest, out IEnumerable<Error>)`. The previous string-based overload remains but is obsolete; custom providers must implement the request-based method. Custom service-name extraction must now implement `IDynamicRouting` (or `IUrlPathDynamicRouting`) and be registered as `IDynamicRouting`. Consequently, `DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an `IDynamicRouting` dependency now.
+
+* `GlobalConfiguration.DynamicRouting` is now a reserved schema section. Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required `Router` value and supported option shape.
+
+* (IBC) The public `FileAndInternalConfigurationSetter` constructor now has optional `IConfiguration` and `IOptionsMonitorCache<FileGlobalConfiguration>` parameters. Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* Downstream path-manipulation public types moved from `Ocelot.PathManipulation` and `Ocelot.DownstreamPathManipulation.Middleware` into `Ocelot.DownstreamPathManipulation`: `IChangeDownstreamPathTemplate`, `ChangeDownstreamPathTemplate`, and `ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* (IBC) `IOcelotBuilder` gained the three `AddDynamicRouting<T>` overloads. Applications with third-party `IOcelotBuilder` implementations must implement the new members.
+
+2. Introduced in pull request #1221:
+
+* (IBC) The implicit public parameterless `IPSecurityPolicy` constructor was replaced by `IPSecurityPolicy(IHttpContextAccessor)`. Existing direct construction and derived classes relying on an implicit `base()` constructor must provide the accessor. Existing binaries can also fail because the previous constructor is absent.
+
+* (IBC) `IOcelotBuilder` gained the `AddSecurity<T>(bool forcedReplacement = true)` member. Third-party implementations of `IOcelotBuilder` must implement it. Invoking the new member on an older implementation can also fail at runtime.
+
+* Configured IP security rules now fail closed when the client IP cannot be determined. Such requests return `403 Forbidden` instead of being allowed. Deployments must ensure that `HttpContext.Connection.RemoteIpAddress` is populated, configure trusted proxy middleware, or register a custom `IPSecurityPolicy`.
+
+* Public parameter names changed from `downstreamRoute` to `route` and, in caching middleware, from `httpContext` to `context`. Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
+
+* The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators. Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
