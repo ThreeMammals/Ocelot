@@ -576,7 +576,7 @@ public sealed class IPSecurityPolicyTests : UnitTest
     #region PR 1221 -> https://github.com/ThreeMammals/Ocelot/pull/1221
     private MethodInfo GetClientIpAddress() => _policy.GetType().GetMethod(nameof(GetClientIpAddress), BindingFlags.NonPublic | BindingFlags.Instance);
     private string GetClientIpAddress(HttpContext context,
-        bool useRemoteIpAddress = true, bool useXForwardedFor = true, bool useCustomHeaders = true, bool useLoopback = true)
+        bool useRemoteIpAddress = true, bool useXForwardedFor = false, bool useCustomHeaders = false, bool useLoopback = true)
         => (string)GetClientIpAddress().Invoke(_policy, [context, useRemoteIpAddress, useXForwardedFor, useCustomHeaders, useLoopback]);
 
     private MethodInfo GetProtectedMethod(string methodName)
@@ -606,7 +606,7 @@ public sealed class IPSecurityPolicyTests : UnitTest
         context.Request.Headers["X-Forwarded-For"] = " 192.168.1.10, 192.168.1.11 ";
 
         // Act
-        var ip = GetClientIpAddress(context);
+        var ip = GetClientIpAddress(context, useRemoteIpAddress: false, useXForwardedFor: true);
         // Assert
         Assert.Equal("192.168.1.10", ip);
     }
@@ -632,12 +632,28 @@ public sealed class IPSecurityPolicyTests : UnitTest
         // Arrange
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.20");
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+
+        // Act
+        var ip = GetClientIpAddress(context, useXForwardedFor: true);
+
+        // Assert
+        Assert.Equal("192.168.1.20", ip);
+    }
+
+    [Fact]
+    public void GetClientIpAddress_should_ignore_untrusted_headers_by_default()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+        context.Request.Headers["REMOTE_ADDR"] = "192.168.1.30";
 
         // Act
         var ip = GetClientIpAddress(context);
 
         // Assert
-        Assert.Equal("192.168.1.20", ip);
+        Assert.Empty(ip);
     }
 
     [Fact]
@@ -701,7 +717,7 @@ public sealed class IPSecurityPolicyTests : UnitTest
 
         // Assert
         Assert.Null(ip);
-        Assert.Equal("192.168.1.30", arguments[0]);
+        Assert.Empty((string)arguments[0]);
     }
     private IPAddress ClientIpAddress(params object[] arguments)
         => (IPAddress)GetProtectedMethod(nameof(ClientIpAddress)).Invoke(_policy, arguments);

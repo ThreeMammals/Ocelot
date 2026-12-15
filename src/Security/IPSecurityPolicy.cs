@@ -50,18 +50,18 @@ public class IPSecurityPolicy : ISecurityPolicy
 
     // TODO: Add support of Forwarded header -> https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded
     protected virtual string GetClientIpAddress(HttpContext context,
-        bool useRemoteIpAddress = true, bool useXForwardedFor = true, bool useCustomHeaders = true, bool useLoopback = true)
+        bool useRemoteIpAddress = true, bool useXForwardedFor = false, bool useCustomHeaders = false, bool useLoopback = true)
     {
         context ??= _contextAccessor.HttpContext;
         if (context == null)
             return null;
 
-        var ip = string.Empty;
-        if (useXForwardedFor)
-            ip = XForwardedFor(context);
+        var ip = useRemoteIpAddress
+            ? RemoteIpAddress(context)
+            : string.Empty;
 
-        if (ip.IsEmpty() && useRemoteIpAddress)
-            ip = RemoteIpAddress(context);
+        if (ip.IsEmpty() && useXForwardedFor)
+            ip = XForwardedFor(context);
 
         if (ip.IsEmpty() && useCustomHeaders)
             ip = CustomHeaders(context);

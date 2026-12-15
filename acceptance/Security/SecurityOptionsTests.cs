@@ -241,7 +241,8 @@ internal abstract class HeaderIPSecurityPolicy : IPSecurityPolicy
 
     protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {
-        clientIp = GetClientIpAddress(context, useRemoteIpAddress: false);
+        clientIp = GetClientIpAddress(context,
+            useRemoteIpAddress: false, useXForwardedFor: true, useCustomHeaders: true);
         return IPAddress.TryParse(clientIp, out var address) ? address : null;
     }
 }
