@@ -161,32 +161,27 @@ The ``ISecurityPolicy`` contract exposes synchronous and asynchronous entry poin
 The current Security middleware uses the synchronous ``Security`` method.
 Implementations should still provide both methods consistently, especially if their asynchronous work needs to be consumed by another component.
 
-IP Security Best Practices
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+Best Practices
+^^^^^^^^^^^^^^
 
-An internet-facing gateway should normally use the default :class:`IPSecurityPolicy` and let it identify the client from
-``HttpContext.Connection.RemoteIpAddress``. The hosting server initializes this property from the transport connection,
-so a publicly reachable request cannot replace it with a request header.
+An internet-facing gateway should normally use the default :ref:`IP Security Policy <security-ip-policy>` and let it identify the client from ``HttpContext.Connection.RemoteIpAddress``.
+The hosting server initializes this property from the transport connection, so a publicly reachable request cannot replace it with a request header.
 
-For a gateway deployed inside a private or container network, or on a corporate local network, a custom
-:class:`IPSecurityPolicy` is appropriate when the surrounding infrastructure provides a trustworthy client-address
-source that differs from the direct transport peer. Explicitly enable the required forwarded or custom-header source
-and validate that the source can be written only by trusted components. Private network placement alone does not make
-attacker-controlled request headers trustworthy.
+For a gateway deployed inside a private or container network, or on a corporate local network,
+a :ref:`custom IP Security Policy <security-custom-ip-policy>` is appropriate when the surrounding infrastructure provides a trustworthy client-address source that differs from the direct transport peer.
+Explicitly enable the required forwarded or custom-header source and validate that the source can be written only by trusted components.
+Private network placement alone does not make attacker-controlled request headers trustworthy.
 
-When Ocelot is behind a reverse proxy or load balancer, configure ASP.NET Core's `Forwarded Headers Middleware`_ before
-Ocelot's Security middleware. Restrict forwarded-header processing to known proxies or proxy networks, set a finite
-forward limit, and prevent clients from bypassing the proxy and connecting directly to Ocelot.
-The middleware updates ``RemoteIpAddress`` to the trusted forwarded client address, which is then consumed by the
-default policy without trusting the raw request headers.
+When Ocelot is behind a reverse proxy or load balancer, configure ASP.NET Core's `Forwarded Headers Middleware`_ before Ocelot's Security middleware.
+Restrict forwarded-header processing to known proxies or proxy networks, set a finite forward limit, and prevent clients from bypassing the proxy and connecting directly to Ocelot.
+The middleware updates ``RemoteIpAddress`` to the trusted forwarded client address, which is then consumed by the default policy without trusting the raw request headers.
 
 ``X-Forwarded-For`` and the ``REMOTE_ADDR`` request header are disabled in the default detection strategy.
-Enable header-based sources only in a custom policy and only when the deployment guarantees that the headers are
-created or sanitized by a trusted proxy. Otherwise, an untrusted caller can impersonate an allowed source address.
+Enable header-based sources only in a custom policy and only when the deployment guarantees that the headers are created or sanitized by a trusted proxy.
+Otherwise, an untrusted caller can impersonate an allowed source address.
 
-If either IP list contains rules and the client address cannot be determined, :class:`IPSecurityPolicy` fails closed
-and returns a `403 Forbidden`_ response. Missing transport information therefore must be treated as a deployment
-configuration problem rather than as permission to process the request.
+If either IP list contains rules and the client address cannot be determined, :ref:`IP Security Policy <security-ip-policy>` fails closed and returns a `403 Forbidden`_ response.
+Missing transport information therefore must be treated as a deployment configuration problem rather than as permission to process the request.
 
 .. _security-ip-policy:
 
@@ -230,8 +225,10 @@ Use ASP.NET Core's `Forwarded Headers Middleware`_ to process trusted proxy head
 
 Custom Policies
 ^^^^^^^^^^^^^^^
+  Interface: :class:`ISecurityPolicy`
 
-Implement ``ISecurityPolicy`` when the decision is based on data other than the built-in IP rules, or register a subclass of ``IPSecurityPolicy`` when only IP detection or evaluation needs to change.
+Implement :class:`ISecurityPolicy` when the decision is based on data other than the built-in IP rules,
+or register a subclass of :class:`IPSecurityPolicy` when only IP detection or evaluation needs to change.
 
 The following policy allows a request only when a required header is present:
 
@@ -275,6 +272,8 @@ For code that already works with an ``IServiceCollection``, use the security nam
 
 Both registration methods use dependency injection to construct the policy, so constructor dependencies such as ``IHttpContextAccessor`` or ``ILogger<T>`` are available.
 The default ``AddOcelot`` registration is additive and uses ``TryAddSingleton``; it does not replace a previously registered default policy or security-options creator.
+
+.. _security-custom-ip-policy:
 
 Custom ``IPSecurityPolicy``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

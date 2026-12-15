@@ -1,18 +1,15 @@
 ﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Ocelot.Acceptance;
-using Ocelot.Configuration.File;
 using Ocelot.Middleware;
 
-namespace Ocelot.Security;
+namespace Ocelot.Acceptance.Security;
 
 public sealed class HackingSecurityTests : Steps
 {
     [Fact]
-    [Trait("PR", "1221")]
+    [Trait("PR", "1221")] // https://github.com/ThreeMammals/Ocelot/pull/1221
     public async Task Should_reject_spoofed_ip_header_enumeration_when_transport_ip_is_unknown()
     {
-        const string path = "/worldPath";
+        const string path = "/hacking";
         const string allowedIp = "192.0.2.42";
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, path, "/myPath");
@@ -41,10 +38,10 @@ public sealed class HackingSecurityTests : Steps
     }
 
     [Fact]
-    [Trait("PR", "1221")]
+    [Trait("PR", "1221")] // https://github.com/ThreeMammals/Ocelot/pull/1221
     public async Task Should_allow_transport_ip_while_ignoring_spoofed_headers()
     {
-        const string path = "/worldPath";
+        const string path = "/hacking";
         const string allowedIp = "192.0.2.42";
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, path, "/myPath");

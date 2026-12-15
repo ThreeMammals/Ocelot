@@ -86,16 +86,6 @@ To be added...
   The ``UpstreamHttpMethod`` option is available per aggregate route and globally in ``GlobalConfiguration``, and the two lists are merged.
   The default method, used as a fallback when JSON configuration is absent, can also be customized in C# by overriding the ``DefaultHttpMethod`` property of :class:`AggregatesCreator`.
 
-.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
-.. _@nurhat: https://github.com/nurhat
-
-* :doc:`../features/caching`: New :ref:`Middleware Injection <caching-middleware-injection>` options were added by `@nurhat`_ in pull request 1221_.
-
-  :class:`OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware.
-  Applications can inject a complete delegate or a middleware type through :class:`OcelotPipelineConfiguration`,
-  and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
-  This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
-
 .. _2421: https://github.com/ThreeMammals/Ocelot/pull/2421
 .. _RFC 7578: https://www.rfc-editor.org/info/rfc7578/
 .. _Content-Type: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type
@@ -128,6 +118,16 @@ To be added...
   so ``UrlPath`` values can be refreshed by a JSON provider with :ref:`config-reload-on-change` or by the :ref:`administration-api` without restarting Ocelot.
   Advanced applications can opt into the pilot :class:`DynamicRouterDispatcher` service to switch the concrete router at runtime; the default :class:`UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
+.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
+.. _@nurhat: https://github.com/nurhat
+
+* :doc:`../features/caching`: New :ref:`Middleware Injection <caching-middleware-injection>` options were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware.
+  Applications can inject a complete delegate or a middleware type through :class:`OcelotPipelineConfiguration`,
+  and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
+  This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
+
 🆙 What's Updated?
 --------------------
 .. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
@@ -150,6 +150,16 @@ To be added...
     ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
     :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
 
+* :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
+
+  The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
+
+* :doc:`../features/routing`: Thorough :ref:`OData Routing <routing-odata>` testing now covers `OData v4.02`_ resource paths and query options.
+  This milestone was achieved and the ``UpstreamPathTemplate`` (bug 2143_) patch was merged by `@bekammo`_ in pull request 2430_.
+
+  The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
+  The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
+
 * :doc:`../features/dependencyinjection`: New security registration helpers were added by `@nurhat`_ in pull request 1221_.
 
   :class:`IOcelotBuilder`'s ``AddSecurity<T>()`` and the :class:`IServiceCollection` ``AddOcelotSecurity<T>()``
@@ -158,7 +168,7 @@ To be added...
   Applications can therefore inject an independently implemented policy or a subclass of :class:`IPSecurityPolicy`
   while preserving access to constructor dependencies supplied by the host container.
 
-* :doc:`../features/security`: :class:`IPSecurityPolicy` was completely redeveloped by `@nurhat`_ in pull request 1221_
+* :doc:`../features/security`: :ref:`IP Security Policy <security-ip-policy>` was completely redeveloped by `@nurhat`_ in pull request 1221_
   for advanced, secure client-IP detection and customization.
 
   The default policy gives precedence to the transport-derived ``HttpContext.Connection.RemoteIpAddress``,
@@ -172,16 +182,6 @@ To be added...
   by enumerating spoofed ``X-Forwarded-For`` and ``REMOTE_ADDR`` values while confirming that the default policy still permits a legitimate transport IP.
   The :doc:`../features/security` feature also has its own dedicated documentation chapter,
   including best practices for public gateways, proxies, private networks, and custom IP policies.
-
-* :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
-
-  The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
-
-* :doc:`../features/routing`: Thorough :ref:`OData Routing <routing-odata>` testing now covers `OData v4.02`_ resource paths and query options.
-  This milestone was achieved and the ``UpstreamPathTemplate`` (bug 2143_) patch was merged by `@bekammo`_ in pull request 2430_.
-
-  The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
-  The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
 
 📦 Patches Included
 ---------------------
@@ -226,35 +226,6 @@ To be added...
   Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
   If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
   The patch is scheduled for the `26.0`_ release.
-
-🧑‍💻 Contributing
-------------------
-.. _Pull requests: https://github.com/ThreeMammals/Ocelot/pulls
-.. _issues: https://github.com/ThreeMammals/Ocelot/issues
-.. _Ocelot GitHub: https://github.com/ThreeMammals/Ocelot/
-.. _Ocelot Discussions: https://github.com/ThreeMammals/Ocelot/discussions
-.. _Identity-verification procedure for first-time contributors: https://github.com/ThreeMammals/Ocelot/discussions/2441
-.. _ideas: https://github.com/ThreeMammals/Ocelot/discussions/categories/ideas
-.. _questions: https://github.com/ThreeMammals/Ocelot/discussions/categories/q-a
-.. |octocat| image:: images/octocat.png
-  :alt: octocat
-  :height: 25
-  :class: img-valign-middle
-  :target: https://github.com/ThreeMammals/Ocelot/
-
-`Pull requests`_, `issues`_, and commentary are welcome at the `Ocelot GitHub`_ repository.
-For `ideas`_ and `questions`_, please post them in the `Ocelot Discussions`_ space. |octocat|
-
-Our :doc:`../building/devprocess` is a part of successful :doc:`../building/releaseprocess`.
-If you are a new contributor, it is crucial to read :doc:`../building/devprocess` attentively to grasp our methods for efficient and swift feature delivery.
-We, as a team, advocate adhering to :ref:`dev-best-practices` throughout the development phase.
-
-.. important::
-  Maintainers may ask first-time contributors to complete identity verification based on a public `LinkedIn <https://www.linkedin.com/>`_ profile linked to their GitHub profile;
-  **Ocelot does not accept pull requests from automated AI agents.**
-  See the `Identity-verification procedure for first-time contributors`_ for details.
-
-We extend our best wishes for your successful contributions to the Ocelot product! |octocat|
 
 ⚠️ Breaking Changes
 ------------------------
@@ -301,3 +272,32 @@ We extend our best wishes for your successful contributions to the Ocelot produc
 
 * The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
   Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
+
+🧑‍💻 Contributing
+------------------
+.. _Pull requests: https://github.com/ThreeMammals/Ocelot/pulls
+.. _issues: https://github.com/ThreeMammals/Ocelot/issues
+.. _Ocelot GitHub: https://github.com/ThreeMammals/Ocelot/
+.. _Ocelot Discussions: https://github.com/ThreeMammals/Ocelot/discussions
+.. _Identity-verification procedure for first-time contributors: https://github.com/ThreeMammals/Ocelot/discussions/2441
+.. _ideas: https://github.com/ThreeMammals/Ocelot/discussions/categories/ideas
+.. _questions: https://github.com/ThreeMammals/Ocelot/discussions/categories/q-a
+.. |octocat| image:: images/octocat.png
+  :alt: octocat
+  :height: 25
+  :class: img-valign-middle
+  :target: https://github.com/ThreeMammals/Ocelot/
+
+`Pull requests`_, `issues`_, and commentary are welcome at the `Ocelot GitHub`_ repository.
+For `ideas`_ and `questions`_, please post them in the `Ocelot Discussions`_ space. |octocat|
+
+Our :doc:`../building/devprocess` is a part of successful :doc:`../building/releaseprocess`.
+If you are a new contributor, it is crucial to read :doc:`../building/devprocess` attentively to grasp our methods for efficient and swift feature delivery.
+We, as a team, advocate adhering to :ref:`dev-best-practices` throughout the development phase.
+
+.. important::
+  Maintainers may ask first-time contributors to complete identity verification based on a public `LinkedIn <https://www.linkedin.com/>`_ profile linked to their GitHub profile;
+  **Ocelot does not accept pull requests from automated AI agents.**
+  See the `Identity-verification procedure for first-time contributors`_ for details.
+
+We extend our best wishes for your successful contributions to the Ocelot product! |octocat|

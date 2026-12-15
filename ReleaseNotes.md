@@ -39,10 +39,6 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Aggregate routes can now accept HTTP methods other than `GET` and proxy/forward request bodies to downstream services. The `UpstreamHttpMethod` option is available per aggregate route and globally in `GlobalConfiguration`, and the two lists are merged. The default method, used as a fallback when JSON configuration is absent, can also be customized in C# by overriding the `DefaultHttpMethod` property of `AggregatesCreator`.
 
-* [Caching](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst): New [Middleware Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst#middleware-injection-4) options were added by @nurhat in pull request #1221.
-
-  `OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware. Applications can inject a complete delegate or a middleware type through `OcelotPipelineConfiguration`, and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries. This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
-
 [RFC 7578]: https://www.rfc-editor.org/info/rfc7578/
 [Content-Type]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type
 
@@ -58,6 +54,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Configuration [Reloading recipes](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#reloading-recipes) help set up `MultipleSegmentUrlPathDynamicRouter` to observe live `FileGlobalConfiguration` [dynamic routing options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dynamic-routing.rst#dynamicrouting-options-schema), so `UrlPath` values can be refreshed by a JSON provider with [Reload On Change](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#reload-on-change) or by the [Administration API](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/administration.rst#administration-api) without restarting Ocelot. Advanced applications can opt into the pilot `DynamicRouterDispatcher` service to switch the concrete router at runtime; the default `UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
+* [Caching](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst): New [Middleware Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/caching.rst#middleware-injection-4) options were added by @nurhat in pull request #1221.
+
+  `OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware. Applications can inject a complete delegate or a middleware type through `OcelotPipelineConfiguration`, and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries. This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
+
 ### :up: What's Updated?
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
@@ -69,16 +69,6 @@ https://www.nuget.org/packages/Ocelot/{0}
   * [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): Added `IServiceCollection` extensions: `AddOcelotDynamicRouting()`, `AddOcelotDynamicRouting<T>()`, `AddOcelotDynamicRouting<T>(Action{})`, and `AddOcelotDynamicRouting<T>(bool)`.
     `IOcelotBuilder` now exposes the matching `AddDynamicRouting<T>()`, configured-options, and header-management overloads.
 
-* [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): New security registration helpers were added by @nurhat in pull request #1221.
-
-  `IOcelotBuilder.AddSecurity<T>()` and the `IServiceCollection.AddOcelotSecurity<T>()` extension register custom `ISecurityPolicy` implementations through dependency injection. Both helpers support replacing the default policy or registering an additional policy. Applications can therefore inject an independently implemented policy or a subclass of `IPSecurityPolicy` while preserving access to constructor dependencies supplied by the host container.
-
-* [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst): `IPSecurityPolicy` was completely redeveloped by @nurhat in pull request #1221 for advanced, secure client-IP detection and customization.
-
-  The default policy gives precedence to the transport-derived `HttpContext.Connection.RemoteIpAddress`, does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client, and normalizes IPv6 loopback addresses. Custom subclasses can override protected virtual methods for the final address, detection strategy, `X-Forwarded-For`, transport address, custom headers, and loopback normalization, allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
-
-  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective by enumerating spoofed `X-Forwarded-For` and `REMOTE_ADDR` values while confirming that the default policy still permits a legitimate transport IP. The [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst) feature also has its own dedicated documentation chapter, including best practices for public gateways, proxies, private networks, and custom IP policies.
-
 * [Headers Transformation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst): A new `{UpstreamScheme}` placeholder was added by @rocleegithub in pull request #2201.
 
   The `{UpstreamScheme}` [placeholder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#placeholders) resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including [X-Forwarded-* headers](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/headerstransformation.rst#x-forwarded-headers).
@@ -86,6 +76,16 @@ https://www.nuget.org/packages/Ocelot/{0}
 * [Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst): Thorough [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) testing now covers [OData v4.02](https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html) resource paths and query options. This milestone was achieved and the `UpstreamPathTemplate` (bug #2143) patch was merged by @bekammo in pull request #2430.
 
   The test coverage includes literal [OData](https://learn.microsoft.com/en-us/odata/) system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases. The updated [OData Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#odata-routing-9) documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
+
+* [Dependency Injection](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/dependencyinjection.rst): New security registration helpers were added by @nurhat in pull request #1221.
+
+  `IOcelotBuilder.AddSecurity<T>()` and the `IServiceCollection.AddOcelotSecurity<T>()` extension register custom `ISecurityPolicy` implementations through dependency injection. Both helpers support replacing the default policy or registering an additional policy. Applications can therefore inject an independently implemented policy or a subclass of `IPSecurityPolicy` while preserving access to constructor dependencies supplied by the host container.
+
+* [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst): [IP Security Policy](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst#security-ip-policy) was completely redeveloped by @nurhat in pull request #1221 for advanced, secure client-IP detection and customization.
+
+  The default policy gives precedence to the transport-derived `HttpContext.Connection.RemoteIpAddress`, does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client, and normalizes IPv6 loopback addresses. Custom subclasses can override protected virtual methods for the final address, detection strategy, `X-Forwarded-For`, transport address, custom headers, and loopback normalization, allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
+
+  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective by enumerating spoofed `X-Forwarded-For` and `REMOTE_ADDR` values while confirming that the default policy still permits a legitimate transport IP. The [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst) feature also has its own dedicated documentation chapter, including best practices for public gateways, proxies, private networks, and custom IP policies.
 
 ### :package: Patches
 
