@@ -168,7 +168,7 @@ public partial class UrlPathPlaceholderNameAndValueFinder : IPlaceholderNameAndV
     /// <summary>Makes the forward slash before the query string optional, the same way the <see cref="Configuration.Creator.UpstreamTemplatePatternCreator"/> does for route matching.
     /// <para>Since the template is escaped, looking for \? not only ?.</para>
     /// </summary>
-    /// <param name="template">The escaped path template.</param>
+    /// <param name="template">The escaped path template, which always starts with ^(?i).</param>
     /// <returns>The template where the first /\? or \? is replaced with /?\?.</returns>
     private static string MakeSlashBeforeQueryOptional(string template)
     {
@@ -178,7 +178,7 @@ public partial class UrlPathPlaceholderNameAndValueFinder : IPlaceholderNameAndV
             return template;
         }
 
-        var start = index > 0 && template[index - 1] == '/' ? index - 1 : index;
+        var start = template[index - 1] == '/' ? index - 1 : index;
         return string.Concat(template.AsSpan(0, start), @"/?\?", template.AsSpan(index + 2));
     }
 }
