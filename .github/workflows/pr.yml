@@ -27,8 +27,8 @@ jobs:
     strategy:
       max-parallel: 2
       matrix:
-        os: [macos] # [ubuntu, macos, windows]
-        framework: [net10, net11]
+        os: [ubuntu, macos, windows]
+        framework: [net11] # [net10, net11]
     runs-on: ${{ matrix.os }}-latest
     defaults:
       run:
