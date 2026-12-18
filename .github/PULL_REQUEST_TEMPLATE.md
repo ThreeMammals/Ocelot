@@ -7,7 +7,7 @@ Link every issue that should close when this pull request is merged.
 
 ## Proposed Changes
 
-- 
+-
 
 ## Development Process Checklist
 
