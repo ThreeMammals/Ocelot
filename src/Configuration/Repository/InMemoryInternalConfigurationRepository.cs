@@ -4,11 +4,7 @@ namespace Ocelot.Configuration.Repository;
 
 public class InMemoryInternalConfigurationRepository : IInternalConfigurationRepository
 {
-#if NET9_0_OR_GREATER
     private static readonly Lock Locker = new();
-#else
-    private static readonly object Locker = new();
-#endif
 
     private IInternalConfiguration _internalConfiguration;
     private readonly IOcelotConfigurationChangeTokenSource _changeTokenSource;
