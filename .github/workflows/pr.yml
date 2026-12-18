@@ -78,71 +78,70 @@ jobs:
     - name: Acceptance Tests
       run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./acceptance/Ocelot.Acceptance.csproj
 
-  # build: # coverage:
-  #   # needs: [build-linux, build-macos, build-windows]
-  #   # needs: build
-  #   runs-on: ubuntu-latest
-  #   # environment: Pull-Request
-  #   env:
-  #     # COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
-  #     NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v7
-  #       # with:
-  #       #   fetch-depth: 0
-  #     - name: SH-scripts executable
-  #       run: |
-  #         chmod +x .github/steps/*.sh
-  #         ls -l .github/steps/*.sh
-  #     - name: Check .NET 11
-  #       id: checkdotnet
-  #       run: ./.github/steps/check-dotnet.sh 11
-  #     - name: Setup .NET 11
-  #       # if: steps.checkdotnet.outputs.CHECKDOTNET_installed == 'false'
-  #       uses: actions/setup-dotnet@v6
-  #       with:
-  #         dotnet-version: 11.x
-  #         cache: true
-  #         cache-dependency-path: |
-  #           acceptance/packages.lock.json
-  #           benchmark/packages.lock.json
-  #           manual/packages.lock.json
-  #           src/packages.lock.json
-  #           testing/packages.lock.json
-  #           unit/packages.lock.json
-  #         # samples/**/packages.lock.json
-  #     - name: .NET Info
-  #       run: dotnet --info
-  #     - name: Add DNS-records
-  #       run: ./.github/steps/ubuntu.add-dns-records.sh
-  #     - name: Install certificate
-  #       run: ./.github/steps/ubuntu.install-certificate.sh
-  #     - name: Restore
-  #       run: dotnet restore --locked-mode ./Ocelot.slnx
-  #     - name: Build
-  #       run: dotnet build --no-restore ./Ocelot.slnx --framework net11.0
-  #     - name: Unit Tests
-  #       run: |
-  #         dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
-  #           --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
-  #     - name: Acceptance Tests
-  #       run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
-  #     - name: Coverage files
-  #       id: coverage
-  #       run: ./.github/steps/coverage.sh # net11.0 Debug
-  #     - name: Coveralls
-  #       if: steps.coverage.outputs.COVERAGE_file_exists == 'true'
-  #       uses: coverallsapp/github-action@v2
-  #       with:
-  #         # fail-on-error: false
-  #         file: ${{ steps.coverage.outputs.COVERAGE_file }}
-  #       continue-on-error: true
-  #     - name: Codecov
-  #       if: steps.coverage.outputs.COVERAGE_file_exists == 'true'
-  #       uses: codecov/codecov-action@v6
-  #       with:
-  #         token: ${{ secrets.CODECOV_TOKEN }}
-  #         files: ${{ steps.coverage.outputs.COVERAGE_file }}
-  #         flags: unit
-  #       # continue-on-error: true
+  coverage: # build:
+    needs: build
+    runs-on: ubuntu-latest
+    # environment: Pull-Request
+    env:
+      # COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        # with:
+        #   fetch-depth: 0
+      - name: SH-scripts executable
+        run: |
+          chmod +x .github/steps/*.sh
+          ls -l .github/steps/*.sh
+      - name: Check .NET 11
+        id: checkdotnet
+        run: ./.github/steps/check-dotnet.sh 11
+      - name: Setup .NET 11
+        # if: steps.checkdotnet.outputs.CHECKDOTNET_installed == 'false'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.x
+          cache: true
+          cache-dependency-path: |
+            acceptance/packages.lock.json
+            benchmark/packages.lock.json
+            manual/packages.lock.json
+            src/packages.lock.json
+            testing/packages.lock.json
+            unit/packages.lock.json
+          # samples/**/packages.lock.json
+      - name: .NET Info
+        run: dotnet --info
+      - name: Add DNS-records
+        run: ./.github/steps/ubuntu.add-dns-records.sh
+      - name: Install certificate
+        run: ./.github/steps/ubuntu.install-certificate.sh
+      - name: Restore
+        run: dotnet restore --locked-mode ./Ocelot.slnx
+      - name: Build
+        run: dotnet build --no-restore ./Ocelot.slnx --framework net11.0
+      - name: Unit Tests
+        run: |
+          dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
+            --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
+      - name: Acceptance Tests
+        run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
+      - name: Coverage files
+        id: coverage
+        run: ./.github/steps/coverage.sh # net11.0 Debug
+      - name: Coveralls
+        if: steps.coverage.outputs.COVERAGE_file_exists == 'true'
+        uses: coverallsapp/github-action@v2
+        with:
+          # fail-on-error: false
+          file: ${{ steps.coverage.outputs.COVERAGE_file }}
+        continue-on-error: true
+      - name: Codecov
+        if: steps.coverage.outputs.COVERAGE_file_exists == 'true'
+        uses: codecov/codecov-action@v6
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ${{ steps.coverage.outputs.COVERAGE_file }}
+          flags: unit
+        # continue-on-error: true

@@ -7,11 +7,12 @@ on:
 jobs:
   build:
     strategy:
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         os: [ubuntu, macos, windows]
         framework: [net10, net11]
-    runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
+    # runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
+    runs-on: ${{ matrix.os }}-latest
     defaults:
       run:
         shell: bash
@@ -62,7 +63,7 @@ jobs:
 
   coverage:
     needs: build
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest # 22.04
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
