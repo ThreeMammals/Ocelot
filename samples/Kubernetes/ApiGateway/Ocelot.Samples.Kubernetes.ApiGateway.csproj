@@ -20,8 +20,7 @@
     <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Ocelot" Version="25.0.2" />
-    <PackageReference Include="Ocelot.Discovery.KubeClient" Version="25.0.2" />
+    <PackageReference Include="Ocelot.Discovery.KubeClient" Version="25.0.3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Web\Ocelot.Samples.Web.csproj" />
