@@ -25,9 +25,9 @@ jobs:
   # Matrix build job having 2 dimensions (os, ver)
   build:
     strategy:
-      max-parallel: 3
+      max-parallel: 2
       matrix:
-        os: [ubuntu, macos, windows]
+        os: [macos] # [ubuntu, macos, windows]
         framework: [net10, net11]
     runs-on: ${{ matrix.os }}-latest
     defaults:

@@ -3,13 +3,14 @@ Use "Fixes #<issue>" for bugs and "Closes #<issue>" for features.
 Link every issue that should close when this pull request is merged.
 -->
 
-## Fixes / Closes #
+## Fixes / Closes #1111
+- #1111
 
 ## Proposed Changes
+- change 1
+- change 2
 
--
-
-## Development Process Checklist
+## [Development Process](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/building/devprocess.rst) Checklist
 
 - [ ] Unit tests cover all new and changed code, and coverage does not decrease.
 - [ ] At least one acceptance test covers the happy path for new behavior.
