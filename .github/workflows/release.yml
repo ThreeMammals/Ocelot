@@ -11,7 +11,7 @@ jobs:
       max-parallel: 3
       matrix:
         os: [ubuntu, macos, windows]
-        framework: [net8, net9, net10]
+        framework: [net10, net11]
     runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
     defaults:
       run:
@@ -84,16 +84,15 @@ jobs:
         run: |
           chmod +x .github/steps/*.sh
           ls -l .github/steps/*.sh
-      # - name: Check .NET 10
+      # - name: Check .NET 11
       #   id: checkdotnet
-      #   run: ./.github/steps/check-dotnet.sh 10
-      - name: Setup .NET 8+9+10
+      #   run: ./.github/steps/check-dotnet.sh 11
+      - name: Setup .NET 10+11
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
+            11.0.x
           cache: true
           cache-dependency-path: |
             acceptance/packages.lock.json
