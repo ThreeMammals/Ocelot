@@ -238,34 +238,20 @@ public sealed class ClientWebSocketTests : WSSteps
 
     private void GivenOptions()
     {
-#if NET9_0_OR_GREATER
         // Keep-Alive strategy is PING/PONG
         // KeepAliveInterval is a positive finite TimeSpan, -AND-
         // KeepAliveTimeout is a positive finite TimeSpan
         _ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(1);
         _ws.Options.KeepAliveTimeout = TimeSpan.FromSeconds(1);
-#else
-        // Keep-Alive strategy is Unsolicited PONG
-        // KeepAliveInterval is a positive finite TimeSpan, -AND-
-        // KeepAliveTimeout is TimeSpan.Zero or Timeout.InfiniteTimeSpan
-        _ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(1);
-#endif
     }
 
     private void GivenHttp2Options()
     {
-#if NET9_0_OR_GREATER
         // Keep-Alive strategy is PING/PONG
         // KeepAliveInterval is a positive finite TimeSpan, -AND-
         // KeepAliveTimeout is a positive finite TimeSpan
         _ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(1);
         _ws.Options.KeepAliveTimeout = TimeSpan.FromSeconds(1);
-#else
-        // Keep-Alive strategy is Unsolicited PONG
-        // KeepAliveInterval is a positive finite TimeSpan, -AND-
-        // KeepAliveTimeout is TimeSpan.Zero or Timeout.InfiniteTimeSpan
-        _ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(1);
-#endif
         _ws.Options.HttpVersion = HttpVersion.Version20; // !!!
         _ws.Options.HttpVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
     }

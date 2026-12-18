@@ -5,8 +5,8 @@ env | sort
 echo "::endgroup::"
 
 # First argument: target .NET TFM (string)
-# Default to "net10.0" if no argument is provided
-DOTNET_TFM="${1:-net10.0}"
+# Default to "net11.0" if no argument is provided
+DOTNET_TFM="${1:-net11.0}"
 
 # Second argument: build configuration (string)
 # Default to "Debug" if no argument is provided
