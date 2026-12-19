@@ -165,8 +165,7 @@
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[10.0.16, )",
-          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[10.0.16, )",
-          "Microsoft.Extensions.DiagnosticAdapter": "[3.1.32, )"
+          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[10.0.16, )"
         }
       },
       "ocelot.testing": {
@@ -328,8 +327,7 @@
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[11.0.1, )",
-          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[11.0.1, )",
-          "Microsoft.Extensions.DiagnosticAdapter": "[3.1.32, )"
+          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[11.0.1, )"
         }
       },
       "ocelot.testing": {
