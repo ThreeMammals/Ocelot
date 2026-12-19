@@ -7,10 +7,12 @@ using Ocelot.Logging;
 
 namespace Ocelot.Acceptance.Logging;
 
+[Trait("Feat", "2431")] // https://github.com/ThreeMammals/Ocelot/issues/2431
+[Trait("PR", "2432")] // https://github.com/ThreeMammals/Ocelot/pull/2432
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public sealed class DiagnosticListenerTests : AcceptanceSteps
 {
     [Fact]
-    [Trait("Feat", "2431")] // https://github.com/ThreeMammals/Ocelot/issues/2431
     public async Task Should_log_middleware_analysis_events()
     {
         var port = PortFinder.GetRandomPort();
@@ -24,7 +26,6 @@ public sealed class DiagnosticListenerTests : AcceptanceSteps
     }
 
     [Fact]
-    [Trait("Feat", "2431")] // https://github.com/ThreeMammals/Ocelot/issues/2431
     public async Task Should_log_middleware_analysis_exception_event()
     {
         var port = PortFinder.GetRandomPort();
@@ -58,7 +59,7 @@ public sealed class DiagnosticListenerTests : AcceptanceSteps
 
     private static void WithDiagnosticsLogging(IServiceCollection services) => services
         .AddOcelot()
-        .Services.RemoveAll<IOcelotLoggerFactory>()
+        .Services.RemoveAll<IOcelotLoggerFactory>() // TODO Write DI helper
         .AddSingleton<IOcelotLoggerFactory, TestLoggerFactory<DiagnosticListenerTests>>();
 
     private void GivenThereIsAServiceRunningOn(int port)

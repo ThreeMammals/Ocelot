@@ -128,8 +128,10 @@ public static class OcelotMiddlewareExtensions
         _ = builder.ApplicationServices.GetService<IWebHostEnvironment>();
         var listener = builder.ApplicationServices.GetRequiredService<OcelotDiagnosticListener>();
         var diagnosticListener = builder.ApplicationServices.GetRequiredService<DiagnosticListener>();
+
+        // TODO Register for disposing somehow
         diagnosticListener.Subscribe(
-            new OcelotDiagnosticListenerObserver(listener),
-            OcelotDiagnosticListenerObserver.IsMiddlewareAnalysisEvent);
+            observer: new OcelotDiagnosticListenerObserver(listener),
+            isEnabled: OcelotDiagnosticListenerObserver.IsMiddlewareAnalysisEvent);
     }
 }

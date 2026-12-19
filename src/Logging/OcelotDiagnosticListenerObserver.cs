@@ -6,9 +6,9 @@ namespace Ocelot.Logging;
 
 internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<string, object>>
 {
-    private const string MiddlewareStarting = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareStarting";
-    private const string MiddlewareException = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareException";
-    private const string MiddlewareFinished = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareFinished";
+    public const string MiddlewareStarting = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareStarting";
+    public const string MiddlewareException = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareException";
+    public const string MiddlewareFinished = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareFinished";
 
     private static readonly ConcurrentDictionary<(Type PayloadType, string PropertyName), Func<object, object>> PropertyGetters = new();
 
@@ -62,7 +62,7 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
         }
 
         var getter = PropertyGetters.GetOrAdd(
-            (payload.GetType(), propertyName),
+            (payload.GetType(), propertyName), // To use tuple or not to use? That's the question. -> manual hash code as a key?
             static key => CreateGetter(key.PayloadType, key.PropertyName));
         if (getter(payload) is T typedValue)
         {
@@ -78,9 +78,7 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
     {
         var property = payloadType.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
         if (property is null)
-        {
-            return static _ => null;
-        }
+            return None;
 
         var payload = Expression.Parameter(typeof(object), "payload");
         var typedPayload = Expression.Convert(payload, payloadType);
@@ -88,4 +86,6 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
         var boxedValue = Expression.Convert(propertyValue, typeof(object));
         return Expression.Lambda<Func<object, object>>(boxedValue, payload).Compile();
     }
+
+    private static object None(object payload) => null;
 }
