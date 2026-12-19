@@ -217,11 +217,6 @@
           "System.Text.Json": "11.0.0"
         }
       },
-      "Microsoft.Extensions.DiagnosticAdapter": {
-        "type": "Transitive",
-        "resolved": "3.1.32",
-        "contentHash": "oDv3wt+Q5cmaSfOQ3Cdu6dF6sn/x5gzWdNpOq4ajBwCMWYBr6CchncDvB9pF83ORlbDuX32MsVLOPGPxW4Lx4g=="
-      },
       "Microsoft.Extensions.Diagnostics.Abstractions": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -502,8 +497,7 @@
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[10.0.16, )",
-          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[10.0.16, )",
-          "Microsoft.Extensions.DiagnosticAdapter": "[3.1.32, )"
+          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[10.0.16, )"
         }
       },
       "ocelot.testing": {
@@ -708,11 +702,6 @@
         "resolved": "11.0.0",
         "contentHash": "K6M9zulTQ3OU0myKAcBb/Gbfw/aTKa3wlxyDhwfOmT7Wavoxe0lzAkeDjS5+/1dqcgGDUZtIykJIo3T4W7zKbQ=="
       },
-      "Microsoft.Extensions.DiagnosticAdapter": {
-        "type": "Transitive",
-        "resolved": "3.1.32",
-        "contentHash": "oDv3wt+Q5cmaSfOQ3Cdu6dF6sn/x5gzWdNpOq4ajBwCMWYBr6CchncDvB9pF83ORlbDuX32MsVLOPGPxW4Lx4g=="
-      },
       "Microsoft.Extensions.Logging": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -910,8 +899,7 @@
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[11.0.1, )",
-          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[11.0.1, )",
-          "Microsoft.Extensions.DiagnosticAdapter": "[3.1.32, )"
+          "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[11.0.1, )"
         }
       },
       "ocelot.testing": {

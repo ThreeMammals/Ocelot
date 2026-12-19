@@ -135,6 +135,9 @@ To be added...
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
 .. _@rocleegithub: https://github.com/rocleegithub
 .. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
+.. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
+.. _@harikishan89: https://github.com/harikishan89
+.. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -182,6 +185,11 @@ To be added...
   by enumerating spoofed ``X-Forwarded-For`` and ``REMOTE_ADDR`` values while confirming that the default policy still permits a legitimate transport IP.
   The :doc:`../features/security` feature also has its own dedicated documentation chapter,
   including best practices for public gateways, proxies, private networks, and custom IP policies.
+
+* :doc:`../features/logging`: The deprecated `Microsoft.Extensions.DiagnosticAdapter`_ package dependency was removed by `@harikishan89`_ in pull request 2432_.
+
+  Middleware Analysis events are now handled by a dedicated :class:`DiagnosticListener` observer,
+  preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
 
 📦 Patches Included
 ---------------------
@@ -272,6 +280,11 @@ To be added...
 
 * The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
   Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
+
+3. Introduced in pull request 2432_:
+
+* `Microsoft.Extensions.DiagnosticAdapter`_ is no longer a transitive Ocelot dependency.
+  Applications that use it directly must reference the package explicitly.
 
 🧑‍💻 Contributing
 ------------------
