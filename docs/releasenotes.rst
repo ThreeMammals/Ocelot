@@ -130,13 +130,14 @@ To be added...
 
 🆙 What's Updated?
 --------------------
-.. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
-.. _@harikishan89: https://github.com/harikishan89
 .. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
 .. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
 .. _@rocleegithub: https://github.com/rocleegithub
 .. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
+.. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
+.. _@harikishan89: https://github.com/harikishan89
+.. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -185,7 +186,7 @@ To be added...
   The :doc:`../features/security` feature also has its own dedicated documentation chapter,
   including best practices for public gateways, proxies, private networks, and custom IP policies.
 
-* :doc:`../features/logging`: The deprecated ``Microsoft.Extensions.DiagnosticAdapter`` package dependency was removed by `@harikishan89`_ in pull request 2432_.
+* :doc:`../features/logging`: The deprecated `Microsoft.Extensions.DiagnosticAdapter`_ package dependency was removed by `@harikishan89`_ in pull request 2432_.
 
   Middleware Analysis events are now handled by a dedicated :class:`DiagnosticListener` observer,
   preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
@@ -282,7 +283,7 @@ To be added...
 
 3. Introduced in pull request 2432_:
 
-* ``Microsoft.Extensions.DiagnosticAdapter`` is no longer a transitive Ocelot dependency.
+* `Microsoft.Extensions.DiagnosticAdapter`_ is no longer a transitive Ocelot dependency.
   Applications that use it directly must reference the package explicitly.
 
 🧑‍💻 Contributing

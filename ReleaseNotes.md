@@ -87,7 +87,7 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective by enumerating spoofed `X-Forwarded-For` and `REMOTE_ADDR` values while confirming that the default policy still permits a legitimate transport IP. The [Security](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/security.rst) feature also has its own dedicated documentation chapter, including best practices for public gateways, proxies, private networks, and custom IP policies.
 
-* [Logging](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/logging.rst): The deprecated `Microsoft.Extensions.DiagnosticAdapter` package dependency was removed by @harikishan89 in pull request #2432.
+* [Logging](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/logging.rst): The deprecated [Microsoft.Extensions.DiagnosticAdapter](https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter) package dependency was removed by @harikishan89 in pull request #2432.
 
   Middleware Analysis events are now handled by a dedicated `DiagnosticListener` observer, preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
 
@@ -142,4 +142,4 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 3. Introduced in pull request #2432:
 
-* `Microsoft.Extensions.DiagnosticAdapter` is no longer a transitive Ocelot dependency. Applications that use it directly must reference the package explicitly.
+* [Microsoft.Extensions.DiagnosticAdapter](https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/) is no longer a transitive Ocelot dependency. Applications that use it directly must reference the package explicitly.
