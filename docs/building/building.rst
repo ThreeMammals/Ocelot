@@ -22,7 +22,7 @@ or by a CI/CD server (currently `GitHub Actions`_), with minimal logic defined i
 
 The final goal of the build process is to create ``Ocelot.*`` `NuGet`_ packages (.nupkg files) for redistribution via the `NuGet`_ repository or manually.
 The build process consists of several steps: (1) compilation, (2) testing, (3) creating and publishing `NuGet`_ packages, and (4) making an official GitHub release.
-The build process requires pre-installed .NET SDKs on the build machine (host) for all target framework monikers: TFMs are ``net8.0``, ``net9.0`` and ``net10.0`` currently.
+The build process requires pre-installed .NET SDKs on the build machine (host) for all target framework monikers: TFMs are ``net10.0`` and ``net11.0`` currently.
 In general, the build process is the same across all environments and tools, with a few differences described below.
 
 .. _b-in-ide:
@@ -31,7 +31,7 @@ In IDE
 ------
 .. _Release configuration: https://learn.microsoft.com/en-us/visualstudio/debugger/how-to-set-debug-and-release-configurations?view=vs-2022
 
-In an IDE, a DevOps engineer can build the project in Visual Studio IDE or another IDE in `Release configuration`_ mode, but the latest .NET 8/9/10 SDKs must be pre-installed on the local machine.
+In an IDE, a DevOps engineer can build the project in Visual Studio IDE or another IDE in `Release configuration`_ mode, but the latest .NET 10/11 SDKs must be pre-installed on the local machine.
 However, this approach is not practical because the generated '.nupkg' files must be uploaded to `NuGet`_ manually, and the GitHub release must also be created manually.
 A better approach is to utilize the '`build.cake`_' script :ref:`b-in-terminal`, which covers all building scenarios.
 
@@ -221,14 +221,14 @@ Depending on your build scenario, `Ocelot`_ *testing* can be performed as follow
 
    .. code-block:: shell
 
-      dotnet test -f net10.0 ./Ocelot.slnx
+      dotnet test -f net11.0 ./Ocelot.slnx
 
    Or run tests separately per project:
 
    .. code-block:: shell
 
-      dotnet test -f net10.0 ./unit/Ocelot.UnitTests.csproj  # Unit tests only
-      dotnet test -f net10.0 ./acceptance/Ocelot.Acceptance.csproj  # Acceptance tests only
+      dotnet test -f net11.0 ./unit/Ocelot.UnitTests.csproj  # Unit tests only
+      dotnet test -f net11.0 ./acceptance/Ocelot.Acceptance.csproj  # Acceptance tests only
 
 2. Run ``dotnet cake`` command: ``dotnet cake --target=Tests`` to perform all tests (unit, integration and acceptance).
    Or run tests separately per *testing* project:
@@ -268,14 +268,14 @@ For example:
 
 .. code-block:: shell
 
-  dotnet test --project .\unit\Ocelot.UnitTests.csproj --coverlet --framework net10.0 --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
+  dotnet test --project .\unit\Ocelot.UnitTests.csproj --coverlet --framework net11.0 --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
 
-This generates a report in the ``unit\bin\Debug\net10.0\TestResults\`` folder.
+This generates a report in the ``unit\bin\Debug\net11.0\TestResults\`` folder.
 Use it for the ``-reports`` argument in the following command:
 
 .. code-block:: shell
 
-  reportgenerator -reports:D:\github\ThreeMammals\Ocelot\unit\bin\Debug\net10.0\TestResults\coverage.cobertura.300726085513082.xml -targetdir:coveragereport -filefilters:-*.g.cs
+  reportgenerator -reports:D:\github\ThreeMammals\Ocelot\unit\bin\Debug\net11.0\TestResults\coverage.cobertura.300726085513082.xml -targetdir:coveragereport -filefilters:-*.g.cs
 
 Note that ``-reports`` value must be an absolute path to the ``coverage.cobertura.*.xml`` file.
 Finally, it generates HTML webpages. Navigate to ``index.html``.

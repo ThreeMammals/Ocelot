@@ -118,9 +118,23 @@ To be added...
   so ``UrlPath`` values can be refreshed by a JSON provider with :ref:`config-reload-on-change` or by the :ref:`administration-api` without restarting Ocelot.
   Advanced applications can opt into the pilot :class:`DynamicRouterDispatcher` service to switch the concrete router at runtime; the default :class:`UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
 
+.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
+.. _@nurhat: https://github.com/nurhat
+
+* :doc:`../features/caching`: New :ref:`Middleware Injection <caching-middleware-injection>` options were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware.
+  Applications can inject a complete delegate or a middleware type through :class:`OcelotPipelineConfiguration`,
+  and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
+  This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
+
 🆙 What's Updated?
 --------------------
+.. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
+.. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
 .. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
+.. _@rocleegithub: https://github.com/rocleegithub
+.. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -135,6 +149,83 @@ To be added...
     ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<T>()``,
     ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
     :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+* :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
+
+  The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
+
+* :doc:`../features/routing`: Thorough :ref:`OData Routing <routing-odata>` testing now covers `OData v4.02`_ resource paths and query options.
+  This milestone was achieved and the ``UpstreamPathTemplate`` (bug 2143_) patch was merged by `@bekammo`_ in pull request 2430_.
+
+  The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
+  The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
+
+* :doc:`../features/dependencyinjection`: New security registration helpers were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`IOcelotBuilder`'s ``AddSecurity<T>()`` and the :class:`IServiceCollection` ``AddOcelotSecurity<T>()``
+  extension register custom :class:`ISecurityPolicy` implementations through dependency injection.
+  Both helpers support replacing the default policy or registering an additional policy.
+  Applications can therefore inject an independently implemented policy or a subclass of :class:`IPSecurityPolicy`
+  while preserving access to constructor dependencies supplied by the host container.
+
+* :doc:`../features/security`: :ref:`IP Security Policy <security-ip-policy>` was completely redeveloped by `@nurhat`_ in pull request 1221_
+  for advanced, secure client-IP detection and customization.
+
+  The default policy gives precedence to the transport-derived ``HttpContext.Connection.RemoteIpAddress``,
+  does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client,
+  and normalizes IPv6 loopback addresses.
+  Custom subclasses can override protected virtual methods for the final address, detection strategy, ``X-Forwarded-For``,
+  transport address, custom headers, and loopback normalization,
+  allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
+
+  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective
+  by enumerating spoofed ``X-Forwarded-For`` and ``REMOTE_ADDR`` values while confirming that the default policy still permits a legitimate transport IP.
+  The :doc:`../features/security` feature also has its own dedicated documentation chapter,
+  including best practices for public gateways, proxies, private networks, and custom IP policies.
+
+📦 Patches Included
+---------------------
+.. _1687: https://github.com/ThreeMammals/Ocelot/issues/1687
+.. _2420: https://github.com/ThreeMammals/Ocelot/pull/2420
+.. _@rodri-oliveira-dev: https://github.com/rodri-oliveira-dev
+.. _RFC 9110: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5
+.. _2143: https://github.com/ThreeMammals/Ocelot/issues/2143
+.. _2430: https://github.com/ThreeMammals/Ocelot/pull/2430
+.. _@bekammo: https://github.com/bekammo
+
+* :doc:`../features/errorcodes`: Issue `1687`_ was patched by `@rodri-oliveira-dev`_ in pull request `2420`_.
+
+  Ocelot now returns ``504 Gateway Timeout`` when a downstream request times out, in accordance with `RFC 9110`_.
+  Client-request cancellation behavior and existing QoS/circuit-breaker behavior remain unchanged.
+  Related timeout tests and documentation were updated accordingly.
+
+.. _679: https://github.com/ThreeMammals/Ocelot/issues/679
+.. _2414: https://github.com/ThreeMammals/Ocelot/pull/2414
+.. _@Ommmarr111: https://github.com/Ommmarr111
+
+* :doc:`../features/authorization`: Issue `679`_ was patched by `@Ommmarr111`_ in pull request `2414`_.
+
+  ``RouteClaimsRequirement`` authorization options now preserve URL-shaped claim type keys such as ``http://schemas.microsoft.com/ws/2008/06/identity/claims/role`` when loaded from configuration.
+  ASP.NET Core's binder previously split keys on ``:`` and silently discarded the requirement, causing standard .NET claim types to stop matching routes.
+  The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
+
+* :doc:`../features/routing`: Issue `2143`_ was patched by `@bekammo`_ in pull request 2430_.
+
+  Ocelot now matches all non-placeholder text in ``UpstreamPathTemplate`` literally,
+  so special characters in OData_ URLs—including ``$``, parentheses, and dots—are forwarded without regular-expression escaping or unintended matches.
+  :ref:`routing-placeholders` remain dynamic, and existing path and query-string routing behavior is preserved.
+
+🔒 Security Patches
+--------------------
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
+.. _@markofranjic: https://github.com/markofranjic
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+
+* :doc:`../features/authentication` and :doc:`../features/authorization`: Security advisory `GHSA-3jpf-4rxj-6xx5`_ was patched by `@markofranjic`_ in pull request `2446`_.
+
+  Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
+  If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
+  The patch is scheduled for the `26.0`_ release.
 
 ⚠️ Breaking Changes
 ------------------------
@@ -159,40 +250,28 @@ To be added...
 * (IBC) :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
   Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
 
-📦 Patches Included
----------------------
-.. _1687: https://github.com/ThreeMammals/Ocelot/issues/1687
-.. _2420: https://github.com/ThreeMammals/Ocelot/pull/2420
-.. _@rodri-oliveira-dev: https://github.com/rodri-oliveira-dev
-.. _RFC 9110: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5
+2. Introduced in pull request 1221_:
 
-* :doc:`../features/errorcodes`: Issue `1687`_ was patched by `@rodri-oliveira-dev`_ in pull request `2420`_.
+* (IBC) The implicit public parameterless :class:`IPSecurityPolicy` constructor was replaced by
+  ``IPSecurityPolicy(IHttpContextAccessor)``.
+  Existing direct construction and derived classes relying on an implicit ``base()`` constructor must provide the accessor.
+  Existing binaries can also fail because the previous constructor is absent.
 
-  Ocelot now returns ``504 Gateway Timeout`` when a downstream request times out, in accordance with `RFC 9110`_.
-  Client-request cancellation behavior and existing QoS/circuit-breaker behavior remain unchanged.
-  Related timeout tests and documentation were updated accordingly.
+* (IBC) :class:`IOcelotBuilder` gained the ``AddSecurity<T>(bool forcedReplacement = true)`` member.
+  Third-party implementations of :class:`IOcelotBuilder` must implement it.
+  Invoking the new member on an older implementation can also fail at runtime.
 
-.. _679: https://github.com/ThreeMammals/Ocelot/issues/679
-.. _2414: https://github.com/ThreeMammals/Ocelot/pull/2414
-.. _@Ommmarr111: https://github.com/Ommmarr111
+* Configured IP security rules now fail closed when the client IP cannot be determined.
+  Such requests return ``403 Forbidden`` instead of being allowed.
+  Deployments must ensure that ``HttpContext.Connection.RemoteIpAddress`` is populated,
+  configure trusted proxy middleware, or register a custom :class:`IPSecurityPolicy`.
 
-* :doc:`../features/authorization`: Issue `679`_ was patched by `@Ommmarr111`_ in pull request `2414`_.
+* Public parameter names changed from ``downstreamRoute`` to ``route`` and, in caching middleware,
+  from ``httpContext`` to ``context``.
+  Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
 
-  ``RouteClaimsRequirement`` authorization options now preserve URL-shaped claim type keys such as ``http://schemas.microsoft.com/ws/2008/06/identity/claims/role`` when loaded from configuration.
-  ASP.NET Core's binder previously split keys on ``:`` and silently discarded the requirement, causing standard .NET claim types to stop matching routes.
-  The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
-
-🔒 Security Patches
---------------------
-.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
-.. _@markofranjic: https://github.com/markofranjic
-.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
-
-* :doc:`../features/authentication` and :doc:`../features/authorization`: Security advisory `GHSA-3jpf-4rxj-6xx5`_ was patched by `@markofranjic`_ in pull request `2446`_.
-
-  Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
-  If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
-  The patch is scheduled for the `26.0`_ release.
+* The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
+  Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
 
 🧑‍💻 Contributing
 ------------------

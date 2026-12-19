@@ -142,7 +142,7 @@ Supported
 
 1. :doc:`../features/routing`
 2. :doc:`../features/loadbalancer`
-3. :ref:`Security Options <routing-security-options>` [#f4]_
+3. :ref:`Security Options <security-options>` [#f4]_
 4. :doc:`../features/servicediscovery`
 
 This means you can configure your downstream services to run *WebSockets* and either:
@@ -253,7 +253,7 @@ Additionally, we welcome any bug reports, enhancement suggestions, or proposals 
   This "life hack" for self-signed SSL certificates is available starting from version `20.0`_.
   However, it will be either removed or reworked in future releases. For further details, refer to the :ref:`ssl-errors` section.
 .. [#f4] IP allowed/blocked lists are enforced on the *WebSocket* upgrade request.
-  The ":ref:`Security Options <routing-security-options>`" feature has been supported since version `25.0`_, as a result of fixing bug `2403`_ in pull request `2406`_.
+  The ":ref:`Security Options <security-options>`" feature has been supported since version `25.0`_, as a result of fixing bug `2403`_ in pull request `2406`_.
 .. [#f5] If requested, we might explore options for implementing basic authentication.
 .. [#f6] The :ref:`Sample <ws-sample>` was introduced for issue `2386`_ and implemented in pull request `2387`_, as part of version `25.0`_.
 

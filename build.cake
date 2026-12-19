@@ -20,8 +20,8 @@ bool IsTechnicalRelease = false;
 const string Release = "Release"; // task name, target, and Release config name
 const string PullRequest = "PullRequest"; // task name, target, and PullRequest config name
 const string LatestFramework = "LatestFramework"; // task name, target, and LatestFramework config name
-const string AllTFMs = "net8.0;net9.0;net10.0";
-const string LatestTFM = "net10.0";
+const string AllTFMs = "net10.0;net11.0";
+const string LatestTFM = "net11.0";
 string NL = Environment.NewLine;
 
 // Create a CultureInfo object for UK English
@@ -134,7 +134,7 @@ Task("Compile")
 		};
 		if (target == LatestFramework || target == PullRequest)
 		{
-			settings.Framework = LatestTFM; // build using .NET 10 SDK only
+			settings.Framework = LatestTFM; // build using the latest .NET SDK only
 		}
 		string frameworkInfo = string.IsNullOrEmpty(settings.Framework) ? AllTFMs : settings.Framework;
 		Information($"Settings {nameof(DotNetBuildSettings.Framework)}: {frameworkInfo}");
@@ -542,7 +542,7 @@ Task("UnitTests")
 				Configuration = compileConfig,
 				ResultsDirectory = artifactsForUnitTestsDir, // ./artifacts/UnitTests
 				/*
-                dotnet test --no-restore --no-build --verbosity normal --framework net10.0 --project ./unit/Ocelot.UnitTests.csproj \
+                dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
                   --results-directory ./artifacts/UnitTests --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*" | tee test_output.txt
 				*/
 				ArgumentCustomization = args => args

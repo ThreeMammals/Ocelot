@@ -213,44 +213,9 @@ public class AcceptanceSteps : IDisposable
         Action<TestServer>? configureServer,
         Action<HttpClient>? configureClient)
     {
-#if NET10_0_OR_GREATER
         return GivenOcelotHostIsRunning(configureDelegate, configureServices, configureApp, configureWebHost, postConfigureHost, /*configureServer,*/ configureClient);
-#else
-        return Task.Run(() => GivenOcelotIsRunningInternal(configureDelegate, configureServices, configureApp, configureWebHost, postConfigureHost, configureServer, configureClient));
-#endif
     }
 
-#if (NET8_0 || NET9_0)
-    private int GivenOcelotIsRunningInternal(
-        Action<WebHostBuilderContext, IConfigurationBuilder>? configureDelegate,
-        Action<IServiceCollection>? configureServices,
-        Action<IApplicationBuilder>? configureApp,
-        Action<IWebHostBuilder>? сonfigureWebHost, Action<IWebHostBuilder>? postConfigureHost,
-        Action<TestServer>? configureServer,
-        Action<HttpClient>? configureClient)
-    {
-        int port = PortFinder.GetRandomPort();
-        var baseUrl = DownstreamUrl(port);
-        var builder = TestHostBuilder.Create();
-        if (сonfigureWebHost is not null)
-            сonfigureWebHost(builder);
-        else builder
-            .ConfigureAppConfiguration(configureDelegate ?? WithBasicConfiguration)
-            .ConfigureServices(configureServices ?? WithAddOcelot)
-            .Configure(configureApp ?? WithUseOcelot)
-            .UseUrls(baseUrl); // run Ocelot on specific port, rather than on std 80 port of TestServer
-        postConfigureHost?.Invoke(builder);
-
-        ocelotServer = new(builder)
-        {
-            BaseAddress = new(baseUrl) // will create Oc client with this base address, including port
-        };
-        configureServer?.Invoke(ocelotServer);
-        ocelotClient = ocelotServer.CreateClient();
-        configureClient?.Invoke(ocelotClient);
-        return port;
-    }
-#endif
     private static void SetBaseUrl(FileConfiguration configuration, string baseUrl)
     {
         configuration.GlobalConfiguration.BaseUrl = baseUrl;

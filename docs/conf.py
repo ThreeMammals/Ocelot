@@ -42,7 +42,7 @@ rst_epilog = """
 """
 
 latex_logo = '_static/ocelot_logo.png'
-#   'releasename': '.NET 10',
+#   'releasename': '.NET 11',
 latex_elements = {
     'preamble': r'''
     \usepackage{pifont}

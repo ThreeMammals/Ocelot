@@ -51,7 +51,7 @@ Client Error Responses
 - `403 Forbidden`_ is returned by:
 
   * :doc:`../features/authorization` middleware, when the user is unauthorized, a claim or scope is invalid, or a required claim is missing or not found.
-  * :ref:`Security <routing-security-options>` middleware, when it runs based on :ref:`Security Options <routing-security-options>` and the upstream client IP is not allowed or is blocked by ``IPSecurityPolicy`` (or another ``ISecurityPolicy``).
+  * :doc:`Security <../features/security>` middleware, when it runs based on :ref:`Security Options <security-options>` and the upstream client IP is not allowed or is blocked by ``IPSecurityPolicy`` (or another ``ISecurityPolicy``).
 
 - `404 Not Found`_: If a downstream route cannot be found, or if Ocelot is unable to map an internal error code to an HTTP status code.
 - `499 Client Closed Request`_: If the request is canceled by the client.

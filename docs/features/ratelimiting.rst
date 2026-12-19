@@ -267,7 +267,7 @@ Therefore, when client traffic enters the Ocelot pipeline, the current request i
 
   We recommend implementing a custom middleware to validate API keys (client header values) and injecting it into the Ocelot pipeline using the :doc:`../features/middlewareinjection` feature.
   Specifically, the ``PreErrorResponderMiddleware`` (position 3) should be overridden, as it is invoked before the ``RateLimitingMiddleware`` at position 10.
-  A more advanced solution may involve using the ``SecurityMiddleware`` at position 7, but in this case, users must implement their own ``ISecurityPolicy`` service and replace it in the :doc:`../features/dependencyinjection` (DI) container.
+  A more advanced solution may involve using the ``SecurityMiddleware`` at position 7, but in this case, users must implement a :ref:`custom policy <security-policies>` and replace it in the :doc:`../features/dependencyinjection` (DI) container.
   To understand the Ocelot pipeline and its middleware positions, refer to the ":ref:`mi-ocelot-pipeline-builder`" documentation.
 
 .. _rl-roadmap:
