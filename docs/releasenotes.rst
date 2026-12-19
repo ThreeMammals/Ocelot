@@ -280,6 +280,11 @@ To be added...
 * The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
   Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
 
+3. Introduced in pull request 2432_:
+
+* ``Microsoft.Extensions.DiagnosticAdapter`` is no longer a transitive Ocelot dependency.
+  Applications that use it directly must reference the package explicitly.
+
 🧑‍💻 Contributing
 ------------------
 .. _Pull requests: https://github.com/ThreeMammals/Ocelot/pulls

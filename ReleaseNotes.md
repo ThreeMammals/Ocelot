@@ -139,3 +139,7 @@ https://www.nuget.org/packages/Ocelot/{0}
 * Public parameter names changed from `downstreamRoute` to `route` and, in caching middleware, from `httpContext` to `context`. Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
 
 * The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators. Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
+
+3. Introduced in pull request #2432:
+
+* `Microsoft.Extensions.DiagnosticAdapter` is no longer a transitive Ocelot dependency. Applications that use it directly must reference the package explicitly.
