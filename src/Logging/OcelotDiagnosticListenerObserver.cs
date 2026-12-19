@@ -4,13 +4,16 @@ using System.Reflection;
 
 namespace Ocelot.Logging;
 
-internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<string, object>>
+using PropertyGetter = Func<object, object>;
+using PropertyGetterKey = (Type PayloadType, string PropertyName);
+
+public sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<string, object>>
 {
     public const string MiddlewareStarting = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareStarting";
     public const string MiddlewareException = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareException";
     public const string MiddlewareFinished = "Microsoft.AspNetCore.MiddlewareAnalysis.MiddlewareFinished";
 
-    private static readonly ConcurrentDictionary<(Type PayloadType, string PropertyName), Func<object, object>> PropertyGetters = new();
+    private static readonly ConcurrentDictionary<PropertyGetterKey, PropertyGetter> PropertyGetters = new();
 
     private readonly OcelotDiagnosticListener _listener;
 
@@ -46,6 +49,7 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
     public void OnError(Exception error)
     {
         // Diagnostic failures must not affect request processing.
+        // DiagnosticListener never calls OnError. -> https://github.com/ThreeMammals/Ocelot/pull/2432#discussion_r4863318052
     }
 
     public void OnCompleted()
@@ -57,13 +61,11 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
     {
         value = default;
         if (payload is null)
-        {
             return false;
-        }
 
-        var getter = PropertyGetters.GetOrAdd(
-            (payload.GetType(), propertyName), // To use tuple or not to use? That's the question. -> manual hash code as a key?
-            static key => CreateGetter(key.PayloadType, key.PropertyName));
+        var getter = PropertyGetters
+            .GetOrAdd(key: (payload.GetType(), propertyName), // To use tuple or not to use? That's the question. -> manual hash code as a key?
+                      valueFactory: CreateGetter);
         if (getter(payload) is T typedValue)
         {
             value = typedValue;
@@ -74,17 +76,17 @@ internal sealed class OcelotDiagnosticListenerObserver : IObserver<KeyValuePair<
     }
 
     // ASP.NET Core publishes MiddlewareAnalysis payloads as anonymous types, so they cannot be cast at compile time.
-    private static Func<object, object> CreateGetter(Type payloadType, string propertyName)
+    private static PropertyGetter CreateGetter(PropertyGetterKey key)
     {
-        var property = payloadType.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+        var property = key.PayloadType.GetProperty(key.PropertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
         if (property is null)
             return None;
 
         var payload = Expression.Parameter(typeof(object), "payload");
-        var typedPayload = Expression.Convert(payload, payloadType);
+        var typedPayload = Expression.Convert(payload, key.PayloadType);
         var propertyValue = Expression.Property(typedPayload, property);
         var boxedValue = Expression.Convert(propertyValue, typeof(object));
-        return Expression.Lambda<Func<object, object>>(boxedValue, payload).Compile();
+        return Expression.Lambda<PropertyGetter>(boxedValue, payload).Compile();
     }
 
     private static object None(object payload) => null;
