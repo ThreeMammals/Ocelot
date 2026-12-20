@@ -4,13 +4,12 @@ Getting Started
    :depth: 2
    :local:
 .. _ASP.NET Core: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-10.0
-.. _.NET 8: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#lifecycle
-.. _.NET 9: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#lifecycle
 .. _.NET 10: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#lifecycle
+.. _.NET 11: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#lifecycle
 .. _LTS: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#release-types
 .. _STS: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#release-types
 
-Ocelot is designed to work with `ASP.NET Core`_ and currently targets `.NET 8`_ `LTS`_, `.NET 9`_ `STS`_ and `.NET 10`_ `LTS`_ frameworks.
+Ocelot is designed to work with `ASP.NET Core`_ and currently targets `.NET 10`_ `LTS`_ and `.NET 11`_ `STS`_ frameworks.
 
 Install
 -------
