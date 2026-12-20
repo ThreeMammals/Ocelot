@@ -10,7 +10,7 @@ public sealed class ClaimsAuthorizationTests : AuthorizationSteps
 {
     [Fact]
     [Trait("Commit", "3285be3")] // https://github.com/ThreeMammals/Ocelot/commit/3285be3c735d7e8f3adfd49ae3722040cba73952
-    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Release", "1.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
     public async Task Should_return_403_Forbidden_when_claims_parser_returns_error()
     {
         var parser = new Mock<IClaimsParser>();
@@ -29,7 +29,7 @@ public sealed class ClaimsAuthorizationTests : AuthorizationSteps
 
     [Fact]
     [Trait("Commit", "3285be3")] // https://github.com/ThreeMammals/Ocelot/commit/3285be3c735d7e8f3adfd49ae3722040cba73952
-    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Release", "1.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
     public async Task Should_return_403_Forbidden_when_claims_parser_returns_null_values()
     {
         var parser = new Mock<IClaimsParser>();
