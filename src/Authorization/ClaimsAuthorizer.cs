@@ -31,64 +31,62 @@ public partial class ClaimsAuthorizer : IClaimsAuthorizer
     {
         foreach (var required in routeClaimsRequirement)
         {
-            if (required.Value.IsEmpty())
-                continue; // if required value is not specified
-
             var values = _claimsParser.GetValuesByClaimType(claimsPrincipal.Claims, required.Key);
             if (values.IsError)
             {
                 return new ErrorResponse<bool>(values.Errors);
             }
 
-            if (values.Data != null)
+            if (values.Data is null || values.Data.Count == 0)
             {
-                // dynamic claim
-                var match = RegexAuthorize().Match(required.Value);
-                if (match.Success)
-                {
-                    var variableName = match.Captures[0].Value;
+                return new ErrorResponse<bool>(new UserDoesNotHaveClaimError($"user does not have claim {required.Key}"));
+            }
 
-                    var matchingPlaceholders = urlPathPlaceholderNameAndValues.Where(p => p.Name.Equals(variableName)).Take(2).ToArray();
-                    if (matchingPlaceholders.Length == 1)
+            if (required.Value.IsEmpty())
+                continue; // only the claim type is required
+
+            // dynamic claim
+            var match = RegexAuthorize().Match(required.Value);
+            if (match.Success)
+            {
+                var variableName = match.Captures[0].Value;
+
+                var matchingPlaceholders = urlPathPlaceholderNameAndValues.Where(p => p.Name.Equals(variableName)).Take(2).ToArray();
+                if (matchingPlaceholders.Length == 1)
+                {
+                    // match
+                    var actualValue = matchingPlaceholders[0].Value;
+                    var authorized = values.Data.Contains(actualValue);
+                    if (!authorized)
                     {
-                        // match
-                        var actualValue = matchingPlaceholders[0].Value;
-                        var authorized = values.Data.Contains(actualValue);
-                        if (!authorized)
-                        {
-                            return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
-                                $"dynamic claim value for {variableName} of {string.Join(", ", values.Data)} is not the same as required value: {actualValue}"));
-                        }
-                    }
-                    else
-                    {
-                        // config error
-                        if (matchingPlaceholders.Length == 0)
-                        {
-                            return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
-                                $"config error: requires variable claim value: {variableName} placeholders does not contain that variable: {string.Join(", ", urlPathPlaceholderNameAndValues.Select(p => p.Name))}"));
-                        }
-                        else
-                        {
-                            return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
-                                $"config error: requires variable claim value: {required.Value} but placeholders are ambiguous: {string.Join(", ", urlPathPlaceholderNameAndValues.Where(p => p.Name.Equals(variableName)).Select(p => p.Value))}"));
-                        }
+                        return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
+                            $"dynamic claim value for {variableName} of {string.Join(", ", values.Data)} is not the same as required value: {actualValue}"));
                     }
                 }
                 else
                 {
-                    // static claim
-                    var authorized = values.Data.Contains(required.Value);
-                    if (!authorized)
+                    // config error
+                    if (matchingPlaceholders.Length == 0)
                     {
                         return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
-                                   $"claim value: {string.Join(", ", values.Data)} is not the same as required value: {required.Value} for type: {required.Key}"));
+                            $"config error: requires variable claim value: {variableName} placeholders does not contain that variable: {string.Join(", ", urlPathPlaceholderNameAndValues.Select(p => p.Name))}"));
+                    }
+                    else
+                    {
+                        return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
+                            $"config error: requires variable claim value: {required.Value} but placeholders are ambiguous: {string.Join(", ", urlPathPlaceholderNameAndValues.Where(p => p.Name.Equals(variableName)).Select(p => p.Value))}"));
                     }
                 }
             }
             else
             {
-                return new ErrorResponse<bool>(new UserDoesNotHaveClaimError($"user does not have claim {required.Key}"));
+                // static claim
+                var authorized = values.Data.Contains(required.Value);
+                if (!authorized)
+                {
+                    return new ErrorResponse<bool>(new ClaimValueNotAuthorizedError(
+                               $"claim value: {string.Join(", ", values.Data)} is not the same as required value: {required.Value} for type: {required.Key}"));
+                }
             }
         }
 

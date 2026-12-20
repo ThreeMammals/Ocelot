@@ -125,6 +125,43 @@ public class ClaimsAuthorizerTests : UnitTest
         ThenTheUserIsntAuthorized();
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Should_authorize_user_with_required_claim_type_only(string requiredValue)
+    {
+        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+        {
+            new("UserType", "registered"),
+        })));
+        GivenARouteClaimsRequirement(new Dictionary<string, string>
+        {
+            { "UserType", requiredValue },
+        });
+
+        WhenICallTheAuthorizer();
+
+        ThenTheUserIsAuthorized();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Should_not_authorize_user_without_required_claim_type(string requiredValue)
+    {
+        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity()));
+        GivenARouteClaimsRequirement(new Dictionary<string, string>
+        {
+            { "UserType", requiredValue },
+        });
+
+        WhenICallTheAuthorizer();
+
+        ThenTheUserIsntAuthorized();
+    }
+
     private void GivenAClaimsPrincipal(ClaimsPrincipal claimsPrincipal)
     {
         _claimsPrincipal = claimsPrincipal;

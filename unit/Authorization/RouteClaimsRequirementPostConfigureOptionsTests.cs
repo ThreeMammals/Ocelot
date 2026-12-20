@@ -106,6 +106,22 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    public void PostConfigure_NullClaimValue_PreservesRequirement()
+    {
+        var sut = CreateSut(new Dictionary<string, string>
+        {
+            ["Routes:0:RouteClaimsRequirement:UserType"] = null
+        });
+        var route = new FileRoute();
+        var options = new FileConfiguration { Routes = [route] };
+
+        sut.PostConfigure(DefaultName, options);
+
+        Assert.Contains("UserType", route.RouteClaimsRequirement);
+        Assert.Null(route.RouteClaimsRequirement["UserType"]);
+    }
+
+    [Fact]
     public void PostConfigure_MultipleFlatClaimsOnSameRoute_AssignsAll()
     {
         var sut = CreateSut(new Dictionary<string, string>
