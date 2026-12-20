@@ -23,24 +23,17 @@ public partial class ClaimsAuthorizer : IClaimsAuthorizer
     [GeneratedRegex(@"^{(?<variable>.+)}$", RegexOptions.None, RegexGlobal.DefaultMatchTimeoutMilliseconds)]
     private static partial Regex RegexAuthorize();
 
-    public Response<bool> Authorize(
-        ClaimsPrincipal claimsPrincipal,
-        Dictionary<string, string> routeClaimsRequirement,
-        List<PlaceholderNameAndValue> urlPathPlaceholderNameAndValues
-    )
+    public Response<bool> Authorize(ClaimsPrincipal claimsPrincipal,
+        Dictionary<string, string> routeClaimsRequirement, List<PlaceholderNameAndValue> urlPathPlaceholderNameAndValues)
     {
         foreach (var required in routeClaimsRequirement)
         {
             var values = _claimsParser.GetValuesByClaimType(claimsPrincipal.Claims, required.Key);
             if (values.IsError)
-            {
                 return new ErrorResponse<bool>(values.Errors);
-            }
 
             if (values.Data is null || values.Data.Count == 0)
-            {
                 return new ErrorResponse<bool>(new UserDoesNotHaveClaimError($"user does not have claim {required.Key}"));
-            }
 
             if (required.Value.IsEmpty())
                 continue; // only the claim type is required

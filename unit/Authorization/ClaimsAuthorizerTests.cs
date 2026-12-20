@@ -23,14 +23,8 @@ public class ClaimsAuthorizerTests : UnitTest
     public void Should_authorize_user()
     {
         // Arrange
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("UserType", "registered"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            {"UserType", "registered"},
-        });
+        GivenAClaimsPrincipal("UserType", "registered");
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         // Act
         WhenICallTheAuthorizer();
@@ -43,18 +37,11 @@ public class ClaimsAuthorizerTests : UnitTest
     public void Should_authorize_dynamic_user()
     {
         // Arrange
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("userid", "14"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            {"userid", "{userId}"},
-        });
-        GivenAPlaceHolderNameAndValueList(new List<PlaceholderNameAndValue>
-        {
+        GivenAClaimsPrincipal("userid", "14");
+        GivenARouteClaimsRequirement("userid", "{userId}");
+        GivenAPlaceHolderNameAndValueList([
             new("{userId}", "14"),
-        });
+        ]);
 
         // Act
         WhenICallTheAuthorizer();
@@ -67,18 +54,11 @@ public class ClaimsAuthorizerTests : UnitTest
     public void Should_not_authorize_dynamic_user()
     {
         // Arrange
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("userid", "15"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            {"userid", "{userId}"},
-        });
-        GivenAPlaceHolderNameAndValueList(new List<PlaceholderNameAndValue>
-        {
+        GivenAClaimsPrincipal("userid", "15");
+        GivenARouteClaimsRequirement("userid", "{userId}");
+        GivenAPlaceHolderNameAndValueList([
             new("{userId}", "14"),
-        });
+        ]);
 
         // Act
         WhenICallTheAuthorizer();
@@ -91,14 +71,8 @@ public class ClaimsAuthorizerTests : UnitTest
     [Trait("PR", "1337")]
     public void Should_not_authorize_dynamic_user_without_matching_placeholder()
     {
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("userid", "14"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "userid", "{userId}" },
-        });
+        GivenAClaimsPrincipal("userid", "14");
+        GivenARouteClaimsRequirement("userid", "{userId}");
         GivenAPlaceHolderNameAndValueList([]);
 
         WhenICallTheAuthorizer();
@@ -111,16 +85,9 @@ public class ClaimsAuthorizerTests : UnitTest
     [Trait("PR", "1337")]
     public void Should_not_authorize_dynamic_user_with_ambiguous_matching_placeholders()
     {
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("userid", "14"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "userid", "{userId}" },
-        });
-        GivenAPlaceHolderNameAndValueList(
-        [
+        GivenAClaimsPrincipal("userid", "14");
+        GivenARouteClaimsRequirement("userid", "{userId}");
+        GivenAPlaceHolderNameAndValueList([
             new("{userId}", "14"),
             new("{userId}", "15"),
         ]);
@@ -135,15 +102,11 @@ public class ClaimsAuthorizerTests : UnitTest
     public void Should_authorize_user_multiple_claims_of_same_type()
     {
         // Arrange
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
+        GivenAClaimsPrincipal([
             new("UserType", "guest"),
-            new("UserType", "registered"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            {"UserType", "registered"},
-        });
+            new("UserType", "registered")
+        ]);
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         // Act
         WhenICallTheAuthorizer();
@@ -156,11 +119,8 @@ public class ClaimsAuthorizerTests : UnitTest
     public void Should_not_authorize_user()
     {
         // Arrange
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>())));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", "registered" },
-        });
+        GivenAClaimsPrincipal([]);
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         // Act
         WhenICallTheAuthorizer();
@@ -173,14 +133,8 @@ public class ClaimsAuthorizerTests : UnitTest
     [Trait("PR", "1337")]
     public void Should_not_authorize_user_with_different_claim_value()
     {
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("UserType", "guest"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", "registered" },
-        });
+        GivenAClaimsPrincipal("UserType", "guest");
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         WhenICallTheAuthorizer();
 
@@ -198,11 +152,8 @@ public class ClaimsAuthorizerTests : UnitTest
             .Setup(x => x.GetValuesByClaimType(It.IsAny<IEnumerable<Claim>>(), It.IsAny<string>()))
             .Returns(new ErrorResponse<List<string>>(parserError));
         GivenAClaimsAuthorizer(parser.Object);
-        GivenAClaimsPrincipal(new ClaimsPrincipal());
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", "registered" },
-        });
+        GivenAClaimsPrincipal();
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         WhenICallTheAuthorizer();
 
@@ -219,11 +170,8 @@ public class ClaimsAuthorizerTests : UnitTest
             .Setup(x => x.GetValuesByClaimType(It.IsAny<IEnumerable<Claim>>(), It.IsAny<string>()))
             .Returns(new OkResponse<List<string>>(null));
         GivenAClaimsAuthorizer(parser.Object);
-        GivenAClaimsPrincipal(new ClaimsPrincipal());
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", "registered" },
-        });
+        GivenAClaimsPrincipal();
+        GivenARouteClaimsRequirement("UserType", "registered");
 
         WhenICallTheAuthorizer();
 
@@ -232,9 +180,8 @@ public class ClaimsAuthorizerTests : UnitTest
     }
 
     /// <summary>
-    /// Verifies that an absent required value is treated like the ASP.NET Core
-    /// <c>RequireClaim(claimType)</c> policy overload: the principal must have
-    /// the claim type, but its value is unrestricted.
+    /// Verifies that an absent required value is treated like the ASP.NET Core <c>RequireClaim(claimType)</c> policy overload:
+    /// the principal must have the claim type, but its value is unrestricted.
     /// </summary>
     /// <remarks>
     /// <para>Claims-based authorization: <see href="https://learn.microsoft.com/aspnet/core/security/authorization/claims"/>.</para>
@@ -248,14 +195,8 @@ public class ClaimsAuthorizerTests : UnitTest
     [InlineData(" ")]
     public void Should_authorize_user_with_required_claim_type_only_to_mimic_RequireClaim_claimType(string requiredValue)
     {
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
-        {
-            new("UserType", "registered"),
-        })));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", requiredValue },
-        });
+        GivenAClaimsPrincipal("UserType", "registered");
+        GivenARouteClaimsRequirement("UserType", requiredValue);
 
         WhenICallTheAuthorizer();
 
@@ -269,30 +210,29 @@ public class ClaimsAuthorizerTests : UnitTest
     [InlineData(" ")]
     public void Should_not_authorize_user_without_required_claim_type(string requiredValue)
     {
-        GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity()));
-        GivenARouteClaimsRequirement(new Dictionary<string, string>
-        {
-            { "UserType", requiredValue },
-        });
+        GivenAClaimsPrincipal();
+        GivenARouteClaimsRequirement("UserType", requiredValue);
 
         WhenICallTheAuthorizer();
 
         ThenTheUserIsntAuthorized();
     }
 
-    private void GivenAClaimsPrincipal(ClaimsPrincipal claimsPrincipal)
-    {
-        _claimsPrincipal = claimsPrincipal;
-    }
+    private void GivenAClaimsPrincipal(ClaimsPrincipal principal = null) => _claimsPrincipal = principal ?? new();
+    private void GivenAClaimsPrincipal(params Claim[] claims) => _claimsPrincipal = new ClaimsPrincipal(new ClaimsIdentity(claims));
+    private void GivenAClaimsPrincipal(string claimType, string claimValue) => GivenAClaimsPrincipal([new Claim(claimType, claimValue)]);
 
     private void GivenAClaimsAuthorizer(IClaimsParser claimsParser)
     {
         _claimsAuthorizer = new ClaimsAuthorizer(claimsParser);
     }
 
-    private void GivenARouteClaimsRequirement(Dictionary<string, string> requirement)
+    private void GivenARouteClaimsRequirement(string claimType, string claimValue)
     {
-        _requirement = requirement;
+        _requirement = new Dictionary<string, string>
+        {
+            { claimType, claimValue },
+        };
     }
 
     private void GivenAPlaceHolderNameAndValueList(List<PlaceholderNameAndValue> urlPathPlaceholderNameAndValues)

@@ -16,13 +16,13 @@ namespace Ocelot.UnitTests.Authorization;
 /// They assume <c>IConfiguration.OcelotRoutes()</c> returns the <c>Routes</c> section (Ocelot.DependencyInjection).
 /// </summary>
 [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
-[Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
-[Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public sealed class RouteClaimsRequirementPostConfigureOptionsTests
 {
     private const string DefaultName = "unused";
 
     [Fact]
+    [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
     public void PostConfigure_NullOptions_DoesNotThrow()
     {
         var sut = CreateSut([]);
@@ -33,6 +33,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_NullRoutes_InitializesEmptyCollection()
     {
         var sut = CreateSut([]);
@@ -45,6 +46,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_EmptyRoutes_LeavesCollectionEmpty()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -59,6 +61,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_RouteWithoutClaimsSection_DoesNotAssignRequirements()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -74,6 +77,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_EmptyClaimsSection_DoesNotAssignRequirements()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -89,6 +93,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_SimpleFlatClaim_AssignsRequirement()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -106,22 +111,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
-    public void PostConfigure_NullClaimValue_PreservesRequirement()
-    {
-        var sut = CreateSut(new Dictionary<string, string>
-        {
-            ["Routes:0:RouteClaimsRequirement:UserType"] = null
-        });
-        var route = new FileRoute();
-        var options = new FileConfiguration { Routes = [route] };
-
-        sut.PostConfigure(DefaultName, options);
-
-        Assert.Contains("UserType", route.RouteClaimsRequirement);
-        Assert.Null(route.RouteClaimsRequirement["UserType"]);
-    }
-
-    [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_MultipleFlatClaimsOnSameRoute_AssignsAll()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -140,6 +130,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_NestedClaimKey_IsFlattenedWithColonSeparator()
     {
         // A claim type URI contains ':'. IConfiguration treats ':' as a path separator, so the key is stored as nested sections.
@@ -160,6 +151,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_DeeplyNestedKey_IsFullyFlattened()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -176,6 +168,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_MultipleRoutes_AppliesRequirementsByIndex()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -197,6 +190,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_ReplacesExistingRouteClaimsRequirement_WhenConfigHasValues()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -221,6 +215,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_DoesNotReplaceExistingRequirements_WhenConfigSectionIsEmpty()
     {
         var existing = new Dictionary<string, string> { ["Role"] = "pre-bound" };
@@ -235,6 +230,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_MoreBoundRoutesThanConfigEntries_DoesNotThrow()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -255,6 +251,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_NameParameter_IsIgnored()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -270,6 +267,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_DoesNotMutateUnrelatedRouteProperties()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -296,6 +294,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     [InlineData("UserType", "registered")]
     [InlineData("scope", "api.read")]
     [InlineData("Role", "Admin,Manager")]
+    [Trait("PR", "2414")]
     public void PostConfigure_CommonClaimShapes_ArePreserved(string claimType, string claimValue)
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -311,6 +310,7 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2414")]
     public void PostConfigure_CanBeInvokedMoreThanOnce_IdempotentForSameConfig()
     {
         var sut = CreateSut(new Dictionary<string, string>
@@ -325,6 +325,23 @@ public sealed class RouteClaimsRequirementPostConfigureOptionsTests
 
         Assert.Single(route.RouteClaimsRequirement);
         Assert.Equal("Admin", route.RouteClaimsRequirement["Role"]);
+    }
+
+    [Fact]
+    [Trait("PR", "1337")] // https://github.com/ThreeMammals/Ocelot/pull/1337
+    public void PostConfigure_NullClaimValue_PreservesRequirement()
+    {
+        var sut = CreateSut(new Dictionary<string, string>
+        {
+            ["Routes:0:RouteClaimsRequirement:UserType"] = null
+        });
+        var route = new FileRoute();
+        var options = new FileConfiguration { Routes = [route] };
+
+        sut.PostConfigure(DefaultName, options);
+
+        Assert.Contains("UserType", route.RouteClaimsRequirement);
+        Assert.Null(route.RouteClaimsRequirement["UserType"]);
     }
 
     private static RouteClaimsRequirementPostConfigureOptions CreateSut(IEnumerable<KeyValuePair<string, string>> values)
