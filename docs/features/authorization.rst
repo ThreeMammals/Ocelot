@@ -23,7 +23,7 @@ If it isn't then the user will not be authorized and the response will be `403 F
 
 .. _claims-authorization-design:
 
-Claims Authorization Design [#f3]_
+Claims Authorization Design [#f1]_
 ----------------------------------
 
 The built-in `ClaimsAuthorizer <https://github.com/ThreeMammals/Ocelot/blob/develop/src/Authorization/ClaimsAuthorizer.cs>`_ evaluates every entry in ``RouteClaimsRequirement`` before allowing the request to continue.
@@ -98,7 +98,7 @@ Another option is preparing before the actual authorization in ``PreAuthorizatio
 
 .. _authorization-options-requests:
 
-``OPTIONS`` Requests [#f1]_
+``OPTIONS`` Requests [#f2]_
 ---------------------------
 
 ``OPTIONS`` requests are not authorized, neither by scopes nor by ``RouteClaimsRequirement``, as long as they are forwarded downstream as ``OPTIONS``.
@@ -107,7 +107,7 @@ For more details, refer to the ":ref:`OPTIONS Requests <authentication-options-r
 
 .. _authorization-pass-through:
 
-Pass Through Authorization [#f2]_
+Pass Through Authorization [#f3]_
 ---------------------------------
 
   MS Learn: `Configure Windows Authentication in ASP.NET Core <https://learn.microsoft.com/en-us/aspnet/core/security/authentication/windowsauth>`_
@@ -200,9 +200,9 @@ It would be worth adding the following to the *roadmap*:
 
 """"
 
-.. [#f1] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
-.. [#f2] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
-.. [#f3] ``ClaimsAuthorizer`` began as ``ClaimsAuthoriser`` in commit 3285be3_ and was completed in commit b8951c4_ for the `1.1`_ release. Commit 9f7478c9_ added support for multiple claims of the same type. Pull request 855_ introduced dynamic route placeholders from feature 854_. Commit fe3e8bd2_ moved authorization onto the standard ASP.NET Core middleware pipeline, and commit f4321ba_ added type-only semantics to mimic ``RequireClaim(claimType)``. Pull request 2414_ later preserved URL-shaped claim-type keys, and pull request 1337_ completes the type-only behavior while ensuring that empty values never bypass the claim-presence check.
+.. [#f1] ``ClaimsAuthorizer`` began as ``ClaimsAuthoriser`` in commit 3285be3_ and was completed in commit b8951c4_ for the `1.1`_ release. Commit 9f7478c9_ added support for multiple claims of the same type. Pull request 855_ introduced dynamic route placeholders from feature 854_. Commit fe3e8bd2_ moved authorization onto the standard ASP.NET Core middleware pipeline, and commit f4321ba_ added type-only semantics to mimic ``RequireClaim(claimType)``. Pull request 2414_ later preserved URL-shaped claim-type keys, and pull request 1337_ completes the type-only behavior while ensuring that empty values never bypass the claim-presence check.
+.. [#f2] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
+.. [#f3] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
 
 .. _3285be3: https://github.com/ThreeMammals/Ocelot/commit/3285be3c735d7e8f3adfd49ae3722040cba73952
 .. _b8951c4: https://github.com/ThreeMammals/Ocelot/commit/b8951c4698a7f9d4f9bc234f9e62e397554410cc
