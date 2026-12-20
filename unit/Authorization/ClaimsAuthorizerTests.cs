@@ -129,7 +129,17 @@ public class ClaimsAuthorizerTests : UnitTest
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public void Should_authorize_user_with_required_claim_type_only(string requiredValue)
+    /// <summary>
+    /// Verifies that an absent required value is treated like the ASP.NET Core
+    /// <c>RequireClaim(claimType)</c> policy overload: the principal must have
+    /// the claim type, but its value is unrestricted.
+    /// </summary>
+    /// <remarks>
+    /// <para>Claims-based authorization: <see href="https://learn.microsoft.com/aspnet/core/security/authorization/claims"/>.</para>
+    /// <para>Policy-based authorization: <see href="https://learn.microsoft.com/aspnet/core/security/authorization/policies"/>.</para>
+    /// <para><see href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authorization.authorizationpolicybuilder.requireclaim">AuthorizationPolicyBuilder.RequireClaim</see>.</para>
+    /// </remarks>
+    public void Should_authorize_user_with_required_claim_type_only_to_mimic_RequireClaim_claimType(string requiredValue)
     {
         GivenAClaimsPrincipal(new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
         {
