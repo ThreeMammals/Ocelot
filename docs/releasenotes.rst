@@ -138,6 +138,7 @@ To be added...
 .. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
 .. _@harikishan89: https://github.com/harikishan89
 .. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
+.. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -190,6 +191,14 @@ To be added...
 
   Middleware Analysis events are now handled by a dedicated :class:`DiagnosticListener` observer,
   preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
+
+* :doc:`../features/authorization`: Empty ``RouteClaimsRequirement`` values now support ASP.NET Core ``RequireClaim(claimType)`` semantics in pull request 1337_ by `@raman-m`_.
+
+  A ``null``, empty, or whitespace-only configured value requires the principal to contain at least one claim of the configured type while leaving that claim's value unrestricted.
+  Ocelot now preserves such requirements during configuration binding and verifies claim presence before skipping value comparison,
+  preventing an empty configured value from bypassing authorization.
+  Unit and acceptance coverage now exercises type-only, static, dynamic, parser-error, and malformed-placeholder behavior,
+  with the :ref:`Claims Authorization Design <claims-authorization-design>` section documenting the rules and their history.
 
 📦 Patches Included
 ---------------------
