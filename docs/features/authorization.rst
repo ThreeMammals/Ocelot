@@ -16,6 +16,38 @@ This means if you have a route you want to authorize, you can add the following 
 In this example, when the :ref:`authorization-middleware` is called, Ocelot will check to see if the user has the claim type ``UserType`` and if the value of that claim is ``"registered"``.
 If it isn't then the user will not be authorized and the response will be `403 Forbidden <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403>`_.
 
+.. note::
+  To require a claim type without restricting its value, configure its value as ``null``, ``""``, or whitespace-only.
+  Ocelot treats this as the ASP.NET Core ``AuthorizationPolicyBuilder.RequireClaim(claimType)`` behavior: authorization succeeds only if the principal contains at least one claim of that type, regardless of the claim's value.
+  An absent claim still produces `403 Forbidden <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403>`_; an empty configured value does not disable the requirement.
+
+.. _claims-authorization-design:
+
+Claims Authorization Design [#f3]_
+----------------------------------
+
+The built-in `ClaimsAuthorizer <https://github.com/ThreeMammals/Ocelot/blob/develop/src/Authorization/ClaimsAuthorizer.cs>`_ evaluates every entry in ``RouteClaimsRequirement`` before allowing the request to continue.
+It resolves all values for the configured claim type and rejects the request when the claim is missing or the claims parser returns an error.
+After claim presence has been established, it applies one of these value rules:
+
+* **Static value:** a non-empty value that is not a route placeholder must equal at least one claim value.
+* **Claim type only:** an empty, ``null``, or whitespace-only configured value requires the claim type but accepts any claim value.
+  This is analogous to ASP.NET Core `RequireClaim(claimType) <https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authorization.authorizationpolicybuilder.requireclaim>`_.
+* **Dynamic value:** a value such as ``"{userId}"`` must match exactly one route placeholder and at least one claim value must equal that placeholder's resolved value.
+  A missing or ambiguous placeholder is a configuration error and causes authorization to fail.
+
+For example, the following requirement checks only that ``UserType`` exists, while the ``UserId`` requirement binds the claim to the upstream path placeholder:
+
+.. code-block:: json
+
+  "RouteClaimsRequirement": {
+    "UserType": "",
+    "UserId": "{userId}"
+  }
+
+All configured requirements are combined with logical ``AND`` semantics: every required claim must satisfy its rule.
+When the claim contains multiple values, any value matching the configured static or dynamic value is sufficient.
+
 .. _authorization-middleware:
 
 Authorization Middleware
@@ -170,7 +202,18 @@ It would be worth adding the following to the *roadmap*:
 
 .. [#f1] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
 .. [#f2] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
+.. [#f3] ``ClaimsAuthorizer`` began as ``ClaimsAuthoriser`` in commit 3285be3_ and was completed in commit b8951c4_ for the `1.1`_ release. Commit 9f7478c9_ added support for multiple claims of the same type. Pull request 855_ introduced dynamic route placeholders from feature 854_. Commit fe3e8bd2_ moved authorization onto the standard ASP.NET Core middleware pipeline, and commit f4321ba_ added type-only semantics to mimic ``RequireClaim(claimType)``. Pull request 2414_ later preserved URL-shaped claim-type keys, and pull request 1337_ completes the type-only behavior while ensuring that empty values never bypass the claim-presence check.
 
+.. _3285be3: https://github.com/ThreeMammals/Ocelot/commit/3285be3c735d7e8f3adfd49ae3722040cba73952
+.. _b8951c4: https://github.com/ThreeMammals/Ocelot/commit/b8951c4698a7f9d4f9bc234f9e62e397554410cc
+.. _9f7478c9: https://github.com/ThreeMammals/Ocelot/commit/9f7478c91f14cf834c72a019716576668c4efbb1
+.. _855: https://github.com/ThreeMammals/Ocelot/pull/855
+.. _854: https://github.com/ThreeMammals/Ocelot/issues/854
+.. _fe3e8bd2: https://github.com/ThreeMammals/Ocelot/commit/fe3e8bd23a666daa31ed2e8b00dce2c4630c23a7
+.. _f4321ba: https://github.com/ThreeMammals/Ocelot/commit/f4321ba18d6ea5a39f7c2e03f50e43bff72bc228
+.. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
+.. _2414: https://github.com/ThreeMammals/Ocelot/pull/2414
+.. _1.1: https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
 .. _239: https://github.com/ThreeMammals/Ocelot/issues/239
 .. _657: https://github.com/ThreeMammals/Ocelot/issues/657
 .. _2121: https://github.com/ThreeMammals/Ocelot/issues/2121
