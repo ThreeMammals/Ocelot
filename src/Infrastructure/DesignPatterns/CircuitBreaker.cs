@@ -44,11 +44,7 @@ public class CircuitBreaker
 {
     private CircuitState _state = CircuitState.Closed;
     private DateTime _openedAt;
-#if NET9_0_OR_GREATER
     private static readonly Lock _lock = new();
-#else
-    private static readonly object _lock = new();
-#endif
 
     // ── HalfOpen one-probe gate ─────────────────────────────────────────
     // Ensures exactly one probe request is allowed when the circuit is HalfOpen.

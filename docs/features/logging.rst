@@ -297,7 +297,7 @@ We are pleased to invite you to run logging benchmarks on your machine by follow
 1. Open PowerShell or Command Prompt console
 2. Build the Ocelot solution in Release mode: ``dotnet build --configuration Release``
 3. Go to the ``test\Ocelot.Benchmarks\bin\Release\`` folder
-4. Choose the .NET version by changing the folder, for example, to ``net9.0``
+4. Choose the .NET version by changing the folder, for example, to ``net11.0``
 5. Run benchmarks: ``.\Ocelot.Benchmarks.exe``
 6. Run ``SerilogBenchmarks`` or ``MsLoggerBenchmarks`` by pressing the appropriate number of a benchmark (5 or 6), then press Enter.
 7. Wait for 3+ minutes to complete the benchmark and get the final results.

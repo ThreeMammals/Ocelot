@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using Ocelot.Infrastructure.RequestData;
 using Ocelot.Logging;
 using Ocelot.Middleware;
@@ -30,6 +31,7 @@ public class Placeholders : IPlaceholders
             { "{TraceId}", GetTraceId },
             { "{RemoteIpAddress}", GetRemoteIpAddress },
             { "{UpstreamHost}", GetUpstreamHost },
+            { "{UpstreamScheme}", GetUpstreamScheme }, // TODO Define public constants to be reused anywhere in the core and docs
         };
 
         _requestPlaceholders = new Dictionary<string, Func<DownstreamRequest, string>>
@@ -119,13 +121,25 @@ public class Placeholders : IPlaceholders
     {
         try
         {
-            return _contextAccessor.HttpContext.Request.Headers.TryGetValue("Host", out var upstreamHost)
+            return _contextAccessor.HttpContext.Request.Headers.TryGetValue(HeaderNames.Host, out var upstreamHost)
                 ? new OkResponse<string>(upstreamHost.First())
                 : new ErrorResponse<string>(new CouldNotFindPlaceholderError("{UpstreamHost}"));
         }
         catch
         {
             return new ErrorResponse<string>(new CouldNotFindPlaceholderError("{UpstreamHost}"));
+        }
+    }
+
+    private Response<string> GetUpstreamScheme()
+    {
+        try
+        {
+            return new OkResponse<string>(_contextAccessor.HttpContext.Request.Scheme);
+        }
+        catch
+        {
+            return new ErrorResponse<string>(new CouldNotFindPlaceholderError("{UpstreamScheme}"));
         }
     }
 }

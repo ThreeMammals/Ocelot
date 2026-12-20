@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Ocelot.Configuration.Builder;
 using Ocelot.Infrastructure.Extensions;
 
 namespace Ocelot.UnitTests.Infrastructure.Extensions;
@@ -64,5 +65,28 @@ public class HttpContextExtensionsTests
 
         // Assert
         Assert.False(result);
+    }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null, true)]
+    [InlineData("OPTIONS", true)]
+    [InlineData("POST", false)]
+    public void IsForwardedAsOptions_ShouldDelegateToRequest(string downstreamMethod, bool expected)
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        context.Request.Method = HttpMethods.Options;
+        var route = new DownstreamRouteBuilder()
+            .WithDownStreamHttpMethod(downstreamMethod)
+            .Build();
+
+        // Act
+        var result = context.IsForwardedAsOptions(route);
+
+        // Assert
+        Assert.Equal(expected, result);
     }
 }
