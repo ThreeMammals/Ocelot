@@ -8,7 +8,7 @@ namespace Ocelot.UnitTests.Authorization;
 
 public class ClaimsAuthorizerTests : UnitTest
 {
-    private readonly ClaimsAuthorizer _claimsAuthorizer;
+    private ClaimsAuthorizer _claimsAuthorizer;
     private ClaimsPrincipal _claimsPrincipal;
     private Dictionary<string, string> _requirement;
     private List<PlaceholderNameAndValue> _urlPathPlaceholderNameAndValues;
@@ -197,15 +197,17 @@ public class ClaimsAuthorizerTests : UnitTest
         parser
             .Setup(x => x.GetValuesByClaimType(It.IsAny<IEnumerable<Claim>>(), It.IsAny<string>()))
             .Returns(new ErrorResponse<List<string>>(parserError));
-        var authorizer = new ClaimsAuthorizer(parser.Object);
+        GivenAClaimsAuthorizer(parser.Object);
+        GivenAClaimsPrincipal(new ClaimsPrincipal());
+        GivenARouteClaimsRequirement(new Dictionary<string, string>
+        {
+            { "UserType", "registered" },
+        });
 
-        var result = authorizer.Authorize(
-            new ClaimsPrincipal(),
-            new Dictionary<string, string> { { "UserType", "registered" } },
-            []);
+        WhenICallTheAuthorizer();
 
-        result.Data.ShouldBe(false);
-        result.Errors.Single().ShouldBeSameAs(parserError);
+        ThenTheUserIsntAuthorized();
+        _result.Errors.Single().ShouldBeSameAs(parserError);
     }
 
     [Fact]
@@ -216,15 +218,17 @@ public class ClaimsAuthorizerTests : UnitTest
         parser
             .Setup(x => x.GetValuesByClaimType(It.IsAny<IEnumerable<Claim>>(), It.IsAny<string>()))
             .Returns(new OkResponse<List<string>>(null));
-        var authorizer = new ClaimsAuthorizer(parser.Object);
+        GivenAClaimsAuthorizer(parser.Object);
+        GivenAClaimsPrincipal(new ClaimsPrincipal());
+        GivenARouteClaimsRequirement(new Dictionary<string, string>
+        {
+            { "UserType", "registered" },
+        });
 
-        var result = authorizer.Authorize(
-            new ClaimsPrincipal(),
-            new Dictionary<string, string> { { "UserType", "registered" } },
-            []);
+        WhenICallTheAuthorizer();
 
-        result.Data.ShouldBe(false);
-        result.Errors.Single().ShouldBeOfType<UserDoesNotHaveClaimError>();
+        ThenTheUserIsntAuthorized();
+        _result.Errors.Single().ShouldBeOfType<UserDoesNotHaveClaimError>();
     }
 
     /// <summary>
@@ -279,6 +283,11 @@ public class ClaimsAuthorizerTests : UnitTest
     private void GivenAClaimsPrincipal(ClaimsPrincipal claimsPrincipal)
     {
         _claimsPrincipal = claimsPrincipal;
+    }
+
+    private void GivenAClaimsAuthorizer(IClaimsParser claimsParser)
+    {
+        _claimsAuthorizer = new ClaimsAuthorizer(claimsParser);
     }
 
     private void GivenARouteClaimsRequirement(Dictionary<string, string> requirement)
