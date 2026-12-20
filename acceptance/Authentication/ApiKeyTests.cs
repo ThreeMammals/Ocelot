@@ -40,71 +40,63 @@ public class ApiKeyTests : AuthSteps
     protected static readonly string[] NoRoles = [];
 
     [Fact]
-    public void Should_return_401_using_api_key()
+    public async Task Should_return_401_using_api_key()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post );
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_getOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_getOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public void Should_return_201_using_api_key()
+    public async Task Should_return_201_using_api_key()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post);
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_getOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Created))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_getOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Created);
     }
 
     [Fact]
-    public void Should_return_401_using_post()
+    public async Task Should_return_401_using_post()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post);
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_postOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_postOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public void should_return_201_using_api_key_with_post()
+    public async Task Should_return_201_using_api_key_with_post()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post);
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_postOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Created))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_postOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Created);
     }
 
     [Fact]
-    public void Should_return_403_when_user_has_incorrect_role()
+    public async Task Should_return_403_when_user_has_incorrect_role()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post);
@@ -113,18 +105,16 @@ public class ApiKeyTests : AuthSteps
             { "Role", "testing" }
         };
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_getOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, NoRoles);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_getOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public void Should_return_201_when_user_has_correct_role()
+    public async Task Should_return_201_when_user_has_correct_role()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, scheme: "TestApiKey", method: HttpMethods.Post);
@@ -133,14 +123,12 @@ public class ApiKeyTests : AuthSteps
             { "Role", "testing" }
         };
         var configuration = GivenConfiguration(route);
-        var body = Body();
-        this.Given(x => x.GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, body))
-            .And(x => x.GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, new[] { "testing" }))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(_getOptions, "TestApiKey"))
-            .When(x => WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Created))
-        .BDDfy();
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
+        await GivenThereIsAMockKeyValidationApiServerOn(_apiServerRootUrl, _apiKeyValidationPath, AcceptedKeys, roles: ["testing"]);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(_getOptions, "TestApiKey");
+        await WhenIPostUrlOnTheApiGateway("/?key=testing", "postContent");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Created);
     }
 
     private async Task GivenThereIsAMockKeyValidationApiServerOn(string url, string validationPath, string[] acceptedKeys, string[] roles)
