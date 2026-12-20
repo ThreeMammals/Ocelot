@@ -1,6 +1,7 @@
 ﻿using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Infrastructure;
 using Ocelot.Infrastructure.Claims;
+using Ocelot.Infrastructure.Extensions;
 using Ocelot.Responses;
 using System.Security.Claims;
 
@@ -30,10 +31,8 @@ public partial class ClaimsAuthorizer : IClaimsAuthorizer
     {
         foreach (var required in routeClaimsRequirement)
         {
-            if (string.IsNullOrEmpty(required.Value) || string.IsNullOrWhiteSpace(required.Value))
-            {
+            if (required.Value.IsEmpty())
                 continue; // if required value is not specified
-            }
 
             var values = _claimsParser.GetValuesByClaimType(claimsPrincipal.Claims, required.Key);
             if (values.IsError)
