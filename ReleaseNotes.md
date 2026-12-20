@@ -91,6 +91,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Middleware Analysis events are now handled by a dedicated `DiagnosticListener` observer, preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
 
+* [Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst): Empty `RouteClaimsRequirement` values now support ASP.NET Core `RequireClaim(claimType)` semantics in pull request #1337 by @iam-black.
+
+  A `null`, empty, or whitespace-only configured value requires the principal to contain at least one claim of the configured type while leaving that claim's value unrestricted. Ocelot now preserves such requirements during configuration binding and verifies claim presence before skipping value comparison, preventing an empty configured value from bypassing authorization. Unit and acceptance coverage now exercises type-only, static, dynamic, parser-error, and malformed-placeholder behavior, with a dedicated [Claims Authorization](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authorization.rst#claims-authorization-1) section documenting the rules and their history.
+
 ### :package: Patches
 
 [RFC 9110]: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5

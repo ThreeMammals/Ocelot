@@ -14,7 +14,43 @@ This means if you have a route you want to authorize, you can add the following 
   }
 
 In this example, when the :ref:`authorization-middleware` is called, Ocelot will check to see if the user has the claim type ``UserType`` and if the value of that claim is ``"registered"``.
-If it isn't then the user will not be authorized and the response will be `403 Forbidden <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403>`_.
+If it isn't then the user will not be authorized and the response will be `403 Forbidden`_.
+
+.. note::
+  To require a claim type without restricting its value, configure its value as ``null``, ``""``, or whitespace-only.
+  Ocelot treats this as the ASP.NET Core :class:`AuthorizationPolicyBuilder` `RequireClaim(claimType)`_ behavior: authorization succeeds only if the principal contains at least one claim of that type, regardless of the claim's value.
+  An absent claim still produces `403 Forbidden`_; an empty configured value does not disable the requirement.
+
+.. _403 Forbidden: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
+.. _claims-authorization:
+
+Claims Authorization [#f1]_
+---------------------------
+.. _RequireClaim(claimType): https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authorization.authorizationpolicybuilder.requireclaim
+
+  Class: `ClaimsAuthorizer <https://github.com/ThreeMammals/Ocelot/blob/develop/src/Authorization/ClaimsAuthorizer.cs>`_
+
+The built-in :class:`ClaimsAuthorizer` evaluates every entry in ``RouteClaimsRequirement`` before allowing the request to continue.
+It resolves all values for the configured claim type and rejects the request when the claim is missing or the claims parser returns an error.
+After claim presence has been established, it applies one of these value rules:
+
+* **Static value:** a non-empty value that is not a route placeholder must equal at least one claim value.
+* **Claim type only:** an empty, ``null``, or whitespace-only configured value requires the claim type but accepts any claim value.
+  This is analogous to ASP.NET Core `RequireClaim(claimType)`_.
+* **Dynamic value:** a value such as ``"{userId}"`` must match exactly one route placeholder and at least one claim value must equal that placeholder's resolved value.
+  A missing or ambiguous placeholder is a configuration error and causes authorization to fail.
+
+For example, the following requirement checks only that ``UserType`` exists, while the ``UserId`` requirement binds the claim to the upstream path placeholder:
+
+.. code-block:: json
+
+  "RouteClaimsRequirement": {
+    "UserType": "",
+    "UserId": "{userId}"
+  }
+
+All configured requirements are combined with logical ``AND`` semantics: every required claim must satisfy its rule.
+When the claim contains multiple values, any value matching the configured static or dynamic value is sufficient.
 
 .. _authorization-middleware:
 
@@ -66,7 +102,7 @@ Another option is preparing before the actual authorization in ``PreAuthorizatio
 
 .. _authorization-options-requests:
 
-``OPTIONS`` Requests [#f1]_
+``OPTIONS`` Requests [#f2]_
 ---------------------------
 
 ``OPTIONS`` requests are not authorized, neither by scopes nor by ``RouteClaimsRequirement``, as long as they are forwarded downstream as ``OPTIONS``.
@@ -75,7 +111,7 @@ For more details, refer to the ":ref:`OPTIONS Requests <authentication-options-r
 
 .. _authorization-pass-through:
 
-Pass Through Authorization [#f2]_
+Pass Through Authorization [#f3]_
 ---------------------------------
 
   MS Learn: `Configure Windows Authentication in ASP.NET Core <https://learn.microsoft.com/en-us/aspnet/core/security/authentication/windowsauth>`_
@@ -168,13 +204,30 @@ It would be worth adding the following to the *roadmap*:
 
 """"
 
-.. [#f1] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
-.. [#f2] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
+.. [#f1] :ref:`Claims Authorization <claims-authorization>` began when :class:`ClaimsAuthoriser` was introduced in release `1.1`_.
+  Pull request 243_ added support for multiple claims of the same type in release `3.1.6`_.
+  Pull request 855_ introduced dynamic route placeholders from feature 854_ and was released in version `13.5.1`_.
+  Version `15.0.7`_ moved authorization onto the standard ASP.NET Core middleware pipeline.
+  Lastly, in version `26.0`_, pull request 2414_ preserved URL-shaped claim-type keys,
+  and pull request 1337_ completes the type-only behavior while ensuring that empty values never bypass the claim-presence check;
+  it also added type-only semantics to mimic `RequireClaim(claimType)`_ method behavior.
+.. [#f2] The current ``OPTIONS`` authorization behavior results from pull request 2446_, which fixes security advisory `GHSA-3jpf-4rxj-6xx5`_ and is scheduled for release in version `26.0`_.
+.. [#f3] The ":ref:`Pass Through Authorization <authorization-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
 
+.. _243: https://github.com/ThreeMammals/Ocelot/pull/243
+.. _855: https://github.com/ThreeMammals/Ocelot/pull/855
+.. _854: https://github.com/ThreeMammals/Ocelot/issues/854
+.. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
+.. _2414: https://github.com/ThreeMammals/Ocelot/pull/2414
 .. _239: https://github.com/ThreeMammals/Ocelot/issues/239
 .. _657: https://github.com/ThreeMammals/Ocelot/issues/657
 .. _2121: https://github.com/ThreeMammals/Ocelot/issues/2121
 .. _1521: https://github.com/ThreeMammals/Ocelot/pull/1521
 .. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
 .. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+
+.. _1.1: https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
+.. _3.1.6: https://github.com/ThreeMammals/Ocelot/releases/tag/3.1.6
+.. _13.5.1: https://github.com/ThreeMammals/Ocelot/releases/tag/13.5.1
+.. _15.0.7: https://github.com/ThreeMammals/Ocelot/releases/tag/15.0.7
 .. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
