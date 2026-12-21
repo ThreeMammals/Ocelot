@@ -32,6 +32,7 @@ public class FileGlobalConfiguration
     public string DownstreamHttpVersion { get; set; }
     public string DownstreamHttpVersionPolicy { get; set; }
     public string DownstreamScheme { get; set; }
+    public FileDynamicRoutingOptions DynamicRouting { get; set; }
     public FileGlobalHttpHandlerOptions HttpHandlerOptions { get; set; }
     public FileGlobalLoadBalancerOptions LoadBalancerOptions { get; set; }
     public IDictionary<string, string> Metadata { get; set; }

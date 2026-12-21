@@ -7,8 +7,7 @@ public static class MD5Helper
 {
     public static string GenerateMd5(byte[] contentBytes)
     {
-        var md5 = MD5.Create();
-        var hash = md5.ComputeHash(contentBytes);
+        var hash = MD5.HashData(contentBytes);
         var sb = new StringBuilder();
         for (var i = 0; i < hash.Length; i++)
         {

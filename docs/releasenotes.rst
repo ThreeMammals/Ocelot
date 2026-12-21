@@ -10,16 +10,18 @@ Welcome
 .. _25.0.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
 .. _25.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.1
 .. _25.0.2: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.2
-.. _25.1.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+.. _25.0.3: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.3
+.. _26.0.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 .. _10.0.401: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 .. _10.0.402: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+.. _10.0.404: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 .. _2352: https://github.com/ThreeMammals/Ocelot/issues/2352
 .. _2428: https://github.com/ThreeMammals/Ocelot/issues/2428
 
 .. Welcome to the Ocelot `25.0`_ documentation!
 
 .. warning::
-  | Version `25.1 <https://github.com/ThreeMammals/Ocelot/milestone/12>`_ is in development! Full changelog: `release/25.0...develop <https://github.com/ThreeMammals/Ocelot/compare/release/25.0...develop>`_
+  | Version `26.0 <https://github.com/ThreeMammals/Ocelot/milestone/12>`_ is in development! Full changelog: `main...develop <https://github.com/ThreeMammals/Ocelot/compare/main...develop>`_
   | Read the latest **25.0** documentation here: `v25.0 <https://ocelot.readthedocs.io/en/25.0/>`_
 
 It is recommended to read all :ref:`release-notes` if you have deployed the Ocelot app in a production environment and are planning to upgrade to major, minor or patched versions.
@@ -28,18 +30,20 @@ It is recommended to read all :ref:`release-notes` if you have deployed the Ocel
 
 .. .. admonition:: Patches
 
-..   - `25.0.1`_, on September 14, 2026: Reference SDK `10.0.401`_ (Runtime `10.0.12 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.12/10.0.12.md>`_)
-..   - `25.0.2`_, on October 15, 2026: Reference SDK `10.0.402`_ (Runtime `10.0.13 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.13/10.0.13.md>`_).
-..     Hotfix for bugs `2352`_ and `2428`_, a :ref:`Dynamic Routing <sd-dynamic-routing>` patch.
+..  - `25.0.1`_, on September 14, 2026: Reference SDK `10.0.401`_ (Runtime `10.0.12 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.12/10.0.12.md>`_)
+..  - `25.0.2`_, on October 15, 2026: Reference SDK `10.0.402`_ (Runtime `10.0.13 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.13/10.0.13.md>`_).
+..    Hotfix for bugs `2352`_ and `2428`_, a :doc:`../features/dynamic-routing` patch.
+..  - `25.0.3`_, on November 17, 2026: Reference SDK `10.0.404`_ (Runtime `10.0.15 <https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.15/10.0.15.md>`_).
+..    .NET 8/9 support has ended; the ``net8.0`` and ``net9.0`` target frameworks remain in this patch.
 
 .. _release-notes:
 
 📢 Release Notes
 -----------------
 
-  | Release Tag: `25.1.0`_ (to be created)
-  | Release Codename: `Rise of Ocelot <https://github.com/ThreeMammals/Ocelot/milestone/12>`_
-  | Release Date: ... 2026
+  | Release Tag: `26.0.0`_ (to be created)
+  | Release Codename: `.NET 11 <https://github.com/ThreeMammals/Ocelot/milestone/12>`_
+  | Release Date: December 2026
 
 To be added...
 
@@ -93,12 +97,110 @@ To be added...
   This feature is especially useful for BFF scenarios where a single upstream request may need to be routed to multiple downstream services, each of which may require access to the same uploaded files or form data.
   Thorough testing was performed to ensure that Ocelot correctly handles multipart requests following `RFC 7578`_ specification.
 
-{ features in development } 
+.. _@mantasaudickas: https://github.com/mantasaudickas
+.. _@raman-m: https://github.com/raman-m
+.. _1198: https://github.com/ThreeMammals/Ocelot/pull/1198
+
+* :doc:`../features/dynamic-routing`: Service discovery routing is now backed by the pluggable :class:`IDynamicRouting` and :class:`IUrlPathDynamicRouting` abstractions.
+  A major upgrade of *dynamic routing* introduces a new ":ref:`Built-in Dynamic Routers <dr-built-in-routers>`" feature by `@mantasaudickas`_ (idea) and `@raman-m`_ (implementation) in pull request 1198_.
+  And there is its own dedicated ":doc:`../features/dynamic-routing`" chapter in the documentation after extraction from the ":doc:`../features/servicediscovery`" chapter.
+
+  The default ":ref:`dr-url-path-router`" extracts a service name from the first path segment and supports service namespaces.
+  The new ":ref:`Multiple Segment URL Path Router <dr-multiple-segment-url-path-router>`" supports slash-containing service names in delimiter or segment-count mode, including opt-in request :ref:`dr-management-headers`,
+  encoded delimiters, DI options, derived custom routers, and dynamic downstream path callbacks.
+  Applications can replace the :ref:`dr-built-in-routers` through the ``AddDynamicRouting`` or ``AddOcelotDynamicRouting`` :doc:`dependency injection <../features/dependencyinjection>` helpers.
+
+  The new :ref:`dr-dynamic-routing-schema` also allows the :ref:`global configuration <dr-global-configuration>` ``DynamicRouting`` JSON section to identify a router by either a simple type name from ``Ocelot.ServiceDiscovery`` or a C# fully qualified type name.
+  ``UrlPath`` configures ``Delimiter``, ``Segments``, and ``Headers`` management.
+  Invalid router names are rejected by the configuration validator during Ocelot startup, and the existing direct :class:`IConfiguration` :ref:`custom properties <config-custom-properties>` section remains the highest-priority option source.
+
+  Configuration :ref:`dr-configuration-reloading-recipes` help to set up :class:`MultipleSegmentUrlPathDynamicRouter` to observe live :class:`FileGlobalConfiguration` :ref:`DynamicRouting options <dr-dynamic-routing-schema>`,
+  so ``UrlPath`` values can be refreshed by a JSON provider with :ref:`config-reload-on-change` or by the :ref:`administration-api` without restarting Ocelot.
+  Advanced applications can opt into the pilot :class:`DynamicRouterDispatcher` service to switch the concrete router at runtime; the default :class:`UrlPathDynamicRouter` registration and normal DI override behavior remain unchanged.
+
+.. _1221: https://github.com/ThreeMammals/Ocelot/pull/1221
+.. _@nurhat: https://github.com/nurhat
+
+* :doc:`../features/caching`: New :ref:`Middleware Injection <caching-middleware-injection>` options were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware.
+  Applications can inject a complete delegate or a middleware type through :class:`OcelotPipelineConfiguration`,
+  and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
+  This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
 
 🆙 What's Updated?
 --------------------
+.. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
+.. _2201: https://github.com/ThreeMammals/Ocelot/pull/2201
+.. _1188: https://github.com/ThreeMammals/Ocelot/issues/1188
+.. _@rocleegithub: https://github.com/rocleegithub
+.. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
+.. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
+.. _@harikishan89: https://github.com/harikishan89
+.. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
+.. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
+.. _@iam-black: https://github.com/iam-black
+.. _RequireClaim(claimType): https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authorization.authorizationpolicybuilder.requireclaim
 
-{ updates in development } 
+* The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
+
+  * :doc:`../features/configuration`: The :ref:`config-global-configuration-schema` now includes ``DynamicRouting``, with nested ``Router`` and ``UrlPath`` options.
+    Administration-based configuration replacement and :class:`IConfiguration` reloads now refresh the monitored global options on ":ref:`config-reload-on-change`".
+    When a complete replacement is submitted through the :ref:`administration-api`, :ref:`custom properties <config-custom-properties>` omitted from the new document are not retained.
+
+  * :doc:`../features/servicediscovery`: Added :class:`IDynamicRouting` abstraction for service-name, downstream-path, and service-state mapping, plus :class:`IUrlPathDynamicRouting` for URL-path-aware implementations.
+    The :ref:`dr-built-in-routers` are :class:`UrlPathDynamicRouter` (the default first-segment router), :class:`MultipleSegmentUrlPathDynamicRouter` (delimiter/segment-count router), and the opt-in :class:`DynamicRouterDispatcher` for live router switching.
+
+  * :doc:`../features/dependencyinjection`: Added :class:`IServiceCollection` extensions:
+    ``AddOcelotDynamicRouting()``, ``AddOcelotDynamicRouting<T>()``,
+    ``AddOcelotDynamicRouting<T>(Action{})``, and ``AddOcelotDynamicRouting<T>(bool)``.
+    :class:`IOcelotBuilder` now exposes the matching ``AddDynamicRouting<T>()``, configured-options, and header-management overloads.
+
+* :doc:`../features/headerstransformation`: A new ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` was added by `@rocleegithub`_ in pull request `2201`_.
+
+  The ``{UpstreamScheme}`` :ref:`placeholder <ht-placeholders>` resolves the incoming request's scheme/protocol for route-level and global upstream header transformations, including :ref:`ht-x-forwarded-headers`.
+
+* :doc:`../features/routing`: Thorough :ref:`OData Routing <routing-odata>` testing now covers `OData v4.02`_ resource paths and query options.
+  This milestone was achieved and the ``UpstreamPathTemplate`` (bug 2143_) patch was merged by `@bekammo`_ in pull request 2430_.
+
+  The test coverage includes literal `OData <https://learn.microsoft.com/en-us/odata/>`_ system paths, keys, type-qualified operations, nested query expressions, system query options, and parameter aliases.
+  The updated :ref:`OData Routing <routing-odata>` documentation explains universal catch-all routes, endpoint-specific overrides, and transparent query-string forwarding.
+
+* :doc:`../features/dependencyinjection`: New security registration helpers were added by `@nurhat`_ in pull request 1221_.
+
+  :class:`IOcelotBuilder`'s ``AddSecurity<T>()`` and the :class:`IServiceCollection` ``AddOcelotSecurity<T>()``
+  extension register custom :class:`ISecurityPolicy` implementations through dependency injection.
+  Both helpers support replacing the default policy or registering an additional policy.
+  Applications can therefore inject an independently implemented policy or a subclass of :class:`IPSecurityPolicy`
+  while preserving access to constructor dependencies supplied by the host container.
+
+* :doc:`../features/security`: :ref:`IP Security Policy <security-ip-policy>` was completely redeveloped by `@nurhat`_ in pull request 1221_
+  for advanced, secure client-IP detection and customization.
+
+  The default policy gives precedence to the transport-derived ``HttpContext.Connection.RemoteIpAddress``,
+  does not trust forwarding or custom request headers by default, fails closed when configured IP rules cannot identify a client,
+  and normalizes IPv6 loopback addresses.
+  Custom subclasses can override protected virtual methods for the final address, detection strategy, ``X-Forwarded-For``,
+  transport address, custom headers, and loopback normalization,
+  allowing private-network and trusted-proxy deployments to provide an explicit client-address strategy.
+
+  Acceptance coverage now verifies the public-internet security boundary from an attacker's perspective
+  by enumerating spoofed ``X-Forwarded-For`` and ``REMOTE_ADDR`` values while confirming that the default policy still permits a legitimate transport IP.
+  The :doc:`../features/security` feature also has its own dedicated documentation chapter,
+  including best practices for public gateways, proxies, private networks, and custom IP policies.
+
+* :doc:`../features/logging`: The deprecated `Microsoft.Extensions.DiagnosticAdapter`_ package dependency was removed by `@harikishan89`_ in pull request 2432_.
+
+  Middleware Analysis events are now handled by a dedicated :class:`DiagnosticListener` observer,
+  preserving the existing middleware-starting, exception, and middleware-finished logging and tracing behavior without the deprecated adapter and its transitive dependencies.
+
+* :doc:`../features/authorization`: Empty ``RouteClaimsRequirement`` values now support ASP.NET Core `RequireClaim(claimType)`_ semantics in pull request 1337_ by `@iam-black`_.
+
+  A ``null``, empty, or whitespace-only configured value requires the principal to contain at least one claim of the configured type while leaving that claim's value unrestricted.
+  Ocelot now preserves such requirements during configuration binding and verifies claim presence before skipping value comparison,
+  preventing an empty configured value from bypassing authorization.
+  Unit and acceptance coverage now exercises type-only, static, dynamic, parser-error, and malformed-placeholder behavior,
+  with the :ref:`Claims Authorization <claims-authorization>` section documenting the rules and their history.
 
 * :doc:`../features/servicediscovery`: Service Fabric integration was moved into ``src/ServiceFabric/`` and now requires ``AddServiceFabric()`` after ``AddOcelot()``.
 
@@ -110,6 +212,9 @@ To be added...
 .. _2420: https://github.com/ThreeMammals/Ocelot/pull/2420
 .. _@rodri-oliveira-dev: https://github.com/rodri-oliveira-dev
 .. _RFC 9110: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5
+.. _2143: https://github.com/ThreeMammals/Ocelot/issues/2143
+.. _2430: https://github.com/ThreeMammals/Ocelot/pull/2430
+.. _@bekammo: https://github.com/bekammo
 
 * :doc:`../features/errorcodes`: Issue `1687`_ was patched by `@rodri-oliveira-dev`_ in pull request `2420`_.
 
@@ -127,12 +232,82 @@ To be added...
   ASP.NET Core's binder previously split keys on ``:`` and silently discarded the requirement, causing standard .NET claim types to stop matching routes.
   The fix reconstructs the original keys after binding so authorization policies continue to work correctly.
 
+* :doc:`../features/routing`: Issue `2143`_ was patched by `@bekammo`_ in pull request 2430_.
+
+  Ocelot now matches all non-placeholder text in ``UpstreamPathTemplate`` literally,
+  so special characters in OData_ URLs—including ``$``, parentheses, and dots—are forwarded without regular-expression escaping or unintended matches.
+  :ref:`routing-placeholders` remain dynamic, and existing path and query-string routing behavior is preserved.
+
+🔒 Security Patches
+--------------------
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
+.. _@markofranjic: https://github.com/markofranjic
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+
+* :doc:`../features/authentication` and :doc:`../features/authorization`: Security advisory `GHSA-3jpf-4rxj-6xx5`_ was patched by `@markofranjic`_ in pull request `2446`_.
+
+  Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
+  If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
+  The patch is scheduled for the `26.0`_ release.
+
+⚠️ Breaking Changes
+------------------------
+
+1. Introduced in pull request 1198_:
+
+* (IBC) :class:`IDownstreamRouteProvider` now requires ``Route Get(HttpRequest, out IEnumerable<Error>)``.
+  The previous string-based overload remains but is obsolete; custom providers must implement the request-based method.
+  Custom service-name extraction must now implement :class:`IDynamicRouting` (or :class:`IUrlPathDynamicRouting`) and be registered as :class:`IDynamicRouting`.
+  Consequently, :class:`DiscoveryDownstreamRouteFinder` does not parse service names anymore, and the class has an :class:`IDynamicRouting` dependency now.
+
+* ``GlobalConfiguration.DynamicRouting`` is now a reserved schema section.
+  Existing configurations that used that property name for unrelated custom data may fail startup unless it contains a valid required ``Router`` value and supported option shape.
+
+* (IBC) The public :class:`FileAndInternalConfigurationSetter` constructor now has optional :class:`IConfiguration` and :class:`IOptionsMonitorCache{FileGlobalConfiguration}` parameters.
+  Source callers using three arguments continue to compile, but precompiled consumers must be rebuilt because the CLR constructor signature changed.
+
+* Downstream path-manipulation public types moved from ``Ocelot.PathManipulation`` and ``Ocelot.DownstreamPathManipulation.Middleware`` into ``Ocelot.DownstreamPathManipulation``:
+  :class:`IChangeDownstreamPathTemplate`, :class:`ChangeDownstreamPathTemplate`, and :class:`ClaimsToDownstreamPathMiddleware`.
+  Update namespaces in downstream applications.
+
+* (IBC) :class:`IOcelotBuilder` gained the three ``AddDynamicRouting<T>`` overloads.
+  Applications with third-party :class:`IOcelotBuilder` implementations must implement the new members.
+
+2. Introduced in pull request 1221_:
+
+* (IBC) The implicit public parameterless :class:`IPSecurityPolicy` constructor was replaced by
+  ``IPSecurityPolicy(IHttpContextAccessor)``.
+  Existing direct construction and derived classes relying on an implicit ``base()`` constructor must provide the accessor.
+  Existing binaries can also fail because the previous constructor is absent.
+
+* (IBC) :class:`IOcelotBuilder` gained the ``AddSecurity<T>(bool forcedReplacement = true)`` member.
+  Third-party implementations of :class:`IOcelotBuilder` must implement it.
+  Invoking the new member on an older implementation can also fail at runtime.
+
+* Configured IP security rules now fail closed when the client IP cannot be determined.
+  Such requests return ``403 Forbidden`` instead of being allowed.
+  Deployments must ensure that ``HttpContext.Connection.RemoteIpAddress`` is populated,
+  configure trusted proxy middleware, or register a custom :class:`IPSecurityPolicy`.
+
+* Public parameter names changed from ``downstreamRoute`` to ``route`` and, in caching middleware,
+  from ``httpContext`` to ``context``.
+  Calls using the former names as named arguments must be updated; positional and binary calls are unaffected.
+
+* The cache key for a configured multi-value request header now uses CSV separators instead of concatenating values without separators.
+  Shared or persistent caches can miss existing entries after upgrade, so flush affected cache regions when deploying.
+
+3. Introduced in pull request 2432_:
+
+* `Microsoft.Extensions.DiagnosticAdapter`_ is no longer a transitive Ocelot dependency.
+  Applications that use it directly must reference the package explicitly.
+
 🧑‍💻 Contributing
 ------------------
 .. _Pull requests: https://github.com/ThreeMammals/Ocelot/pulls
 .. _issues: https://github.com/ThreeMammals/Ocelot/issues
 .. _Ocelot GitHub: https://github.com/ThreeMammals/Ocelot/
 .. _Ocelot Discussions: https://github.com/ThreeMammals/Ocelot/discussions
+.. _Identity-verification procedure for first-time contributors: https://github.com/ThreeMammals/Ocelot/discussions/2441
 .. _ideas: https://github.com/ThreeMammals/Ocelot/discussions/categories/ideas
 .. _questions: https://github.com/ThreeMammals/Ocelot/discussions/categories/q-a
 .. |octocat| image:: images/octocat.png
@@ -147,5 +322,10 @@ For `ideas`_ and `questions`_, please post them in the `Ocelot Discussions`_ spa
 Our :doc:`../building/devprocess` is a part of successful :doc:`../building/releaseprocess`.
 If you are a new contributor, it is crucial to read :doc:`../building/devprocess` attentively to grasp our methods for efficient and swift feature delivery.
 We, as a team, advocate adhering to :ref:`dev-best-practices` throughout the development phase.
+
+.. important::
+  Maintainers may ask first-time contributors to complete identity verification based on a public `LinkedIn <https://www.linkedin.com/>`_ profile linked to their GitHub profile;
+  **Ocelot does not accept pull requests from automated AI agents.**
+  See the `Identity-verification procedure for first-time contributors`_ for details.
 
 We extend our best wishes for your successful contributions to the Ocelot product! |octocat|

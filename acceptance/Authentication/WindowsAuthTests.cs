@@ -137,9 +137,7 @@ public sealed class WindowsAuthTests : Steps
             var auth = options.Authentication;
             auth.Schemes = _HttpSys_.AuthenticationSchemes.Negotiate | _HttpSys_.AuthenticationSchemes.NTLM;
             // auth.AllowAnonymous = false;
-#if NET9_0_OR_GREATER
-            auth.CaptureCredentials = true; // Key setting
-#endif
+            // auth.CaptureCredentials = true; // Key setting
         }*/
         static void ConfigureHttpSys(IWebHostBuilder builder)
             => builder.UseHttpSys(); // (WithCapturedCredentials);
@@ -202,14 +200,14 @@ public sealed class WindowsAuthTests : Steps
         return paths.FirstOrDefault(File.Exists);
     }
     private async Task<(int, Stopwatch)> PublishProjectAsync(string csprojPath,
-        string configuration = "Release", string framework = "net10.0", string outputDir = null)
+        string configuration = "Release", string framework = "net11.0", string outputDir = null)
     {
         var args = new List<string>
             {
                 "publish",
                 $"\"{csprojPath}\"",
                 "-c", configuration ?? "Release",
-                "-f", framework ?? "net10.0"
+                "-f", framework ?? "net11.0"
             };
 
         if (!string.IsNullOrWhiteSpace(outputDir))
@@ -249,7 +247,7 @@ public sealed class WindowsAuthTests : Steps
         return (dotnet.ExitCode, watcher);
     }
     private async Task<(string, Stopwatch)> CompileProjectAsync(string path, string project,
-        string outputDir = null, string configuration = "Release", string framework = "net10.0")
+        string outputDir = null, string configuration = "Release", string framework = "net11.0")
     {
         if (!Path.Exists(path))
             throw new DirectoryNotFoundException($"Path not found: {path}");

@@ -51,8 +51,14 @@ public class AcceptanceSteps : IDisposable
     }
 
     protected virtual bool IsCiCd() => IsRunningInGitHubActions();
-    protected static bool IsRunningInGitHubActions()
-        => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+    protected static bool IsRunningInGitHubActions() => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+    public virtual void SkipWhen(Func<bool>? when = null, string? message = null)
+    {
+        when ??= IsCiCd;
+        message ??= "Skipped in CI/CD!";
+        if (when())
+            throw new PlatformNotSupportedException(message);
+    }
 
     protected List<string> Files { get; }
     protected List<string> Folders { get; }
@@ -102,22 +108,25 @@ public class AcceptanceSteps : IDisposable
         r.UpstreamHttpMethod.Clear();
 
         if (methods is not null && methods.Length > 0)
-            r.UpstreamHttpMethod = new(methods);
+            r.UpstreamHttpMethod = [.. methods];
 
         return r;
     }
 
-    public virtual void GivenThereIsAConfiguration(FileConfiguration configuration)
+    public virtual string GivenThereIsAConfiguration(FileConfiguration configuration)
         => GivenThereIsAConfiguration(configuration, ocelotConfigFileName);
-    public virtual void GivenThereIsAConfiguration(FileConfiguration from, string toFile)
+    public virtual string GivenThereIsAConfiguration(FileConfiguration from, string toFile)
     {
         var json = SerializeJson(from, ref toFile);
         File.WriteAllText(toFile, json);
+        return json;
     }
-    public virtual Task GivenThereIsAConfigurationAsync(FileConfiguration from, string toFile)
+    public virtual Task<string> GivenThereIsAConfigurationAsync(FileConfiguration from, string? toFile = null)
     {
+        toFile ??= ocelotConfigFileName;
         var json = SerializeJson(from, ref toFile);
-        return File.WriteAllTextAsync(toFile, json);
+        return File.WriteAllTextAsync(toFile, json, CancelMe)
+            .ContinueWith(t => json, CancelMe);
     }
     protected virtual string SerializeJson(FileConfiguration from, ref string toFile)
     {
@@ -204,44 +213,9 @@ public class AcceptanceSteps : IDisposable
         Action<TestServer>? configureServer,
         Action<HttpClient>? configureClient)
     {
-#if NET10_0_OR_GREATER
         return GivenOcelotHostIsRunning(configureDelegate, configureServices, configureApp, configureWebHost, postConfigureHost, /*configureServer,*/ configureClient);
-#else
-        return Task.Run(() => GivenOcelotIsRunningInternal(configureDelegate, configureServices, configureApp, configureWebHost, postConfigureHost, configureServer, configureClient));
-#endif
     }
 
-#if (NET8_0 || NET9_0)
-    private int GivenOcelotIsRunningInternal(
-        Action<WebHostBuilderContext, IConfigurationBuilder>? configureDelegate,
-        Action<IServiceCollection>? configureServices,
-        Action<IApplicationBuilder>? configureApp,
-        Action<IWebHostBuilder>? сonfigureWebHost, Action<IWebHostBuilder>? postConfigureHost,
-        Action<TestServer>? configureServer,
-        Action<HttpClient>? configureClient)
-    {
-        int port = PortFinder.GetRandomPort();
-        var baseUrl = DownstreamUrl(port);
-        var builder = TestHostBuilder.Create();
-        if (сonfigureWebHost is not null)
-            сonfigureWebHost(builder);
-        else builder
-            .ConfigureAppConfiguration(configureDelegate ?? WithBasicConfiguration)
-            .ConfigureServices(configureServices ?? WithAddOcelot)
-            .Configure(configureApp ?? WithUseOcelot)
-            .UseUrls(baseUrl); // run Ocelot on specific port, rather than on std 80 port of TestServer
-        postConfigureHost?.Invoke(builder);
-
-        ocelotServer = new(builder)
-        {
-            BaseAddress = new(baseUrl) // will create Oc client with this base address, including port
-        };
-        configureServer?.Invoke(ocelotServer);
-        ocelotClient = ocelotServer.CreateClient();
-        configureClient?.Invoke(ocelotClient);
-        return port;
-    }
-#endif
     private static void SetBaseUrl(FileConfiguration configuration, string baseUrl)
     {
         configuration.GlobalConfiguration.BaseUrl = baseUrl;
@@ -445,6 +419,8 @@ public class AcceptanceSteps : IDisposable
     }
     public async Task WhenIDeleteUrlOnTheApiGateway(string url)
         => response = await ocelotClient.ShouldNotBeNull().DeleteAsync(url, CancelMe);
+    public async Task WhenIOptionsUrlOnTheApiGateway(string url)
+        => response = await ocelotClient.ShouldNotBeNull().SendAsync(new HttpRequestMessage(HttpMethod.Options, url), CancelMe);
 
     public void GivenIAddAHeader(string key, string value)
     {

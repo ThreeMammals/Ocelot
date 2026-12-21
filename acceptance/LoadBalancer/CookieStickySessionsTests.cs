@@ -9,11 +9,7 @@ namespace Ocelot.Acceptance.LoadBalancer;
 public sealed class CookieStickySessionsTests : Steps
 {
     private int[] _counters;
-#if NET9_0_OR_GREATER
     private static readonly Lock SyncLock = new();
-#else
-    private static readonly object SyncLock = new();
-#endif
 
     public CookieStickySessionsTests() : base()
     {

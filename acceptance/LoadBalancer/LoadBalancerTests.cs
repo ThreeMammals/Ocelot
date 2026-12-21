@@ -199,11 +199,7 @@ public sealed class LoadBalancerTests : ConcurrentSteps
     private sealed class CustomLoadBalancer : ILoadBalancer
     {
         private readonly Func<Task<List<Service>>> _services;
-#if NET9_0_OR_GREATER
         private static readonly Lock _lock = new();
-#else
-        private static readonly object _lock = new();
-#endif
         private int _last;
 
         public string Type => nameof(CustomLoadBalancer);

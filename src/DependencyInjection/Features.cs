@@ -14,6 +14,8 @@ using Ocelot.Logging;
 using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
 using Ocelot.RateLimiting;
+using Ocelot.Security;
+using Ocelot.ServiceDiscovery;
 
 namespace Ocelot.DependencyInjection;
 
@@ -127,4 +129,30 @@ public static class Features
 
     public static IServiceCollection AddOcelotQualityOfService(this IServiceCollection services) => services
         .AddSingleton<IQualityOfServiceFactory, QualityOfServiceFactory>();
+
+    /// <summary>
+    /// Adds the default Ocelot security services to the DI container.
+    /// </summary>
+    /// <param name="services">The services collection to add the feature to.</param>
+    /// <returns>The same <see cref="IServiceCollection"/> object.</returns>
+    public static IServiceCollection AddOcelotSecurity(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ISecurityOptionsCreator, SecurityOptionsCreator>();
+        services.TryAddSingleton<ISecurityPolicy, IPSecurityPolicy>();
+        return services;
+    }
+
+    public static IServiceCollection AddOcelotServiceDiscovery(this IServiceCollection services, IConfiguration configuration)
+    {
+        var router = configuration.OcelotGlobalProperty<string>(RouterOption);
+        if (DynamicRouterDispatcher.TryResolve(router, out var routerType))
+            services.AddOcelotDynamicRouting(routerType);
+        else
+            services.AddOcelotDynamicRouting();
+
+        return services.AddSingleton<IServiceDiscoveryProviderFactory, ServiceDiscoveryProviderFactory>();
+    }
+
+    private static string RouterOption
+        => string.Join(':', nameof(FileGlobalConfiguration.DynamicRouting), nameof(FileDynamicRoutingOptions.Router));
 }

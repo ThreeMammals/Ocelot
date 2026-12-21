@@ -11,8 +11,8 @@ jobs:
       max-parallel: 3
       matrix:
         os: [ubuntu, macos, windows]
-        framework: [net10] # net8, net9, 
-    runs-on: ${{ matrix.os }}-latest
+        framework: [net10, net11]
+    runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
     defaults:
       run:
         shell: bash
@@ -62,7 +62,7 @@ jobs:
 
   release-cake:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     environment: build.cake # TODO Rename to Release
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
@@ -84,16 +84,15 @@ jobs:
         run: |
           chmod +x .github/steps/*.sh
           ls -l .github/steps/*.sh
-      # - name: Check .NET 10
+      # - name: Check .NET 11
       #   id: checkdotnet
-      #   run: ./.github/steps/check-dotnet.sh 10
-      - name: Setup .NET 8+9+10
+      #   run: ./.github/steps/check-dotnet.sh 11
+      - name: Setup .NET 10+11
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
+            11.0.x
           cache: true
           cache-dependency-path: |
             acceptance/packages.lock.json
@@ -111,7 +110,7 @@ jobs:
           target: Release
         env:
           OCELOT_GITHUB_API_KEY: ${{ secrets.OCELOT_GITHUB_API_KEY }}
-          OCELOT_NUGET_API_KEY_2025: ${{ secrets.OCELOT_NUGET_API_KEY_2025 }}
+          OCELOT_NUGET_API_KEY: ${{ secrets.OCELOT_NUGET_API_KEY_2026_11_17 }}
           # COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
       # - name: Coverage files
       #   id: coverage

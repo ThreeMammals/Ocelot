@@ -237,4 +237,27 @@ public sealed class AuthenticationTests : AuthSteps
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
         await ThenTheResponseBodyShouldBeEmpty();
     }
+
+    [Theory]
+    [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
+    [Trait("Release", "26.0.0")]
+    [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+    [InlineData(null, HttpStatusCode.OK)] // forwarded as OPTIONS, so authentication is skipped
+    [InlineData("OPTIONS", HttpStatusCode.OK)]
+    [InlineData("POST", HttpStatusCode.Unauthorized)] // transformed to POST, so authentication is required
+    [InlineData("DELETE", HttpStatusCode.Unauthorized)]
+    public async Task Should_skip_authentication_of_options_request_only_if_it_is_forwarded_as_options(string downstreamMethod, HttpStatusCode expected)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, method: HttpMethods.Options);
+        route.DownstreamHttpMethod = downstreamMethod;
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await WhenIOptionsUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(expected);
+    }
 }

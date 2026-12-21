@@ -53,8 +53,7 @@ public class ServiceDiscoveryProviderFactory : IServiceDiscoveryProviderFactory
         }
 
         var message = $"Unable to find service discovery provider for {nameof(config.Type)}: '{config.Type}'!";
-        _logger.LogWarning(() => $"Unable to find service discovery provider for {nameof(config.Type)}: '{config.Type}'!");
-
+        _logger.LogWarning(message);
         return new ErrorResponse<IServiceDiscoveryProvider>(new UnableToFindServiceDiscoveryProviderError(message));
     }
 }

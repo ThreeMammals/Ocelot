@@ -7,10 +7,11 @@ on:
 jobs:
   build:
     strategy:
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         os: [ubuntu, macos, windows]
-        framework: [net10] # [net8, net9, net10]
+        framework: [net10, net11]
+    # runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
     runs-on: ${{ matrix.os }}-latest
     defaults:
       run:
@@ -62,7 +63,7 @@ jobs:
 
   coverage:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # 22.04
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
@@ -72,10 +73,10 @@ jobs:
         #   fetch-depth: 0
       - name: SH-scripts executable
         run: chmod +x .github/steps/*.sh
-      - name: Setup .NET 10
+      - name: Setup .NET 11
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.x
+          dotnet-version: 11.x
           cache: true
           cache-dependency-path: |
             acceptance/packages.lock.json
@@ -95,16 +96,16 @@ jobs:
       - name: Restore
         run: dotnet restore --locked-mode ./Ocelot.slnx
       - name: Build
-        run: dotnet build --no-restore ./Ocelot.slnx --framework net10.0
+        run: dotnet build --no-restore ./Ocelot.slnx --framework net11.0
       - name: Unit Tests
         run: |
-          dotnet test --no-restore --no-build --verbosity normal --framework net10.0 --project ./unit/Ocelot.UnitTests.csproj \
+          dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
             --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
       # - name: Acceptance Tests
-      #   run: dotnet test --no-restore --no-build --verbosity minimal --framework net10.0 --project ./acceptance/Ocelot.Acceptance.csproj
+      #   run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
       - name: Coverage files
         id: coverage
-        run: ./.github/steps/coverage.sh # net10.0 Debug
+        run: ./.github/steps/coverage.sh # net11.0 Debug
       - name: Coveralls
         if: steps.coverage.outputs.COVERAGE_file_exists == 'true'
         uses: coverallsapp/github-action@v2

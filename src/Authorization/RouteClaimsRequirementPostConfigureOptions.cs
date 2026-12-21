@@ -45,11 +45,12 @@ public sealed class RouteClaimsRequirementPostConfigureOptions : IPostConfigureO
 
     private static void ReadRequirements(IConfigurationSection section, string key, Dictionary<string, string> requirements)
     {
-        if (section.Value != null)
+        var children = section.GetChildren().ToArray();
+        if (section.Value is not null || children.Length == 0)
         {
             requirements[key] = section.Value;
         }
-        foreach (var child in section.GetChildren())
+        foreach (var child in children)
         {
             ReadRequirements(child, ConfigurationPath.Combine(key, child.Key), requirements);
         }
