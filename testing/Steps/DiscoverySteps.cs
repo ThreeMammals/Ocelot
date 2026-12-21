@@ -76,8 +76,6 @@ public class DiscoverySteps : ConcurrentSteps
 
 public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
 {
-    public string Name => nameof(DynamicRoutingDiscoveryProvider);
-
     private readonly IServiceProvider _serviceProvider;
     private readonly ServiceProviderConfiguration _config;
     private readonly DownstreamRoute _downstreamRoute;
@@ -88,6 +86,8 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
         _config = config;
         _downstreamRoute = downstreamRoute;
     }
+
+    public string Name => _config.Type;
 
     public Task<List<Service>> GetAsync()
     {
