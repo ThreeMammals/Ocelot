@@ -99,6 +99,7 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   [Service Fabric](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicefabric.rst) discovery and path-formatting code is organized under `src/ServiceFabric/` in Ocelot core.
   Applications using `"Type": "ServiceFabric"` must call `AddServiceFabric()` after `AddOcelot()`; core-only configuration no longer enables this feature implicitly.
+  This begins the Service Fabric provider upgrade tracked by epic [#2434](https://github.com/ThreeMammals/Ocelot/issues/2434); applications that rely on Service Fabric should expect additional breaking changes as that work continues.
 
 ### :package: Patches
 
@@ -152,3 +153,17 @@ https://www.nuget.org/packages/Ocelot/{0}
 3. Introduced in pull request #2432:
 
 * [Microsoft.Extensions.DiagnosticAdapter](https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/) is no longer a transitive Ocelot dependency. Applications that use it directly must reference the package explicitly.
+
+4. Introduced in pull request #2435:
+
+* Service Fabric service discovery is now opt-in. Applications using `"Type": "ServiceFabric"` must call `AddServiceFabric()` after `AddOcelot()`; configuration alone no longer activates the provider or its path formatting.
+
+* Service Fabric types moved to the `Ocelot.ServiceFabric` namespace. `ServiceFabricServiceDiscoveryProvider` and `ServiceFabricConfiguration` users must update their imports from the former service-discovery namespaces.
+
+* (IBC) `IServiceDiscoveryProvider` now requires a `Name` property, and provider-finder results are matched against that property instead of the provider implementation's class name. Custom providers must expose their configured type through `Name`.
+
+* (IBC) `IDownstreamPathPlaceholderReplacer.Replace` now accepts `IReadOnlyList<PlaceholderNameAndValue>` instead of `List<PlaceholderNameAndValue>`. Custom replacers must update their implementation signature.
+
+* (IBC) `DownstreamUrlCreatorMiddleware` now requires an `IDownstreamPathFormatter` constructor dependency. Direct construction and derived classes must supply the formatter; the default core registration uses `DefaultDownstreamPathFormatter`.
+
+* The `IServiceDiscoveryProvider` and `ConfigurationServiceProvider` namespaces were shortened from `Ocelot.ServiceDiscovery.Providers` to `Ocelot.ServiceDiscovery`. Consumers must update their imports.

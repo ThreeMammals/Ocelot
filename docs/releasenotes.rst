@@ -136,6 +136,8 @@ To be added...
 .. _@rocleegithub: https://github.com/rocleegithub
 .. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
 .. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
+.. _2434: https://github.com/ThreeMammals/Ocelot/issues/2434
+.. _2435: https://github.com/ThreeMammals/Ocelot/pull/2435
 .. _@harikishan89: https://github.com/harikishan89
 .. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
 .. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
@@ -205,6 +207,7 @@ To be added...
 * :doc:`../features/servicediscovery`: Service Fabric integration was moved into ``src/ServiceFabric/`` and now requires ``AddServiceFabric()`` after ``AddOcelot()``.
 
   The provider and path formatter remain part of Ocelot core, but service discovery configuration with ``"Type": "ServiceFabric"`` no longer enables the integration implicitly.
+  This begins the Service Fabric provider upgrade tracked by epic 2434_; applications that rely on Service Fabric should expect additional breaking changes as that work continues.
 
 📦 Patches Included
 ---------------------
@@ -300,6 +303,31 @@ To be added...
 
 * `Microsoft.Extensions.DiagnosticAdapter`_ is no longer a transitive Ocelot dependency.
   Applications that use it directly must reference the package explicitly.
+
+4. Introduced in pull request 2435_:
+
+* Service Fabric service discovery is now opt-in.
+  Applications using ``"Type": "ServiceFabric"`` must call ``AddServiceFabric()`` after ``AddOcelot()``;
+  configuration alone no longer activates the provider or its path formatting.
+
+* Service Fabric types moved to the ``Ocelot.ServiceFabric`` namespace.
+  :class:`ServiceFabricServiceDiscoveryProvider` and :class:`ServiceFabricConfiguration` users must update their imports from the former service-discovery namespaces.
+
+* (IBC) :class:`IServiceDiscoveryProvider` now requires a ``Name`` property, and provider-finder results are matched against that property
+  instead of the provider implementation's class name.
+  Custom providers must expose their configured type through ``Name``.
+
+* (IBC) :meth:`IDownstreamPathPlaceholderReplacer.Replace` now accepts ``IReadOnlyList<PlaceholderNameAndValue>``
+  instead of ``List<PlaceholderNameAndValue>``.
+  Custom replacers must update their implementation signature.
+
+* (IBC) :class:`DownstreamUrlCreatorMiddleware` now requires an :class:`IDownstreamPathFormatter` constructor dependency.
+  Direct construction and derived classes must supply the formatter;
+  the default core registration uses :class:`DefaultDownstreamPathFormatter`.
+
+* The :class:`IServiceDiscoveryProvider` and :class:`ConfigurationServiceProvider` namespaces were shortened from
+  ``Ocelot.ServiceDiscovery.Providers`` to ``Ocelot.ServiceDiscovery``.
+  Consumers must update their imports.
 
 🧑‍💻 Contributing
 ------------------
