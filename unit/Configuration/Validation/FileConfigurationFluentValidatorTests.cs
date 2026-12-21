@@ -19,6 +19,8 @@ namespace Ocelot.UnitTests.Configuration.Validation;
 
 public class FileConfigurationFluentValidatorTests : UnitTest
 {
+    private const string MissingServiceDiscoveryProviderMessage = "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no matching ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), or the package and registration for your configured service discovery provider?";
+
     private FileConfigurationFluentValidator _configurationValidator;
     private FileConfiguration _fileConfiguration;
     private Response<ConfigurationValidationResult> _result;
@@ -183,7 +185,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), Ocelot.Discovery.Eureka and services.AddEureka(), or the Service Fabric feature and services.AddServiceFabric()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -201,7 +203,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), Ocelot.Discovery.Eureka and services.AddEureka(), or the Service Fabric feature and services.AddServiceFabric()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -221,7 +223,25 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), Ocelot.Discovery.Eureka and services.AddEureka(), or the Service Fabric feature and services.AddServiceFabric()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
+    }
+
+    [Fact]
+    public async Task Configuration_is_invalid_if_registered_service_discovery_handler_has_different_name()
+    {
+        // Arrange
+        var route = GivenServiceDiscoveryRoute();
+        var configuration = GivenAConfiguration(route);
+        configuration.GlobalConfiguration.ServiceDiscoveryProvider = GivenDefaultServiceDiscoveryProvider();
+        GivenAConfiguration(configuration);
+        GivenAServiceDiscoveryHandler("Consul");
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -1246,9 +1266,10 @@ public class FileConfigurationFluentValidatorTests : UnitTest
             new(new(_provider), _fileAuthOptsValidator));
     }
 
-    private void GivenAServiceDiscoveryHandler()
+    private void GivenAServiceDiscoveryHandler(string providerName = null)
     {
-        static IServiceDiscoveryProvider del(IServiceProvider a, ServiceProviderConfiguration b, DownstreamRoute c) => new FakeServiceDiscoveryProvider();
+        IServiceDiscoveryProvider del(IServiceProvider a, ServiceProviderConfiguration b, DownstreamRoute c)
+            => new FakeServiceDiscoveryProvider(providerName ?? b.Type);
         _services.AddSingleton((ServiceDiscoveryFinderDelegate)del);
         _provider = _services.BuildServiceProvider(true);
         _configurationValidator = new FileConfigurationFluentValidator(
@@ -1259,7 +1280,9 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
     private class FakeServiceDiscoveryProvider : IServiceDiscoveryProvider
     {
-        public string Name => nameof(FakeServiceDiscoveryProvider);
+        public FakeServiceDiscoveryProvider(string name) => Name = name;
+
+        public string Name { get; }
 
         public Task<List<Service>> GetAsync() => Task.FromResult<List<Service>>(new());
     }
