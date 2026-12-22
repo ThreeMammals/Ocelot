@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Ocelot.Configuration.File;
+using Ocelot.DependencyInjection;
+using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
+using Ocelot.LoadBalancer.Interfaces;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -175,6 +179,35 @@ public sealed class CookieStickySessionsTests : Steps
         thirdPort.ShouldBe(port1);
         ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond * 2);
         ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
+    public async Task ShouldUseDistributedCache_ForStickySessions()
+    {
+        const int requests = 100;
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(services =>
+        {
+            services.AddOcelot();
+            services.AddDistributedMemoryCache();
+            services.AddSingleton<
+                ILoadBalancerStickySessionStorage,
+                DistributedCacheStickySessionStorage>();
+        });
+
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes("/", requests, cookieName, "distributed");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, requests);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
     }
 
     private static string CookieName([CallerMemberName] string cookieName = nameof(CookieStickySessionsTests)) => cookieName;
