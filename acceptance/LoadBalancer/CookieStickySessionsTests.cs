@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration.File;
 using Ocelot.LoadBalancer.Balancers;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Ocelot.Acceptance.LoadBalancer;
@@ -139,6 +140,35 @@ public sealed class CookieStickySessionsTests : Steps
         ThenServiceShouldHaveBeenCalledTimes(4, 7);
     }
 
+    [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
+    public async Task ShouldProcessParallelRequestsAndRenewExpiredSessions_UnderHighLoad()
+    {
+        const int requestsPerSecond = 1_000;
+        const int expiryInMs = 500;
+        const int expirationDelayInMs = 600;
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        route.LoadBalancerOptions.Expiry = expiryInMs;
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        await Task.Delay(expirationDelayInMs, CancelMe);
+        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        await Task.Delay(expirationDelayInMs, CancelMe);
+        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond * 2);
+        ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
+    }
+
     private static string CookieName([CallerMemberName] string cookieName = nameof(CookieStickySessionsTests)) => cookieName;
 
     private FileRoute GivenStickySessionsRoute(int[] ports, string upstream = null, [CallerMemberName] string cookieName = null)
@@ -152,6 +182,15 @@ public sealed class CookieStickySessionsTests : Steps
             Expiry = 300_000,
         };
         return route;
+    }
+
+    private async Task WhenIGetUrlOnTheApiGatewayAtHighLoad(string url, int times, string cookie, string value)
+    {
+        var watcher = Stopwatch.StartNew();
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes(url, times, cookie, value);
+        watcher.Stop();
+
+        watcher.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
 
     private Task WhenIGetUrlOnTheApiGatewayMultipleTimes(string url, int times, string cookie, string value)
