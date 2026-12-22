@@ -53,8 +53,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public async Task Should_return_host_and_port()
     {
         Arrange();
@@ -69,8 +69,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public async Task Should_return_same_host_and_port()
     {
         Arrange();
@@ -88,8 +88,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public async Task Should_return_different_host_and_port_if_load_balancer_does()
     {
         Arrange();
@@ -123,8 +123,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public async Task Should_return_error()
     {
         Arrange();
@@ -139,8 +139,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public async Task Should_expire_sticky_session()
     {
         Arrange(nameof(Should_expire_sticky_session));
@@ -248,8 +248,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2111")]
+    [Trait("Bug", "2110")]
     public void Should_release()
     {
         // Arrange, Act, Assert
@@ -257,8 +257,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Type_Is_CookieStickySessions()
     {
         // Arrange, Act, Assert
