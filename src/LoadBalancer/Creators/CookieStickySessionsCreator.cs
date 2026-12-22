@@ -12,9 +12,7 @@ public class CookieStickySessionsCreator : ILoadBalancerCreator
     private readonly IStickySessionStorage _sessionStorage;
 
     public CookieStickySessionsCreator(IStickySessionStorage sessionStorage)
-    {
-        _sessionStorage = sessionStorage;
-    }
+        => _sessionStorage = sessionStorage;
 
     public Response<ILoadBalancer> Create(DownstreamRoute route, IServiceDiscoveryProvider serviceProvider)
     {

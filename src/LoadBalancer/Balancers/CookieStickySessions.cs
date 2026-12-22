@@ -31,7 +31,6 @@ public class CookieStickySessions : ILoadBalancer
     private readonly IBus<StickySession> _bus;
 
     private static readonly Lock Locker = new();
-    //private static readonly Dictionary<string, StickySession> Stored = new(); // TODO Inject instead of static sharing
     private readonly IStickySessionStorage _storage;
 
     public string Type => nameof(CookieStickySessions);
@@ -52,9 +51,7 @@ public class CookieStickySessions : ILoadBalancer
         lock (Locker)
         {
             if (!_storage.TryGetSession(sticky.Key, out var session) || session.Expiry >= DateTime.UtcNow)
-            {
                 return;
-            }
 
             _storage.TryRemove(session.Key, out _);
             _loadBalancer.Release(session.HostAndPort);
@@ -79,9 +76,7 @@ public class CookieStickySessions : ILoadBalancer
             // There is no value in the store, so lease it now!
             var next = _loadBalancer.LeaseAsync(httpContext).GetAwaiter().GetResult(); // unfortunately the operation must be synchronous
             if (next.IsError)
-            {
                 return Task.FromResult<Response<ServiceHostAndPort>>(new ErrorResponse<ServiceHostAndPort>(next.Errors));
-            }
 
             var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_keyExpiryInMs), key);
             Update(key, ss);
