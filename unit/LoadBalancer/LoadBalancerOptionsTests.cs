@@ -7,6 +7,8 @@ namespace Ocelot.UnitTests.LoadBalancer;
 public class LoadBalancerOptionsTests
 {
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor_ShouldDefaultToNoLoadBalancer()
     {
         // Arrange, Act
@@ -21,6 +23,8 @@ public class LoadBalancerOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor_Parameterless()
     {
         // Arrange, Act
@@ -33,6 +37,8 @@ public class LoadBalancerOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     public void Ctor_CopyingFrom_FileLoadBalancerOptions()
     {
@@ -55,6 +61,8 @@ public class LoadBalancerOptionsTests
     }
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [InlineData(false)]
     [InlineData(true)]
@@ -78,6 +86,8 @@ public class LoadBalancerOptionsTests
     }
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [InlineData(false)]
     [InlineData(true)]
