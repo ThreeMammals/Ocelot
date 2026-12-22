@@ -53,6 +53,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_host_and_port()
     {
         Arrange();
@@ -63,10 +65,12 @@ public sealed class CookieStickySessionsTests : UnitTest
         var result = await _stickySessions.LeaseAsync(_httpContext);
 
         // Assert
-        result.Data.ShouldNotBeNull();
+        Assert.NotNull(result.Data);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_same_host_and_port()
     {
         Arrange();
@@ -78,12 +82,14 @@ public sealed class CookieStickySessionsTests : UnitTest
         var secondHostAndPort = await _stickySessions.LeaseAsync(_httpContext);
 
         // Assert
-        firstHostAndPort.Data.DownstreamHost.ShouldBe(secondHostAndPort.Data.DownstreamHost);
-        firstHostAndPort.Data.DownstreamPort.ShouldBe(secondHostAndPort.Data.DownstreamPort);
-        _bus.Messages.Count.ShouldBe(2);
+        Assert.Equal(secondHostAndPort.Data.DownstreamHost, firstHostAndPort.Data.DownstreamHost);
+        Assert.Equal(secondHostAndPort.Data.DownstreamPort, firstHostAndPort.Data.DownstreamPort);
+        Assert.Equal(2, _bus.Messages.Count);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_different_host_and_port_if_load_balancer_does()
     {
         Arrange();
@@ -110,13 +116,15 @@ public sealed class CookieStickySessionsTests : UnitTest
         var secondHostAndPort = await _stickySessions.LeaseAsync(contextTwo);
 
         // Assert
-        firstHostAndPort.Data.DownstreamHost.ShouldBe("one");
-        firstHostAndPort.Data.DownstreamPort.ShouldBe(80);
-        secondHostAndPort.Data.DownstreamHost.ShouldBe("two");
-        secondHostAndPort.Data.DownstreamPort.ShouldBe(80);
+        Assert.Equal("one", firstHostAndPort.Data.DownstreamHost);
+        Assert.Equal(80, firstHostAndPort.Data.DownstreamPort);
+        Assert.Equal("two", secondHostAndPort.Data.DownstreamHost);
+        Assert.Equal(80, secondHostAndPort.Data.DownstreamPort);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_error()
     {
         Arrange();
@@ -127,10 +135,12 @@ public sealed class CookieStickySessionsTests : UnitTest
         var result = await _stickySessions.LeaseAsync(_httpContext);
 
         // Assert
-        result.IsError.ShouldBeTrue();
+        Assert.True(result.IsError);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_expire_sticky_session()
     {
         Arrange(nameof(Should_expire_sticky_session));
@@ -147,6 +157,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_use_injected_session_storage()
     {
         Arrange();
@@ -163,6 +175,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_update_injected_session_storage()
     {
         var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
@@ -170,10 +184,12 @@ public sealed class CookieStickySessionsTests : UnitTest
         _stickySessions.InvokeUpdate(session.Key, session);
 
         _sessionStorage.Verify(x => x.SetSession(session.Key, session), Times.Once);
-        _bus.Messages.ShouldContain(session);
+        Assert.Contains(session, _bus.Messages);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_timeout_error_when_storage_lock_is_unavailable()
     {
         Arrange();
@@ -183,7 +199,7 @@ public sealed class CookieStickySessionsTests : UnitTest
         {
             var result = await _stickySessions.LeaseAsync(_httpContext);
 
-            result.IsError.ShouldBeTrue();
+            Assert.True(result.IsError);
         }
         finally
         {
@@ -192,6 +208,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_throw_when_expiry_check_cannot_acquire_storage_lock()
     {
         var locker = GetStorageLock();
@@ -203,7 +221,7 @@ public sealed class CookieStickySessionsTests : UnitTest
                 DateTime.UtcNow.AddMinutes(-1),
                 "key"), 0);
 
-            Should.Throw<TimeoutException>(() => _bus.Process());
+            Assert.Throws<TimeoutException>(() => _bus.Process());
         }
         finally
         {
@@ -212,6 +230,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_throw_when_update_cannot_acquire_storage_lock()
     {
         var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
@@ -219,7 +239,7 @@ public sealed class CookieStickySessionsTests : UnitTest
         locker.Wait();
         try
         {
-            Should.Throw<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
+            Assert.Throws<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
         }
         finally
         {
@@ -228,6 +248,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_release()
     {
         // Arrange, Act, Assert
@@ -235,6 +257,8 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Type_Is_CookieStickySessions()
     {
         // Arrange, Act, Assert
