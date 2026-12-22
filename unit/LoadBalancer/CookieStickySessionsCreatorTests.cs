@@ -43,8 +43,18 @@ public class CookieStickySessionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
+    public void Should_return_expected_name()
+    {
+        // Arrange, Act, Assert
+        Assert.Equal(nameof(CookieStickySessions), _creator.Type);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_pass_session_storage_to_created_load_balancer()
     {
         // Arrange
@@ -58,8 +68,7 @@ public class CookieStickySessionsCreatorTests : UnitTest
         {
             new("service", new ServiceHostAndPort("host", 80), string.Empty, string.Empty, Array.Empty<string>()),
         });
-        _sessionStorage
-            .Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _sessionStorage.Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((StickySession)null);
 
         var loadBalancer = _creator.Create(route, _serviceProvider.Object).Data;
@@ -68,19 +77,8 @@ public class CookieStickySessionsCreatorTests : UnitTest
         await loadBalancer.LeaseAsync(context);
 
         // Assert
-        _sessionStorage.Verify(x => x.SetAsync(
-            It.IsAny<string>(),
-            It.IsAny<StickySession>(),
-            It.IsAny<TimeSpan>(),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    [Trait("PR", "1155")]
-    [Trait("Feat", "961")]
-    public void Should_return_expected_name()
-    {
-        // Arrange, Act, Assert
-        Assert.Equal(nameof(CookieStickySessions), _creator.Type);
+        _sessionStorage.Verify(
+            x => x.SetAsync(It.IsAny<string>(), It.IsAny<StickySession>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

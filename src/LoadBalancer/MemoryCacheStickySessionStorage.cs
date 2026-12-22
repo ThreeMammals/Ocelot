@@ -7,39 +7,36 @@ namespace Ocelot.LoadBalancer;
 
 public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
 {
-    private readonly IMemoryCache _memoryCache;
+    private readonly IMemoryCache _cache;
 
-    public MemoryCacheStickySessionStorage(IMemoryCache memoryCache)
-        => _memoryCache = memoryCache;
+    public MemoryCacheStickySessionStorage(IMemoryCache cache)
+        => _cache = cache;
 
     public Task<StickySession?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _memoryCache.TryGetValue(StickySessionStorageKeys.Create(key), out StickySession? session);
+        _cache.TryGetValue(StickySession.CreateKey(key), out StickySession? session);
         return Task.FromResult(session);
     }
 
     public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = StickySessionStorageKeys.Create(key);
+        var cacheKey = StickySession.CreateKey(key);
         if (expiration <= TimeSpan.Zero)
         {
-            _memoryCache.Remove(cacheKey);
+            _cache.Remove(cacheKey);
             return Task.CompletedTask;
         }
 
-        _memoryCache.Set(
-            cacheKey,
-            session,
-            new MemoryCacheEntryOptions().SetAbsoluteExpiration(expiration));
+        _cache.Set(cacheKey, session, new MemoryCacheEntryOptions().SetAbsoluteExpiration(expiration));
         return Task.CompletedTask;
     }
 
     public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _memoryCache.Remove(StickySessionStorageKeys.Create(key));
+        _cache.Remove(StickySession.CreateKey(key));
         return Task.CompletedTask;
     }
 }

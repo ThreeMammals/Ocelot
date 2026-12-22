@@ -4,6 +4,9 @@ using Ocelot.LoadBalancer.Interfaces;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
+[Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+[Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public class ServiceCollectionExtensionsTests : UnitTest
 {
     [Fact]

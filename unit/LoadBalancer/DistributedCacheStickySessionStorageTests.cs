@@ -7,6 +7,9 @@ using System.Text;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
+[Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+[Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public class DistributedCacheStickySessionStorageTests : UnitTest
 {
     private const string CacheKey = "Ocelot:StickySession:key";
@@ -21,19 +24,12 @@ public class DistributedCacheStickySessionStorageTests : UnitTest
         => _storage = new(_cache.Object);
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_store_serialized_session_with_expiration()
     {
         var expiration = TimeSpan.FromMinutes(1);
         byte[] stored = null;
         DistributedCacheEntryOptions options = null;
-        _cache
-            .Setup(x => x.SetAsync(
-                CacheKey,
-                It.IsAny<byte[]>(),
-                It.IsAny<DistributedCacheEntryOptions>(),
-                It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.SetAsync(CacheKey, It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()))
             .Callback<string, byte[], DistributedCacheEntryOptions, CancellationToken>((_, value, cacheOptions, _) =>
             {
                 stored = value;
@@ -44,16 +40,14 @@ public class DistributedCacheStickySessionStorageTests : UnitTest
         await _storage.SetAsync(_session.Key, _session, expiration, CancelMe);
 
         var payload = JObject.Parse(Encoding.UTF8.GetString(stored));
-        payload.Value<string>("Host").ShouldBe("host");
-        payload.Value<int>("Port").ShouldBe(8080);
-        payload.Value<string>("Scheme").ShouldBe("https");
-        payload.Value<DateTime>("ExpiryUtc").ShouldBe(_session.Expiry);
-        options.AbsoluteExpirationRelativeToNow.ShouldBe(expiration);
+        Assert.Equal("host", payload.Value<string>("Host"));
+        Assert.Equal(8080, payload.Value<int>("Port"));
+        Assert.Equal("https", payload.Value<string>("Scheme"));
+        Assert.Equal(_session.Expiry, payload.Value<DateTime>("ExpiryUtc"));
+        Assert.Equal(expiration, options.AbsoluteExpirationRelativeToNow);
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_deserialize_stored_session()
     {
         var json = JsonConvert.SerializeObject(new
@@ -63,76 +57,63 @@ public class DistributedCacheStickySessionStorageTests : UnitTest
             Scheme = _session.HostAndPort.Scheme,
             ExpiryUtc = _session.Expiry,
         });
-        _cache
-            .Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Encoding.UTF8.GetBytes(json));
 
         var actual = await _storage.GetAsync(_session.Key, CancelMe);
 
-        actual.ShouldNotBeNull();
-        actual.Key.ShouldBe(_session.Key);
-        actual.Expiry.ShouldBe(_session.Expiry);
-        actual.HostAndPort.DownstreamHost.ShouldBe(_session.HostAndPort.DownstreamHost);
-        actual.HostAndPort.DownstreamPort.ShouldBe(_session.HostAndPort.DownstreamPort);
-        actual.HostAndPort.Scheme.ShouldBe(_session.HostAndPort.Scheme);
+        Assert.NotNull(actual);
+        Assert.Equal(_session.Key, actual.Key);
+        Assert.Equal(_session.Expiry, actual.Expiry);
+        Assert.Equal(_session.HostAndPort.DownstreamHost, actual.HostAndPort.DownstreamHost);
+        Assert.Equal(_session.HostAndPort.DownstreamPort, actual.HostAndPort.DownstreamPort);
+        Assert.Equal(_session.HostAndPort.Scheme, actual.HostAndPort.Scheme);
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_return_null_for_missing_session()
     {
-        _cache
-            .Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync((byte[])null);
 
         var actual = await _storage.GetAsync(_session.Key, CancelMe);
 
-        actual.ShouldBeNull();
+        Assert.Null(actual);
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_remove_session()
     {
-        _cache
-            .Setup(x => x.RemoveAsync(CacheKey, It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.RemoveAsync(CacheKey, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         await _storage.RemoveAsync(_session.Key, CancelMe);
 
-        _cache.Verify(x => x.RemoveAsync(CacheKey, CancelMe), Times.Once);
+        _cache.Verify(x => x.RemoveAsync(CacheKey, CancelMe),
+            Times.Once);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_remove_session_with_non_positive_expiration(int milliseconds)
     {
-        _cache
-            .Setup(x => x.RemoveAsync(CacheKey, It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.RemoveAsync(CacheKey, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         await _storage.SetAsync(_session.Key, _session, TimeSpan.FromMilliseconds(milliseconds), CancelMe);
 
-        _cache.Verify(x => x.RemoveAsync(CacheKey, CancelMe), Times.Once);
-        _cache.Verify(x => x.SetAsync(
-            It.IsAny<string>(),
-            It.IsAny<byte[]>(),
-            It.IsAny<DistributedCacheEntryOptions>(),
-            It.IsAny<CancellationToken>()), Times.Never);
+        _cache.Verify(x => x.RemoveAsync(CacheKey, CancelMe),
+            Times.Once);
+        _cache.Verify(
+            x => x.SetAsync(It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_throw_for_malformed_session()
     {
-        _cache
-            .Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
+        _cache.Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Encoding.UTF8.GetBytes("{invalid-json"));
 
         await Assert.ThrowsAsync<JsonReaderException>(

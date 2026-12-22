@@ -14,8 +14,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same <see cref="IServiceCollection"/> object.</returns>
     public static IServiceCollection AddOcelotLoadBalancerStickySessionStorage<TStorage>(this IServiceCollection services)
         where TStorage : class, ILoadBalancerStickySessionStorage
-        => services.RemoveAll<ILoadBalancerStickySessionStorage>()
-            .AddSingleton<ILoadBalancerStickySessionStorage, TStorage>();
+        => services.RemoveAll<ILoadBalancerStickySessionStorage>().AddSingleton<ILoadBalancerStickySessionStorage, TStorage>();
 
     /// <summary>
     /// Short alias for <see cref="AddOcelotLoadBalancerStickySessionStorage{TStorage}"/>.

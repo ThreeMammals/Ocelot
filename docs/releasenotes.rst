@@ -130,11 +130,12 @@ To be added...
 
 .. _1405: https://github.com/ThreeMammals/Ocelot/pull/1405
 .. _1408: https://github.com/ThreeMammals/Ocelot/issues/1408
+.. _@EliSyrota: https://github.com/EliSyrota
 
-* :doc:`../features/loadbalancer`: Sticky-session storage is now replaceable and supports shared distributed caches,
-  as proposed in issue 1408_ and implemented in pull request 1405_.
+* :doc:`../features/loadbalancer`: :ref:`Sticky-session <lb-cookiestickysessions-balancer>` storage is now replaceable and supports shared distributed caches,
+  as proposed in issue 1408_ and implemented by `@EliSyrota`_ in pull request 1405_.
 
-  :class:`CookieStickySessions` now uses the asynchronous :class:`ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler.
+  :ref:`CookieStickySessions balancer <lb-cookiestickysessions-balancer>` now uses the asynchronous :class:`ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler.
   The default :class:`MemoryCacheStickySessionStorage` uses :class:`IMemoryCache` and renews its absolute TTL on each request,
   while :class:`DistributedCacheStickySessionStorage` provides an :class:`IDistributedCache` implementation with a stable serialized payload.
   Custom implementations can be registered through ``AddStickySessionStorage<T>()`` and ``AddOcelotStickySessionStorage<T>()``,

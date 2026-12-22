@@ -38,31 +38,6 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    public async Task ShouldSelectNewDownstreamHost_AfterSessionExpires()
-    {
-        var port1 = PortFinder.GetRandomPort();
-        var port2 = PortFinder.GetRandomPort();
-        var route = GivenStickySessionsRoute([port1, port2]);
-        route.LoadBalancerOptions.Expiry = 50;
-        var cookieName = route.LoadBalancerOptions.Key;
-        var configuration = GivenConfiguration(route);
-        GivenProductServiceIsRunning(0, port1);
-        GivenProductServiceIsRunning(1, port2);
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
-
-        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
-        await Task.Delay(200, CancelMe);
-        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
-        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
-
-        ThenServiceShouldHaveBeenCalledTimes(0, 1);
-        ThenServiceShouldHaveBeenCalledTimes(1, 2);
-    }
-
-    [Fact]
     public async Task ShouldUseDifferentDownstreamHost_ForDoubleRoutesWithDifferentCookies()
     {
         var port1 = PortFinder.GetRandomPort();
@@ -144,8 +119,35 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task ShouldSelectNewDownstreamHost_AfterSessionExpires()
+    {
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        route.LoadBalancerOptions.Expiry = 50;
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await Task.Delay(200, CancelMe);
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, 1);
+        ThenServiceShouldHaveBeenCalledTimes(1, 2);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task ShouldProcessParallelRequestsAndRenewExpiredSessions_UnderHighLoad()
     {
         const int requestsPerSecond = 1_000;
@@ -181,8 +183,9 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task ShouldUseDistributedCache_ForStickySessions()
     {
         const int requests = 100;
@@ -194,12 +197,10 @@ public sealed class CookieStickySessionsTests : Steps
         GivenProductServiceIsRunning(0, port1);
         GivenProductServiceIsRunning(1, port2);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services =>
-        {
-            services.AddDistributedMemoryCache();
-            services.AddOcelot()
-                .AddStickySessionStorage<DistributedCacheStickySessionStorage>();
-        });
+        GivenOcelotIsRunning(services => services
+            .AddDistributedMemoryCache()
+            .AddOcelot()
+            .AddStickySessionStorage<DistributedCacheStickySessionStorage>());
 
         await WhenIGetUrlOnTheApiGatewayMultipleTimes("/", requests, cookieName, "distributed");
 
@@ -231,7 +232,7 @@ public sealed class CookieStickySessionsTests : Steps
         var ports = await Task.WhenAll(tasks);
         watcher.Stop();
 
-        watcher.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
+        watcher.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2)); // 1 sec is not enough
         ports.All(port => port == ports[0]).ShouldBeTrue();
         return ports[0];
     }

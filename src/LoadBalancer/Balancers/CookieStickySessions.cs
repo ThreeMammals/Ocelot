@@ -42,13 +42,13 @@ public class CookieStickySessions : ILoadBalancer
         _storage = storage;
     }
 
-    public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
+    public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext context)
     {
-        var route = httpContext.Items.DownstreamRoute();
+        var route = context.Items.DownstreamRoute();
         var serviceName = route.LoadBalancerKey;
-        var cookie = httpContext.Request.Cookies[_options.Key];
+        var cookie = context.Request.Cookies[_options.Key];
         var key = $"{serviceName}:{cookie}";
-        var cancellationToken = httpContext.RequestAborted;
+        var cancellationToken = context.RequestAborted;
         if (!await Locker.WaitAsync(LockTimeout, cancellationToken))
         {
             var error = new RequestTimedOutError(new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock."));
@@ -72,7 +72,7 @@ public class CookieStickySessions : ILoadBalancer
             }
 
             // There is no value in the store, so lease it now!
-            var next = await _loadBalancer.LeaseAsync(httpContext);
+            var next = await _loadBalancer.LeaseAsync(context);
             if (next.IsError)
                 return new ErrorResponse<ServiceHostAndPort>(next.Errors);
 
