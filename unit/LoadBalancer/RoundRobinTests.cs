@@ -213,8 +213,8 @@ public class RoundRobinTests : UnitTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [Trait("PR", "28")]
-    [Trait("Feat", "17")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Update_CanIncreaseConnections(bool increase)
     {
         var method = typeof(RoundRobin).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
