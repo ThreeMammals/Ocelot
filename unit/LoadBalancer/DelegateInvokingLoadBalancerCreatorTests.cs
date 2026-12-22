@@ -24,8 +24,8 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_expected_name()
     {
         // Arrange
@@ -39,8 +39,7 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("Commit", "7408060fba69bdf15bb32dbfbff1b7641004e21c")]
     public void Should_return_result_of_specified_creator_func()
     {
         // Arrange
@@ -54,8 +53,8 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_error()
     {
         // Arrange
@@ -71,8 +70,8 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Type()
     {
         // Arrange, Act, Assert
