@@ -31,8 +31,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_store_load_balancer_on_first_request()
     {
         // Arrange
@@ -53,8 +53,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_not_store_load_balancer_on_second_request()
     {
         // Arrange
@@ -74,8 +74,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_store_load_balancers_by_key()
     {
         // Arrange
@@ -102,8 +102,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_if_exception()
     {
         // Arrange
@@ -118,8 +118,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_get_new_load_balancer_if_route_load_balancer_has_changed()
     {
         // Arrange
@@ -145,8 +145,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void GetResponse_IsError()
     {
         // Arrange
@@ -169,8 +169,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void TypesMismatched_ShouldReturnError()
     {
         // Arrange
