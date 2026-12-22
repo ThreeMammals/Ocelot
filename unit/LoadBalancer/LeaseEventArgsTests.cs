@@ -6,8 +6,8 @@ namespace Ocelot.UnitTests.LoadBalancer;
 public class LeaseEventArgsTests
 {
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor()
     {
         // Arrange
