@@ -31,14 +31,27 @@ public sealed class CookieStickySessionsTests : UnitTest
         _defaultExpiryInMs = 1_000;
         _sessionStorage = new Mock<ILoadBalancerStickySessionStorage>();
         _sessionStorage
-            .Setup(x => x.TryGetSession(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
-            .Returns((string key, out StickySession session) => _sessions.TryGetValue(key, out session));
+            .Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string key, CancellationToken _) =>
+                _sessions.TryGetValue(key, out var session) ? session : null);
         _sessionStorage
-            .Setup(x => x.SetSession(It.IsAny<string>(), It.IsAny<StickySession>(), It.IsAny<TimeSpan>()))
-            .Callback((string key, StickySession session, TimeSpan _) => _sessions[key] = session);
+            .Setup(x => x.SetAsync(
+                It.IsAny<string>(),
+                It.IsAny<StickySession>(),
+                It.IsAny<TimeSpan>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string key, StickySession session, TimeSpan _, CancellationToken _) =>
+            {
+                _sessions[key] = session;
+                return Task.CompletedTask;
+            });
         _sessionStorage
-            .Setup(x => x.TryRemove(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
-            .Returns((string key, out StickySession session) => _sessions.Remove(key, out session));
+            .Setup(x => x.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string key, CancellationToken _) =>
+            {
+                _sessions.Remove(key);
+                return Task.CompletedTask;
+            });
         _stickySessions = new TestableCookieStickySessions(
             _loadBalancer.Object,
             new LoadBalancerOptions(nameof(CookieStickySessions), "sessionid", _defaultExpiryInMs),
@@ -86,10 +99,11 @@ public sealed class CookieStickySessionsTests : UnitTest
         Assert.Equal(secondHostAndPort.Data.DownstreamHost, firstHostAndPort.Data.DownstreamHost);
         Assert.Equal(secondHostAndPort.Data.DownstreamPort, firstHostAndPort.Data.DownstreamPort);
         _sessionStorage.Verify(
-            x => x.SetSession(
+            x => x.SetAsync(
                 It.IsAny<string>(),
                 It.IsAny<StickySession>(),
-                TimeSpan.FromMilliseconds(_defaultExpiryInMs)),
+                TimeSpan.FromMilliseconds(_defaultExpiryInMs),
+                It.IsAny<CancellationToken>()),
             Times.Exactly(2));
     }
 
@@ -158,9 +172,9 @@ public sealed class CookieStickySessionsTests : UnitTest
         await _stickySessions.LeaseAsync(_httpContext);
 
         // Assert
-        _sessionStorage.Verify(x => x.TryRemove(
+        _sessionStorage.Verify(x => x.RemoveAsync(
             It.Is<string>(key => key.EndsWith(":321")),
-            out It.Ref<StickySession>.IsAny), Times.Once);
+            It.IsAny<CancellationToken>()), Times.Once);
         _loadBalancer.Verify(x => x.LeaseAsync(_httpContext), Times.Once);
         _loadBalancer.Verify(x => x.Release(It.IsAny<ServiceHostAndPort>()), Times.Never);
     }
@@ -178,25 +192,27 @@ public sealed class CookieStickySessionsTests : UnitTest
         await _stickySessions.LeaseAsync(_httpContext);
 
         // Assert
-        _sessionStorage.Verify(x => x.SetSession(
+        _sessionStorage.Verify(x => x.SetAsync(
             It.Is<string>(key => key.EndsWith(":321")),
             It.IsAny<StickySession>(),
-            TimeSpan.FromMilliseconds(_defaultExpiryInMs)), Times.Once);
+            TimeSpan.FromMilliseconds(_defaultExpiryInMs),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     [Trait("PR", "1405")]
     [Trait("Feat", "1408")]
-    public void Should_update_injected_session_storage()
+    public async Task Should_update_injected_session_storage()
     {
         var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
 
-        _stickySessions.InvokeUpdate(session.Key, session);
+        await _stickySessions.InvokeUpdate(session.Key, session);
 
-        _sessionStorage.Verify(x => x.SetSession(
+        _sessionStorage.Verify(x => x.SetAsync(
             session.Key,
             session,
-            TimeSpan.FromMilliseconds(_defaultExpiryInMs)), Times.Once);
+            TimeSpan.FromMilliseconds(_defaultExpiryInMs),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -222,14 +238,14 @@ public sealed class CookieStickySessionsTests : UnitTest
     [Fact]
     [Trait("PR", "1405")]
     [Trait("Feat", "1408")]
-    public void Should_throw_when_update_cannot_acquire_storage_lock()
+    public async Task Should_throw_when_update_cannot_acquire_storage_lock()
     {
         var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
         var locker = GetStorageLock();
         locker.Wait();
         try
         {
-            Assert.Throws<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
+            await Assert.ThrowsAsync<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
         }
         finally
         {
@@ -300,8 +316,8 @@ public sealed class CookieStickySessionsTests : UnitTest
         {
         }
 
-        public void InvokeUpdate(string key, StickySession value)
-            => Update(key, value);
+        public Task InvokeUpdate(string key, StickySession value)
+            => UpdateAsync(key, value);
     }
 }
 

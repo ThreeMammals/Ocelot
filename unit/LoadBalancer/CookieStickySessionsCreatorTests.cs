@@ -59,8 +59,8 @@ public class CookieStickySessionsCreatorTests : UnitTest
             new("service", new ServiceHostAndPort("host", 80), string.Empty, string.Empty, Array.Empty<string>()),
         });
         _sessionStorage
-            .Setup(x => x.TryGetSession(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
-            .Returns(false);
+            .Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((StickySession)null);
 
         var loadBalancer = _creator.Create(route, _serviceProvider.Object).Data;
 
@@ -68,10 +68,11 @@ public class CookieStickySessionsCreatorTests : UnitTest
         await loadBalancer.LeaseAsync(context);
 
         // Assert
-        _sessionStorage.Verify(x => x.SetSession(
+        _sessionStorage.Verify(x => x.SetAsync(
             It.IsAny<string>(),
             It.IsAny<StickySession>(),
-            It.IsAny<TimeSpan>()), Times.Once);
+            It.IsAny<TimeSpan>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

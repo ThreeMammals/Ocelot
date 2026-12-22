@@ -3,6 +3,8 @@ using Ocelot.LoadBalancer.Interfaces;
 
 namespace Ocelot.LoadBalancer;
 
+#nullable enable
+
 public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
 {
     private const string CacheKeyPrefix = "Ocelot:StickySession:";
@@ -11,34 +13,35 @@ public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
     public MemoryCacheStickySessionStorage(IMemoryCache memoryCache)
         => _memoryCache = memoryCache;
 
-    public bool TryGetSession(string key, out StickySession session)
-        => _memoryCache.TryGetValue(GetCacheKey(key), out session);
-
-    public void SetSession(string key, StickySession session, TimeSpan expiration)
+    public Task<StickySession?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        _memoryCache.TryGetValue(GetCacheKey(key), out StickySession? session);
+        return Task.FromResult(session);
+    }
+
+    public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = GetCacheKey(key);
         if (expiration <= TimeSpan.Zero)
         {
             _memoryCache.Remove(cacheKey);
-            return;
+            return Task.CompletedTask;
         }
 
         _memoryCache.Set(
             cacheKey,
             session,
             new MemoryCacheEntryOptions().SetAbsoluteExpiration(expiration));
+        return Task.CompletedTask;
     }
 
-    public bool TryRemove(string key, out StickySession session)
+    public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        var cacheKey = GetCacheKey(key);
-        if (!_memoryCache.TryGetValue(cacheKey, out session))
-        {
-            return false;
-        }
-
-        _memoryCache.Remove(cacheKey);
-        return true;
+        cancellationToken.ThrowIfCancellationRequested();
+        _memoryCache.Remove(GetCacheKey(key));
+        return Task.CompletedTask;
     }
 
     private static string GetCacheKey(string key) => $"{CacheKeyPrefix}{key}";

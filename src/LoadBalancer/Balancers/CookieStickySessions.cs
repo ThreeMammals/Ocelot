@@ -48,7 +48,8 @@ public class CookieStickySessions : ILoadBalancer
         var serviceName = route.LoadBalancerKey;
         var cookie = httpContext.Request.Cookies[_options.Key];
         var key = $"{serviceName}:{cookie}";
-        if (!await Locker.WaitAsync(LockTimeout))
+        var cancellationToken = httpContext.RequestAborted;
+        if (!await Locker.WaitAsync(LockTimeout, cancellationToken))
         {
             var error = new RequestTimedOutError(new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock."));
             return new ErrorResponse<ServiceHostAndPort>(error);
@@ -56,17 +57,18 @@ public class CookieStickySessions : ILoadBalancer
 
         try
         {
-            if (_storage.TryGetSession(key, out StickySession cached))
+            var cached = await _storage.GetAsync(key, cancellationToken);
+            if (cached != null)
             {
                 var now = DateTime.UtcNow;
                 if (cached.Expiry > now)
                 {
                     var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_options.ExpiryInMs), key);
-                    UpdateLocked(key, updated);
+                    await UpdateLockedAsync(key, updated, cancellationToken);
                     return new OkResponse<ServiceHostAndPort>(updated.HostAndPort);
                 }
 
-                _storage.TryRemove(key, out _);
+                await _storage.RemoveAsync(key, cancellationToken);
             }
 
             // There is no value in the store, so lease it now!
@@ -75,7 +77,7 @@ public class CookieStickySessions : ILoadBalancer
                 return new ErrorResponse<ServiceHostAndPort>(next.Errors);
 
             var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_options.ExpiryInMs), key);
-            UpdateLocked(key, ss);
+            await UpdateLockedAsync(key, ss, cancellationToken);
             return new OkResponse<ServiceHostAndPort>(next.Data);
         }
         finally
@@ -84,14 +86,14 @@ public class CookieStickySessions : ILoadBalancer
         }
     }
 
-    protected void Update(string key, StickySession value)
+    protected async Task UpdateAsync(string key, StickySession value, CancellationToken cancellationToken = default)
     {
-        if (!Locker.Wait(LockTimeout))
+        if (!await Locker.WaitAsync(LockTimeout, cancellationToken))
             throw new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock.");
 
         try
         {
-            UpdateLocked(key, value);
+            await UpdateLockedAsync(key, value, cancellationToken);
         }
         finally
         {
@@ -99,9 +101,9 @@ public class CookieStickySessions : ILoadBalancer
         }
     }
 
-    private void UpdateLocked(string key, StickySession value)
+    private Task UpdateLockedAsync(string key, StickySession value, CancellationToken cancellationToken)
     {
-        _storage.SetSession(key, value, TimeSpan.FromMilliseconds(_options.ExpiryInMs));
+        return _storage.SetAsync(key, value, TimeSpan.FromMilliseconds(_options.ExpiryInMs), cancellationToken);
     }
 
     public void Release(ServiceHostAndPort hostAndPort)

@@ -1,8 +1,12 @@
 ﻿namespace Ocelot.LoadBalancer.Interfaces;
 
+#nullable enable
+
 public interface ILoadBalancerStickySessionStorage
 {
-    bool TryGetSession(string key, out StickySession session);
-    void SetSession(string key, StickySession session, TimeSpan expiration);
-    bool TryRemove(string key, out StickySession session);
+    Task<StickySession?> GetAsync(string key, CancellationToken cancellationToken = default);
+
+    Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default);
+
+    Task RemoveAsync(string key, CancellationToken cancellationToken = default);
 }
