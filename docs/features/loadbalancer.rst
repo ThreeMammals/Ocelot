@@ -228,9 +228,7 @@ To share sticky-session state between multiple Ocelot instances, configure an ``
 
   builder.Services
       .AddOcelot(builder.Configuration)
-      .AddSingleton<
-          ILoadBalancerStickySessionStorage,
-          DistributedCacheStickySessionStorage>();
+      .AddStickySessionStorage<DistributedCacheStickySessionStorage>();
 
 ``DistributedCacheStickySessionStorage`` serializes the downstream host, port, scheme, and expiration into the configured ``IDistributedCache``.
 The cache provider owns entry expiration, while ``CookieStickySessions`` also checks the stored expiration defensively.
@@ -241,7 +239,7 @@ To use another custom storage implementation, register it after ``AddOcelot``:
 
   builder.Services
       .AddOcelot(builder.Configuration)
-      .AddSingleton<ILoadBalancerStickySessionStorage, MyStickySessionStorage>();
+      .AddStickySessionStorage<MyStickySessionStorage>();
 
 Your custom implementation can store sessions in a distributed system so that sticky-session state is shared by multiple Ocelot instances.
 Custom implementations must be thread-safe, honor cancellation, and enforce the expiration supplied to ``SetAsync`` because expiration is owned by the storage provider rather than by the load balancer.

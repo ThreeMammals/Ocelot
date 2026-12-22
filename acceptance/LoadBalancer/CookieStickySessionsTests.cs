@@ -4,7 +4,6 @@ using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
-using Ocelot.LoadBalancer.Interfaces;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -197,11 +196,9 @@ public sealed class CookieStickySessionsTests : Steps
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(services =>
         {
-            services.AddOcelot();
             services.AddDistributedMemoryCache();
-            services.AddSingleton<
-                ILoadBalancerStickySessionStorage,
-                DistributedCacheStickySessionStorage>();
+            services.AddOcelot()
+                .AddStickySessionStorage<DistributedCacheStickySessionStorage>();
         });
 
         await WhenIGetUrlOnTheApiGatewayMultipleTimes("/", requests, cookieName, "distributed");

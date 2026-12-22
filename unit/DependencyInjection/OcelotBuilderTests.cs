@@ -204,6 +204,34 @@ public class OcelotBuilderTests : UnitTest
     }
 
     [Fact]
+    public void AddLoadBalancerStickySessionStorage_RegistersCustomImplementation()
+    {
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        var actual = _ocelotBuilder.AddLoadBalancerStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    [Fact]
+    public void AddStickySessionStorage_RegistersCustomImplementation()
+    {
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        var actual = _ocelotBuilder.AddStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    [Fact]
     public void AddOcelot_RegistersConfiguredDynamicRouter()
     {
         // Arrange
@@ -321,6 +349,18 @@ public class OcelotBuilderTests : UnitTest
         public ServiceInfo GetServiceName() => new(string.Empty);
         public ServiceInfo GetServiceName(string upstreamUrlPath) => new(string.Empty);
         public object SetServiceName(object state, ServiceInfo service) => state;
+    }
+
+    private sealed class FakeStickySessionStorage : ILoadBalancerStickySessionStorage
+    {
+        public Task<StickySession> GetAsync(string key, CancellationToken cancellationToken = default)
+            => Task.FromResult<StickySession>(null);
+
+        public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 
     [Fact]

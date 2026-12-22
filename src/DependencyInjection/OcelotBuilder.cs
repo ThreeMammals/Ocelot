@@ -258,6 +258,17 @@ public class OcelotBuilder : IOcelotBuilder
         return this;
     }
 
+    public IOcelotBuilder AddLoadBalancerStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage
+    {
+        Services.AddOcelotLoadBalancerStickySessionStorage<T>();
+        return this;
+    }
+
+    public IOcelotBuilder AddStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage
+        => AddLoadBalancerStickySessionStorage<T>();
+
     /// <summary>
     /// Adds a <see cref="DelegatingHandler"/> of the <paramref name="delegateType"/> type as a transient service, with the <paramref name="global"/> option to make the handler globally available.
     /// </summary>
