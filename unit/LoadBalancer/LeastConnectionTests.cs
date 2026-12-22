@@ -20,6 +20,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_be_able_to_lease_and_release_concurrently()
     {
         const string ServiceName = "products";
@@ -40,6 +42,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_handle_service_returning_to_available()
     {
         const string ServiceName = "products";
@@ -53,9 +57,9 @@ public class LeastConnectionTests : UnitTest
         _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
 
         var hostAndPortOne = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortOne.Data.DownstreamHost.ShouldBe("127.0.0.1");
+        Assert.Equal("127.0.0.1", hostAndPortOne.Data.DownstreamHost);
         var hostAndPortTwo = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortTwo.Data.DownstreamHost.ShouldBe("127.0.0.2");
+        Assert.Equal("127.0.0.2", hostAndPortTwo.Data.DownstreamHost);
         _leastConnection.Release(hostAndPortOne.Data);
         _leastConnection.Release(hostAndPortTwo.Data);
 
@@ -65,9 +69,9 @@ public class LeastConnectionTests : UnitTest
         };
 
         hostAndPortOne = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortOne.Data.DownstreamHost.ShouldBe("127.0.0.1");
+        Assert.Equal("127.0.0.1", hostAndPortOne.Data.DownstreamHost);
         hostAndPortTwo = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortTwo.Data.DownstreamHost.ShouldBe("127.0.0.1");
+        Assert.Equal("127.0.0.1", hostAndPortTwo.Data.DownstreamHost);
         _leastConnection.Release(hostAndPortOne.Data);
         _leastConnection.Release(hostAndPortTwo.Data);
 
@@ -78,9 +82,9 @@ public class LeastConnectionTests : UnitTest
         };
 
         hostAndPortOne = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortOne.Data.DownstreamHost.ShouldBe("127.0.0.1");
+        Assert.Equal("127.0.0.1", hostAndPortOne.Data.DownstreamHost);
         hostAndPortTwo = await _leastConnection.LeaseAsync(_httpContext);
-        hostAndPortTwo.Data.DownstreamHost.ShouldBe("127.0.0.2");
+        Assert.Equal("127.0.0.2", hostAndPortTwo.Data.DownstreamHost);
         _leastConnection.Release(hostAndPortOne.Data);
         _leastConnection.Release(hostAndPortTwo.Data);
     }
@@ -93,6 +97,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_get_next_url()
     {
         // Arrange
@@ -108,11 +114,13 @@ public class LeastConnectionTests : UnitTest
         var result = await _leastConnection.LeaseAsync(_httpContext);
 
         // Assert
-        result.Data.DownstreamHost.ShouldBe(hostAndPort.DownstreamHost);
-        result.Data.DownstreamPort.ShouldBe(hostAndPort.DownstreamPort);
+        Assert.Equal(hostAndPort.DownstreamHost, result.Data.DownstreamHost);
+        Assert.Equal(hostAndPort.DownstreamPort, result.Data.DownstreamPort);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_serve_from_service_with_least_connections()
     {
         const string ServiceName = "products";
@@ -127,18 +135,20 @@ public class LeastConnectionTests : UnitTest
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[0].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[0].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[2].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[2].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_build_connections_per_service()
     {
         const string ServiceName = "products";
@@ -152,22 +162,24 @@ public class LeastConnectionTests : UnitTest
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[0].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[0].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[0].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[0].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_release_connection()
     {
         const string ServiceName = "products";
@@ -181,29 +193,31 @@ public class LeastConnectionTests : UnitTest
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[0].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[0].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[0].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[0].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
 
         //release this so 2 should have 1 connection and we should get 2 back as our next host and port
         _leastConnection.Release(availableServices[1].HostAndPort);
 
         response = await _leastConnection.LeaseAsync(_httpContext);
 
-        response.Data.DownstreamHost.ShouldBe(availableServices[1].HostAndPort.DownstreamHost);
+        Assert.Equal(availableServices[1].HostAndPort.DownstreamHost, response.Data.DownstreamHost);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_error_if_services_are_null()
     {
         // Arrange
@@ -215,11 +229,13 @@ public class LeastConnectionTests : UnitTest
         var result = await _leastConnection.LeaseAsync(_httpContext);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.Errors[0].ShouldBeOfType<ServicesAreNullError>();
+        Assert.True(result.IsError);
+        Assert.IsType<ServicesAreNullError>(result.Errors[0]);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_return_error_if_services_are_empty()
     {
         // Arrange
@@ -230,11 +246,13 @@ public class LeastConnectionTests : UnitTest
         var result = await _leastConnection.LeaseAsync(_httpContext);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.Errors[0].ShouldBeOfType<ServicesAreNullError>();
+        Assert.True(result.IsError);
+        Assert.IsType<ServicesAreNullError>(result.Errors[0]);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task OnLeased()
     {
         // Arrange
@@ -249,9 +267,9 @@ public class LeastConnectionTests : UnitTest
         var result = await leastConnection.LeaseAsync(_httpContext);
 
         // Assert
-        leastConnection.Events.ShouldNotBeEmpty();
-        var args = leastConnection.Events[0].ShouldNotBeNull();
-        args.Service.Name.ShouldBe(ServiceName);
+        Assert.NotEmpty(leastConnection.Events);
+        var args = Assert.Single(leastConnection.Events);
+        Assert.Equal(ServiceName, args.Service.Name);
     }
 }
 
