@@ -21,6 +21,7 @@ using Ocelot.Configuration.File;
 using Ocelot.Configuration.Repository;
 using Ocelot.DependencyInjection;
 using Ocelot.Infrastructure;
+using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Creators;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
@@ -671,6 +672,7 @@ public class OcelotBuilderTests : UnitTest
         creators.Count(c => c.GetType() == typeof(CookieStickySessionsCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(LeastConnectionCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>)).ShouldBe(1);
+        _serviceProvider.GetRequiredService<IStickySessionStorage>().ShouldBeOfType<InMemoryStickySessionStorage>();
 
         // Call Create
         var creator = creators.Single(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>));

@@ -1,9 +1,14 @@
-﻿using Ocelot.Configuration;
+﻿using Microsoft.AspNetCore.Http;
+using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
+using Ocelot.Infrastructure;
 using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Creators;
+using Ocelot.LoadBalancer.Interfaces;
+using Ocelot.Middleware;
 using Ocelot.ServiceDiscovery.Providers;
+using Ocelot.Values;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
@@ -11,11 +16,12 @@ public class CookieStickySessionsCreatorTests : UnitTest
 {
     private readonly CookieStickySessionsCreator _creator;
     private readonly Mock<IServiceDiscoveryProvider> _serviceProvider;
+    private readonly Mock<IStickySessionStorage> _sessionStorage;
 
     public CookieStickySessionsCreatorTests()
     {
-        var sessionStorage = new InMemoryStickySessionStorage();
-        _creator = new(sessionStorage);
+        _sessionStorage = new();
+        _creator = new(_sessionStorage.Object);
         _serviceProvider = new();
     }
 
@@ -32,6 +38,33 @@ public class CookieStickySessionsCreatorTests : UnitTest
 
         // Assert
         loadBalancer.Data.ShouldBeOfType<CookieStickySessions>();
+    }
+
+    [Fact]
+    public async Task Should_pass_session_storage_to_created_load_balancer()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey("route")
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(CookieStickySessions), "sessionid", 1000))
+            .Build();
+        var context = new DefaultHttpContext();
+        context.Items.UpsertDownstreamRoute(route);
+        _serviceProvider.Setup(x => x.GetAsync()).ReturnsAsync(new List<Service>
+        {
+            new("service", new ServiceHostAndPort("host", 80), string.Empty, string.Empty, Array.Empty<string>()),
+        });
+        _sessionStorage
+            .Setup(x => x.TryGetSession(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
+            .Returns(false);
+
+        var loadBalancer = _creator.Create(route, _serviceProvider.Object).Data;
+
+        // Act
+        await loadBalancer.LeaseAsync(context);
+
+        // Assert
+        _sessionStorage.Verify(x => x.SetSession(It.IsAny<string>(), It.IsAny<StickySession>()), Times.Once);
     }
 
     [Fact]

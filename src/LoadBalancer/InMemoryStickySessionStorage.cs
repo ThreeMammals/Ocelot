@@ -7,7 +7,7 @@ public class InMemoryStickySessionStorage : IStickySessionStorage
     private readonly ConcurrentDictionary<string, StickySession> _storage;
 
     public InMemoryStickySessionStorage()
-        => _storage = new();
+        => _storage = new(Environment.ProcessorCount, 100);
 
     public bool TryGetSession(string key, out StickySession session)
         => _storage.TryGetValue(key, out session);
