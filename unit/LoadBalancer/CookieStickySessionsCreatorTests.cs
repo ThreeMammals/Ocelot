@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.Infrastructure;
@@ -26,6 +26,8 @@ public class CookieStickySessionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_return_instance_of_expected_load_balancer_type()
     {
         // Arrange
@@ -37,10 +39,12 @@ public class CookieStickySessionsCreatorTests : UnitTest
         var loadBalancer = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        loadBalancer.Data.ShouldBeOfType<CookieStickySessions>();
+        Assert.IsType<CookieStickySessions>(loadBalancer.Data);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Should_pass_session_storage_to_created_load_balancer()
     {
         // Arrange
@@ -68,9 +72,11 @@ public class CookieStickySessionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Should_return_expected_name()
     {
         // Arrange, Act, Assert
-        _creator.Type.ShouldBe(nameof(CookieStickySessions));
+        Assert.Equal(nameof(CookieStickySessions), _creator.Type);
     }
 }
