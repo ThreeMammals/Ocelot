@@ -56,8 +56,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_call_scoped_data_repository_correctly()
     {
         Arrange();
@@ -76,8 +76,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_pipeline_error_if_cannot_get_load_balancer()
     {
         Arrange();
@@ -100,8 +100,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_pipeline_error_if_cannot_get_least()
     {
         Arrange();
@@ -121,8 +121,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_scheme()
     {
         Arrange();
@@ -142,8 +142,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task ShouldNot_LogDebug_WhenNextMiddlewareThrownException()
     {
         Arrange();
