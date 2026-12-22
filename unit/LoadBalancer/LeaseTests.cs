@@ -1,4 +1,4 @@
-﻿using Ocelot.LoadBalancer;
+using Ocelot.LoadBalancer;
 using Ocelot.Values;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -6,6 +6,8 @@ namespace Ocelot.UnitTests.LoadBalancer;
 public class LeaseTests
 {
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor()
     {
         // Arrange, Act
@@ -17,6 +19,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor_Lease()
     {
         // Arrange
@@ -32,6 +36,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor_ServiceHostAndPort()
     {
         // Arrange
@@ -47,6 +53,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Ctor_Init()
     {
         // Arrange
@@ -63,6 +71,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Null()
     {
         // Arrange, Act
@@ -74,6 +84,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void ToString_HostPlusConnections()
     {
         // Arrange
@@ -88,6 +100,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Equals_object()
     {
         // Arrange, Act, Assert
@@ -110,6 +124,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Equals_Lease()
     {
         // Arrange, Act, Assert : false
@@ -124,6 +140,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Op_Inequality_Lease_Lease()
     {
         // Arrange, Act, Assert : true
@@ -138,6 +156,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Op_Inequality_ServiceHostAndPort_Lease()
     {
         // Arrange, Act, Assert : false
@@ -152,6 +172,8 @@ public class LeaseTests
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void Op_Inequality_Lease_ServiceHostAndPort()
     {
         // Arrange, Act, Assert : false
