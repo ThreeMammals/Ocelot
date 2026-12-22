@@ -11,10 +11,10 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     private readonly LoadBalancerOptionsCreator _creator = new();
 
     [Theory]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Should_create(bool isNull)
     {
         // Arrange
@@ -36,8 +36,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromRoute_NullChecks()
@@ -56,8 +54,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromRoute()
@@ -85,8 +81,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromDynamicRoute_NullChecks()
@@ -105,8 +99,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromDynamicRoute()
@@ -134,8 +126,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected_NullCheck()
@@ -157,8 +147,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected()
@@ -224,8 +212,6 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected_NoOptions()
@@ -244,11 +230,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
-
     public void Merge_NullCheck()
     {
         // Arrange
@@ -273,12 +256,10 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Theory]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    [Trait("PR", "2324")]
-    [Trait("Feat", "2319")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Merge(bool isDef)
     {
         // Arrange
