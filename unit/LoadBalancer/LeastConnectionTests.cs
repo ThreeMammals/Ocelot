@@ -20,8 +20,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_be_able_to_lease_and_release_concurrently()
     {
         const string ServiceName = "products";
@@ -42,8 +42,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_handle_service_returning_to_available()
     {
         const string ServiceName = "products";
@@ -97,8 +97,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_get_next_url()
     {
         // Arrange
@@ -119,8 +119,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_serve_from_service_with_least_connections()
     {
         const string ServiceName = "products";
@@ -147,8 +147,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_build_connections_per_service()
     {
         const string ServiceName = "products";
@@ -178,8 +178,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_release_connection()
     {
         const string ServiceName = "products";
@@ -216,8 +216,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_services_are_null()
     {
         // Arrange
@@ -234,8 +234,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_services_are_empty()
     {
         // Arrange
@@ -251,8 +251,8 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public async Task OnLeased()
     {
         // Arrange
