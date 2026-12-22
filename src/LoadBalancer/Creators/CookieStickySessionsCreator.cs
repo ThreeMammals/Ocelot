@@ -18,7 +18,7 @@ public class CookieStickySessionsCreator : ILoadBalancerCreator
         var options = route.LoadBalancerOptions;
         var loadBalancer = new RoundRobin(serviceProvider.GetAsync, route.LoadBalancerKey);
         return new OkResponse<ILoadBalancer>(
-            new CookieStickySessions(loadBalancer, options.Key, options.ExpiryInMs, _sessionStorage));
+            new CookieStickySessions(loadBalancer, options, _sessionStorage));
     }
 
     public string Type => nameof(CookieStickySessions);

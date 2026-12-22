@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
@@ -40,8 +41,7 @@ public sealed class CookieStickySessionsTests : UnitTest
             .Returns((string key, out StickySession session) => _sessions.Remove(key, out session));
         _stickySessions = new TestableCookieStickySessions(
             _loadBalancer.Object,
-            "sessionid",
-            _defaultExpiryInMs,
+            new LoadBalancerOptions(nameof(CookieStickySessions), "sessionid", _defaultExpiryInMs),
             _sessionStorage.Object);
     }
 
@@ -294,10 +294,9 @@ public sealed class CookieStickySessionsTests : UnitTest
     {
         public TestableCookieStickySessions(
             ILoadBalancer loadBalancer,
-            string cookieName,
-            int keyExpiryInMs,
+            LoadBalancerOptions options,
             IStickySessionStorage storage)
-            : base(loadBalancer, cookieName, keyExpiryInMs, storage)
+            : base(loadBalancer, options, storage)
         {
         }
 

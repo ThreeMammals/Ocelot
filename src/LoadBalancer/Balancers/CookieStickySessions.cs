@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Ocelot.Configuration;
 using Ocelot.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
@@ -25,8 +26,7 @@ public class CookieStickySessions : ILoadBalancer
         DefSessionExpiryMilliseconds = DefSessionExpiryMinutes * (int)TimeSpan.MillisecondsPerMinute;
     }
 
-    private readonly int _keyExpiryInMs;
-    private readonly string _cookieName;
+    private readonly LoadBalancerOptions _options;
     private readonly ILoadBalancer _loadBalancer;
 
     private static readonly SemaphoreSlim Locker = new(1, 1);
@@ -35,10 +35,9 @@ public class CookieStickySessions : ILoadBalancer
 
     public string Type => nameof(CookieStickySessions);
 
-    public CookieStickySessions(ILoadBalancer loadBalancer, string cookieName, int keyExpiryInMs, IStickySessionStorage storage)
+    public CookieStickySessions(ILoadBalancer loadBalancer, LoadBalancerOptions options, IStickySessionStorage storage)
     {
-        _cookieName = cookieName;
-        _keyExpiryInMs = keyExpiryInMs;
+        _options = options;
         _loadBalancer = loadBalancer;
         _storage = storage;
     }
@@ -47,7 +46,7 @@ public class CookieStickySessions : ILoadBalancer
     {
         var route = httpContext.Items.DownstreamRoute();
         var serviceName = route.LoadBalancerKey;
-        var cookie = httpContext.Request.Cookies[_cookieName];
+        var cookie = httpContext.Request.Cookies[_options.Key];
         var key = $"{serviceName}:{cookie}";
         if (!Locker.Wait(LockTimeout))
         {
@@ -62,7 +61,7 @@ public class CookieStickySessions : ILoadBalancer
                 var now = DateTime.UtcNow;
                 if (cached.Expiry > now)
                 {
-                    var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_keyExpiryInMs), key);
+                    var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_options.ExpiryInMs), key);
                     UpdateLocked(key, updated);
                     return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(updated.HostAndPort));
                 }
@@ -75,7 +74,7 @@ public class CookieStickySessions : ILoadBalancer
             if (next.IsError)
                 return Task.FromResult<Response<ServiceHostAndPort>>(new ErrorResponse<ServiceHostAndPort>(next.Errors));
 
-            var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_keyExpiryInMs), key);
+            var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_options.ExpiryInMs), key);
             UpdateLocked(key, ss);
             return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(next.Data));
         }
@@ -102,7 +101,7 @@ public class CookieStickySessions : ILoadBalancer
 
     private void UpdateLocked(string key, StickySession value)
     {
-        _storage.SetSession(key, value, TimeSpan.FromMilliseconds(_keyExpiryInMs));
+        _storage.SetSession(key, value, TimeSpan.FromMilliseconds(_options.ExpiryInMs));
     }
 
     public void Release(ServiceHostAndPort hostAndPort)
