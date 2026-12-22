@@ -16,8 +16,8 @@ public class RoundRobinTests : UnitTest
     private readonly DefaultHttpContext _httpContext = new();
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Lease_LoopThroughIndexRangeOnce_ShouldGetNextAddress()
     {
         // Arrange
@@ -39,9 +39,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    [Trait("Feat", "336")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Lease_LoopThroughIndexRangeIndefinitelyButOneSecond_ShouldGoBackToFirstAddressAfterFinishedLast()
     {
         // Arrange
@@ -66,9 +65,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    [Trait("Bug", "2110")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Lease_SelectedServiceIsNull_ShouldReturnError()
     {
         // Arrange
@@ -95,9 +93,8 @@ public class RoundRobinTests : UnitTest
     //[InlineData(7, 100)]
     [InlineData(3, 100)]
     [Theory]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    [Trait("Feat", "2110")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Lease_LoopThroughIndexRangeIndefinitelyUnderHighLoad_ShouldDistributeIndexValuesUniformly(int totalServices, int totalThreads)
     {
         // Arrange
@@ -123,8 +120,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public async Task OnLeased()
     {
         // Arrange
@@ -146,10 +143,10 @@ public class RoundRobinTests : UnitTest
     }
 
     [Theory]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public async Task LeaseAsync_ServicesAreEmpty_ServicesAreEmptyError(bool isNull)
     {
         // Arrange
@@ -167,8 +164,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public async Task Release()
     {
         // Arrange
@@ -185,8 +182,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void TryScanNext()
     {
         // Arrange
@@ -214,10 +211,10 @@ public class RoundRobinTests : UnitTest
     }
 
     [Theory]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Update_CanIncreaseConnections(bool increase)
     {
         var method = typeof(RoundRobin).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
