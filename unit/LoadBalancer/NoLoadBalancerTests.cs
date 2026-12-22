@@ -18,8 +18,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_host_and_port()
     {
         // Arrange
@@ -38,8 +38,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_no_services()
     {
         // Arrange, Act
@@ -50,8 +50,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_no_services_then_when_services_available_return_host_and_port()
     {
         // Arrange
@@ -73,8 +73,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_null_services()
     {
         // Arrange
@@ -88,8 +88,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Release()
     {
         // Arrange
