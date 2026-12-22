@@ -11,6 +11,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     private readonly LoadBalancerOptionsCreator _creator = new();
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
     public void Should_create(bool isNull)
@@ -28,12 +30,14 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
         var result = _creator.Create(options);
 
         // Assert
-        result.Type.ShouldBe(isNull ? "NoLoadBalancer" : "test");
-        result.Key.ShouldBe(isNull ? null : "west");
-        result.ExpiryInMs.ShouldBe(isNull ? 0 : 1);
+        Assert.Equal(isNull ? "NoLoadBalancer" : "test", result.Type);
+        Assert.Equal(isNull ? null : "west", result.Key);
+        Assert.Equal(isNull ? 0 : 1, result.ExpiryInMs);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromRoute_NullChecks()
@@ -52,6 +56,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromRoute()
@@ -79,6 +85,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromDynamicRoute_NullChecks()
@@ -97,6 +105,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void Create_FromDynamicRoute()
@@ -124,6 +134,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected_NullCheck()
@@ -145,6 +157,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected()
@@ -161,7 +175,7 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
             Expiry = 1,
         };
 
-        // Act, Assert
+        // Act
         var actual = (LoadBalancerOptions)method.Invoke(_creator, [route, options, globalOptions]);
         Assert.Equal("global", actual.Type);
         Assert.Equal("global", actual.Key);
@@ -176,7 +190,7 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
         };
         globalOptions.RouteKeys = ["?"];
 
-        // Act, Assert 2
+        // Act 2
         actual = (LoadBalancerOptions)method.Invoke(_creator, [route, options, globalOptions]);
         Assert.Equal("route", actual.Type);
         Assert.Equal("route", actual.Key);
@@ -210,6 +224,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void CreateProtected_NoOptions()
@@ -228,6 +244,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
 
@@ -238,14 +256,14 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
         FileLoadBalancerOptions options = null;
         FileLoadBalancerOptions globalOptions = null;
 
-        // Act, Assert 1
+        // Act 1
         var wrapper = Assert.Throws<TargetInvocationException>(
             () => method.Invoke(_creator, [null, globalOptions]));
         Assert.IsType<ArgumentNullException>(wrapper.InnerException);
         var actual = (ArgumentNullException)wrapper.InnerException;
         Assert.Equal(nameof(options), actual.ParamName);
 
-        // Act, Assert 2
+        // Act 2
         options = new();
         wrapper = Assert.Throws<TargetInvocationException>(
             () => method.Invoke(_creator, [options, null]));
@@ -255,6 +273,8 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     }
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     [InlineData(false)]
