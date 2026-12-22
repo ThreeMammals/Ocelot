@@ -217,7 +217,25 @@ The default expiration time is 20 minutes, matching the default session timeout 
 The default session storage is registered in Ocelot's dependency injection container as ``ILoadBalancerStickySessionStorage`` backed by ``MemoryCacheStickySessionStorage``.
 It uses the registered ``IMemoryCache`` service and expires entries after the configured session ``Expiry``.
 The expiration is refreshed with every request that uses the same cookie, matching ASP.NET Core session idle-timeout behavior.
-To use a custom storage implementation, register it after ``AddOcelot``:
+The storage contract is asynchronous and accepts a cancellation token so custom providers can avoid blocking request threads.
+
+To share sticky-session state between multiple Ocelot instances, configure an ``IDistributedCache`` provider and replace the default storage implementation:
+
+.. code-block:: csharp
+
+  builder.Services.AddStackExchangeRedisCache(options =>
+      options.Configuration = builder.Configuration.GetConnectionString("Redis"));
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddSingleton<
+          ILoadBalancerStickySessionStorage,
+          DistributedCacheStickySessionStorage>();
+
+``DistributedCacheStickySessionStorage`` serializes the downstream host, port, scheme, and expiration into the configured ``IDistributedCache``.
+The cache provider owns entry expiration, while ``CookieStickySessions`` also checks the stored expiration defensively.
+
+To use another custom storage implementation, register it after ``AddOcelot``:
 
 .. code-block:: csharp
 
@@ -226,7 +244,11 @@ To use a custom storage implementation, register it after ``AddOcelot``:
       .AddSingleton<ILoadBalancerStickySessionStorage, MyStickySessionStorage>();
 
 Your custom implementation can store sessions in a distributed system so that sticky-session state is shared by multiple Ocelot instances.
-Custom implementations must be thread-safe and enforce the expiration supplied to ``SetSession`` because expiration is owned by the storage provider rather than by the load balancer.
+Custom implementations must be thread-safe, honor cancellation, and enforce the expiration supplied to ``SetAsync`` because expiration is owned by the storage provider rather than by the load balancer.
+
+The standard ``IDistributedCache`` abstraction provides shared, best-effort state but does not guarantee atomic creation for simultaneous first requests across multiple gateway instances.
+Two instances can therefore select different downstream services for the same previously unknown cookie, with the final storage write winning.
+Strict cross-instance consistency requires a provider-specific atomic get-or-create operation.
 
   **Note 1**: If you have multiple routes with the same ``LoadBalancerOptions``, then all of those routes will use the same *load balancer* for their subsequent requests.
   This means the sessions will be stuck across routes.
