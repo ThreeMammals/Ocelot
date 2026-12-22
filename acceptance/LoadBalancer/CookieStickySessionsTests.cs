@@ -159,12 +159,15 @@ public sealed class CookieStickySessionsTests : Steps
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning();
 
-        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        var firstPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
         await Task.Delay(expirationDelayInMs, CancelMe);
-        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        var secondPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
         await Task.Delay(expirationDelayInMs, CancelMe);
-        await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        var thirdPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
 
+        firstPort.ShouldBe(port1);
+        secondPort.ShouldBe(port2);
+        thirdPort.ShouldBe(port1);
         ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond * 2);
         ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
     }
@@ -184,13 +187,18 @@ public sealed class CookieStickySessionsTests : Steps
         return route;
     }
 
-    private async Task WhenIGetUrlOnTheApiGatewayAtHighLoad(string url, int times, string cookie, string value)
+    private async Task<int> WhenIGetUrlOnTheApiGatewayAtHighLoad(string url, int times, string cookie, string value)
     {
         var watcher = Stopwatch.StartNew();
-        await WhenIGetUrlOnTheApiGatewayMultipleTimes(url, times, cookie, value);
+        var tasks = Enumerable.Range(0, times)
+            .Select(_ => GetDownstreamPortTask(url, cookie, value))
+            .ToArray();
+        var ports = await Task.WhenAll(tasks);
         watcher.Stop();
 
         watcher.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
+        ports.All(port => port == ports[0]).ShouldBeTrue();
+        return ports[0];
     }
 
     private Task WhenIGetUrlOnTheApiGatewayMultipleTimes(string url, int times, string cookie, string value)
@@ -212,6 +220,14 @@ public sealed class CookieStickySessionsTests : Steps
         count.ShouldBeGreaterThan(0);
     }
 
+    private async Task<int> GetDownstreamPortTask(string url, string cookie, string value)
+    {
+        var response = await WhenIGetUrlOnTheApiGateway(url, cookie, value);
+        response.EnsureSuccessStatusCode();
+        var port = int.Parse(response.Headers.GetValues("X-Downstream-Port").Single());
+        return port;
+    }
+
     private void ThenServiceShouldHaveBeenCalledTimes(int index, int times)
     {
         _counters[index].ShouldBe(times);
@@ -230,6 +246,7 @@ public sealed class CookieStickySessionsTests : Steps
                     response = _counters[index].ToString();
                 }
 
+                context.Response.Headers["X-Downstream-Port"] = port.ToString();
                 context.Response.StatusCode = (int)HttpStatusCode.OK;
                 await context.Response.WriteAsync(response);
             }
