@@ -123,7 +123,27 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
         _logWarningMessages.ShouldNotBeNull()
             .Count.ShouldBe(1);
         _logger.Verify(x => x.LogWarning(It.IsAny<Func<string>>()),
-            Times.Once());
+            Times.Never);
+        _logger.Verify(x => x.LogWarning(It.IsAny<string>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public void Should_not_return_provider_when_delegate_is_not_registered()
+    {
+        var route = new DownstreamRouteBuilder()
+            .WithServiceName("product")
+            .Build();
+        var serviceConfig = new ServiceProviderConfigurationBuilder()
+            .WithType("Wookie")
+            .Build();
+        _factory = new ServiceDiscoveryProviderFactory(_loggerFactory.Object, _provider);
+
+        WhenIGetTheServiceProvider(serviceConfig, route);
+
+        _result.IsError.ShouldBeTrue();
+        _result.Errors.Count.ShouldBe(1);
+        _logger.Verify(x => x.LogWarning(It.IsAny<string>()), Times.Once);
     }
 
     [Fact]
@@ -167,6 +187,8 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
             .Callback<Func<string>>(myFunc => _logInformationMessages.Add(myFunc.Invoke()));
         _logger.Setup(x => x.LogWarning(It.IsAny<Func<string>>()))
             .Callback<Func<string>>(myFunc => _logWarningMessages.Add(myFunc.Invoke()));
+        _logger.Setup(x => x.LogWarning(It.IsAny<string>()))
+            .Callback<string>(_logWarningMessages.Add);
 
         _result = _factory.Get(serviceConfig, route);
     }

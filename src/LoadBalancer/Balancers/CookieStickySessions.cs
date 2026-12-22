@@ -22,12 +22,7 @@ public class CookieStickySessions : ILoadBalancer
 
     static CookieStickySessions()
     {
-#if NET9_0_OR_GREATER
         DefSessionExpiryMilliseconds = DefSessionExpiryMinutes * (int)TimeSpan.MillisecondsPerMinute;
-#else
-        // TODO Migrate to TimeSpan.MillisecondsPerMinute after net8.0 deprecation
-        DefSessionExpiryMilliseconds = (int)TimeSpan.FromMinutes(DefSessionExpiryMinutes).TotalMilliseconds;
-#endif
     }
 
     private readonly int _keyExpiryInMs;
@@ -35,11 +30,7 @@ public class CookieStickySessions : ILoadBalancer
     private readonly ILoadBalancer _loadBalancer;
     private readonly IBus<StickySession> _bus;
 
-#if NET9_0_OR_GREATER
     private static readonly Lock Locker = new();
-#else
-    private static readonly object Locker = new();
-#endif
     //private static readonly Dictionary<string, StickySession> Stored = new(); // TODO Inject instead of static sharing
     private readonly IStickySessionStorage _storage;
 
