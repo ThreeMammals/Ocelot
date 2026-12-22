@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Errors;
@@ -16,6 +16,8 @@ public class RoundRobinTests : UnitTest
     private readonly DefaultHttpContext _httpContext = new();
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Lease_LoopThroughIndexRangeOnce_ShouldGetNextAddress()
     {
         // Arrange
@@ -28,12 +30,17 @@ public class RoundRobinTests : UnitTest
         var response2 = await roundRobin.LeaseAsync(_httpContext);
 
         // Assert
-        response0.Data.ShouldNotBeNull().ShouldBe(services[0].HostAndPort);
-        response1.Data.ShouldNotBeNull().ShouldBe(services[1].HostAndPort);
-        response2.Data.ShouldNotBeNull().ShouldBe(services[2].HostAndPort);
+        Assert.NotNull(response0.Data);
+        Assert.Equal(services[0].HostAndPort, response0.Data);
+        Assert.NotNull(response1.Data);
+        Assert.Equal(services[1].HostAndPort, response1.Data);
+        Assert.NotNull(response2.Data);
+        Assert.Equal(services[2].HostAndPort, response2.Data);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("Feat", "336")]
     public async Task Lease_LoopThroughIndexRangeIndefinitelyButOneSecond_ShouldGoBackToFirstAddressAfterFinishedLast()
     {
@@ -49,13 +56,18 @@ public class RoundRobinTests : UnitTest
             var response2 = await roundRobin.LeaseAsync(_httpContext);
 
             // Assert
-            response0.Data.ShouldNotBeNull().ShouldBe(services[0].HostAndPort);
-            response1.Data.ShouldNotBeNull().ShouldBe(services[1].HostAndPort);
-            response2.Data.ShouldNotBeNull().ShouldBe(services[2].HostAndPort);
+            Assert.NotNull(response0.Data);
+            Assert.Equal(services[0].HostAndPort, response0.Data);
+            Assert.NotNull(response1.Data);
+            Assert.Equal(services[1].HostAndPort, response1.Data);
+            Assert.NotNull(response2.Data);
+            Assert.Equal(services[2].HostAndPort, response2.Data);
         }
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("Bug", "2110")]
     public async Task Lease_SelectedServiceIsNull_ShouldReturnError()
     {
@@ -66,10 +78,11 @@ public class RoundRobinTests : UnitTest
         // Act
         var response = await roundRobin.LeaseAsync(_httpContext);
 
-        // Assert: Then ServicesAreNullError Is Returned
-        response.ShouldNotBeNull().Data.ShouldBeNull();
-        response.IsError.ShouldBeTrue();
-        response.Errors[0].ShouldBeOfType<ServicesAreNullError>();
+        // Assert
+        Assert.NotNull(response);
+        Assert.Null(response.Data);
+        Assert.True(response.IsError);
+        Assert.IsType<ServicesAreNullError>(response.Errors[0]);
     }
 
     //[InlineData(1, 10)]
@@ -82,6 +95,8 @@ public class RoundRobinTests : UnitTest
     //[InlineData(7, 100)]
     [InlineData(3, 100)]
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [Trait("Feat", "2110")]
     public void Lease_LoopThroughIndexRangeIndefinitelyUnderHighLoad_ShouldDistributeIndexValuesUniformly(int totalServices, int totalThreads)
     {
@@ -97,17 +112,19 @@ public class RoundRobinTests : UnitTest
         var counters = CountServices(services, responses);
 
         // Assert
-        responses.ShouldNotBeNull();
-        responses.Length.ShouldBe(totalThreads);
+        Assert.NotNull(responses);
+        Assert.Equal(totalThreads, responses.Length);
 
         var message = $"All values are [{string.Join(',', counters)}]";
-        counters.Sum().ShouldBe(totalThreads, message);
+        Assert.True(counters.Sum() == totalThreads, message);
 
         message = $"{nameof(bottom)}: {bottom}\n\t{nameof(top)}: {top}\n\tAll values are [{string.Join(',', counters)}]";
-        counters.ShouldAllBe(counter => bottom <= counter && counter <= top, message);
+        Assert.All(counters, counter => Assert.True(counter >= bottom && counter <= top, message));
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task OnLeased()
     {
         // Arrange
@@ -129,6 +146,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task LeaseAsync_ServicesAreEmpty_ServicesAreEmptyError(bool isNull)
@@ -148,6 +167,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public async Task Release()
     {
         // Arrange
@@ -159,11 +180,13 @@ public class RoundRobinTests : UnitTest
         var roundRobin = new RoundRobin(() => Task.FromResult(availableServices), ServiceName);
         var response = await roundRobin.LeaseAsync(_httpContext);
 
-        // Act, Assert
+        // Act
         roundRobin.Release(response.Data);
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     public void TryScanNext()
     {
         // Arrange
@@ -191,6 +214,8 @@ public class RoundRobinTests : UnitTest
     }
 
     [Theory]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
     [InlineData(false)]
     [InlineData(true)]
     public void Update_CanIncreaseConnections(bool increase)
