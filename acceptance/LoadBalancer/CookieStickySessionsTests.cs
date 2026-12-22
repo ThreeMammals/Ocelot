@@ -160,13 +160,18 @@ public sealed class CookieStickySessionsTests : Steps
         GivenOcelotIsRunning();
 
         var firstPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        firstPort.ShouldBe(port1);
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
+
         await Task.Delay(expirationDelayInMs, CancelMe);
         var secondPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        secondPort.ShouldBe(port2);
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond);
+        ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
+
         await Task.Delay(expirationDelayInMs, CancelMe);
         var thirdPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
-
-        firstPort.ShouldBe(port1);
-        secondPort.ShouldBe(port2);
         thirdPort.ShouldBe(port1);
         ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond * 2);
         ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
