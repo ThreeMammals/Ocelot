@@ -35,8 +35,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_no_load_balancer_by_default()
     {
         // Arrange
@@ -54,8 +54,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_matching_load_balancer()
     {
         // Arrange
@@ -74,8 +74,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_if_cannot_find_load_balancer_creator()
     {
         // Arrange
@@ -95,8 +95,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_if_creator_errors()
     {
         // Arrange
@@ -115,8 +115,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_call_service_provider()
     {
         // Arrange
@@ -135,8 +135,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_when_call_to_service_provider_fails()
     {
         // Arrange
