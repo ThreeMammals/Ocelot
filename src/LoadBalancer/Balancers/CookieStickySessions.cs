@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Ocelot.Errors;
-using Ocelot.Infrastructure;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
 using Ocelot.Responses;
@@ -29,7 +28,6 @@ public class CookieStickySessions : ILoadBalancer
     private readonly int _keyExpiryInMs;
     private readonly string _cookieName;
     private readonly ILoadBalancer _loadBalancer;
-    private readonly IBus<StickySession> _bus;
 
     private static readonly SemaphoreSlim Locker = new(1, 1);
     private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(1);
@@ -37,34 +35,12 @@ public class CookieStickySessions : ILoadBalancer
 
     public string Type => nameof(CookieStickySessions);
 
-    public CookieStickySessions(ILoadBalancer loadBalancer, string cookieName, int keyExpiryInMs, IBus<StickySession> bus, IStickySessionStorage storage)
+    public CookieStickySessions(ILoadBalancer loadBalancer, string cookieName, int keyExpiryInMs, IStickySessionStorage storage)
     {
-        _bus = bus;
         _cookieName = cookieName;
         _keyExpiryInMs = keyExpiryInMs;
         _loadBalancer = loadBalancer;
         _storage = storage;
-        _bus.Subscribe(CheckExpiry);
-    }
-
-    private void CheckExpiry(StickySession sticky)
-    {
-        // TODO Get test coverage for this
-        if (!Locker.Wait(LockTimeout))
-            throw new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock.");
-
-        try
-        {
-            if (!_storage.TryGetSession(sticky.Key, out var session) || session.Expiry >= DateTime.UtcNow)
-                return;
-
-            _storage.TryRemove(session.Key, out _);
-            _loadBalancer.Release(session.HostAndPort);
-        }
-        finally
-        {
-            Locker.Release();
-        }
     }
 
     public Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
@@ -72,7 +48,7 @@ public class CookieStickySessions : ILoadBalancer
         var route = httpContext.Items.DownstreamRoute();
         var serviceName = route.LoadBalancerKey;
         var cookie = httpContext.Request.Cookies[_cookieName];
-        var key = $"{serviceName}:{cookie}"; // strong key name because of static store
+        var key = $"{serviceName}:{cookie}";
         if (!Locker.Wait(LockTimeout))
         {
             var error = new RequestTimedOutError(new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock."));
@@ -81,11 +57,17 @@ public class CookieStickySessions : ILoadBalancer
 
         try
         {
-            if (!string.IsNullOrEmpty(key) && _storage.TryGetSession(key, out StickySession cached))
+            if (_storage.TryGetSession(key, out StickySession cached))
             {
-                var updated = new StickySession(cached.HostAndPort, DateTime.UtcNow.AddMilliseconds(_keyExpiryInMs), key);
-                UpdateLocked(key, updated);
-                return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(updated.HostAndPort));
+                var now = DateTime.UtcNow;
+                if (cached.Expiry > now)
+                {
+                    var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_keyExpiryInMs), key);
+                    UpdateLocked(key, updated);
+                    return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(updated.HostAndPort));
+                }
+
+                _storage.TryRemove(key, out _);
             }
 
             // There is no value in the store, so lease it now!
@@ -120,8 +102,7 @@ public class CookieStickySessions : ILoadBalancer
 
     private void UpdateLocked(string key, StickySession value)
     {
-        _storage.SetSession(key, value);
-        _bus.Publish(value, _keyExpiryInMs);
+        _storage.SetSession(key, value, TimeSpan.FromMilliseconds(_keyExpiryInMs));
     }
 
     public void Release(ServiceHostAndPort hostAndPort)
