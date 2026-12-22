@@ -42,16 +42,16 @@ public class CookieStickySessions : ILoadBalancer
         _storage = storage;
     }
 
-    public Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
+    public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
         var route = httpContext.Items.DownstreamRoute();
         var serviceName = route.LoadBalancerKey;
         var cookie = httpContext.Request.Cookies[_options.Key];
         var key = $"{serviceName}:{cookie}";
-        if (!Locker.Wait(LockTimeout))
+        if (!await Locker.WaitAsync(LockTimeout))
         {
             var error = new RequestTimedOutError(new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock."));
-            return Task.FromResult<Response<ServiceHostAndPort>>(new ErrorResponse<ServiceHostAndPort>(error));
+            return new ErrorResponse<ServiceHostAndPort>(error);
         }
 
         try
@@ -63,20 +63,20 @@ public class CookieStickySessions : ILoadBalancer
                 {
                     var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_options.ExpiryInMs), key);
                     UpdateLocked(key, updated);
-                    return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(updated.HostAndPort));
+                    return new OkResponse<ServiceHostAndPort>(updated.HostAndPort);
                 }
 
                 _storage.TryRemove(key, out _);
             }
 
             // There is no value in the store, so lease it now!
-            var next = _loadBalancer.LeaseAsync(httpContext).GetAwaiter().GetResult(); // unfortunately the operation must be synchronous
+            var next = await _loadBalancer.LeaseAsync(httpContext);
             if (next.IsError)
-                return Task.FromResult<Response<ServiceHostAndPort>>(new ErrorResponse<ServiceHostAndPort>(next.Errors));
+                return new ErrorResponse<ServiceHostAndPort>(next.Errors);
 
             var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_options.ExpiryInMs), key);
             UpdateLocked(key, ss);
-            return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(next.Data));
+            return new OkResponse<ServiceHostAndPort>(next.Data);
         }
         finally
         {
