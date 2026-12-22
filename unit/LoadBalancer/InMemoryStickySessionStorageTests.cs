@@ -40,4 +40,11 @@ public class InMemoryStickySessionStorageTests : UnitTest
         _storage.Contains(_session.Key).ShouldBeFalse();
         _storage.TryRemove(_session.Key, out _).ShouldBeFalse();
     }
+
+    [Fact]
+    public void Should_return_null_for_missing_session()
+    {
+        _storage.GetSession("missing").ShouldBeNull();
+        _storage.TryGetSession("missing", out _).ShouldBeFalse();
+    }
 }

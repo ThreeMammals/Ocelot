@@ -9,6 +9,7 @@ using Ocelot.Responses;
 using Ocelot.UnitTests.Responder;
 using Ocelot.Values;
 using System.Collections;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -16,7 +17,7 @@ namespace Ocelot.UnitTests.LoadBalancer;
 [Trait("Feat", "336")]
 public sealed class CookieStickySessionsTests : UnitTest
 {
-    private readonly CookieStickySessions _stickySessions;
+    private readonly TestableCookieStickySessions _stickySessions;
     private readonly Mock<ILoadBalancer> _loadBalancer;
     private readonly int _defaultExpiryInMs;
     private readonly FakeBus<StickySession> _bus;
@@ -40,7 +41,7 @@ public sealed class CookieStickySessionsTests : UnitTest
         _sessionStorage
             .Setup(x => x.TryRemove(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
             .Returns((string key, out StickySession session) => _sessions.Remove(key, out session));
-        _stickySessions = new CookieStickySessions(_loadBalancer.Object, "sessionid", _defaultExpiryInMs, _bus, _sessionStorage.Object);
+        _stickySessions = new TestableCookieStickySessions(_loadBalancer.Object, "sessionid", _defaultExpiryInMs, _bus, _sessionStorage.Object);
     }
 
     private void Arrange([CallerMemberName] string serviceName = null)
@@ -162,6 +163,71 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
+    public void Should_update_injected_session_storage()
+    {
+        var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
+
+        _stickySessions.InvokeUpdate(session.Key, session);
+
+        _sessionStorage.Verify(x => x.SetSession(session.Key, session), Times.Once);
+        _bus.Messages.ShouldContain(session);
+    }
+
+    [Fact]
+    public async Task Should_return_timeout_error_when_storage_lock_is_unavailable()
+    {
+        Arrange();
+        var locker = GetStorageLock();
+        locker.Wait();
+        try
+        {
+            var result = await _stickySessions.LeaseAsync(_httpContext);
+
+            result.IsError.ShouldBeTrue();
+        }
+        finally
+        {
+            locker.Release();
+        }
+    }
+
+    [Fact]
+    public void Should_throw_when_expiry_check_cannot_acquire_storage_lock()
+    {
+        var locker = GetStorageLock();
+        locker.Wait();
+        try
+        {
+            _bus.Publish(new StickySession(
+                new ServiceHostAndPort("host", 80),
+                DateTime.UtcNow.AddMinutes(-1),
+                "key"), 0);
+
+            Should.Throw<TimeoutException>(() => _bus.Process());
+        }
+        finally
+        {
+            locker.Release();
+        }
+    }
+
+    [Fact]
+    public void Should_throw_when_update_cannot_acquire_storage_lock()
+    {
+        var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
+        var locker = GetStorageLock();
+        locker.Wait();
+        try
+        {
+            Should.Throw<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
+        }
+        finally
+        {
+            locker.Release();
+        }
+    }
+
+    [Fact]
     public void Should_release()
     {
         // Arrange, Act, Assert
@@ -204,6 +270,27 @@ public sealed class CookieStickySessionsTests : UnitTest
         _loadBalancer
             .Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
             .ReturnsAsync(new OkResponse<ServiceHostAndPort>(new ServiceHostAndPort(string.Empty, 80)));
+    }
+
+    private static SemaphoreSlim GetStorageLock()
+        => (SemaphoreSlim)typeof(CookieStickySessions)
+            .GetField("Locker", BindingFlags.Static | BindingFlags.NonPublic)
+            .GetValue(null);
+
+    private sealed class TestableCookieStickySessions : CookieStickySessions
+    {
+        public TestableCookieStickySessions(
+            ILoadBalancer loadBalancer,
+            string cookieName,
+            int keyExpiryInMs,
+            IBus<StickySession> bus,
+            IStickySessionStorage storage)
+            : base(loadBalancer, cookieName, keyExpiryInMs, bus, storage)
+        {
+        }
+
+        public void InvokeUpdate(string key, StickySession value)
+            => Update(key, value);
     }
 }
 
