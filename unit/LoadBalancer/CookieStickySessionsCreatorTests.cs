@@ -68,7 +68,10 @@ public class CookieStickySessionsCreatorTests : UnitTest
         await loadBalancer.LeaseAsync(context);
 
         // Assert
-        _sessionStorage.Verify(x => x.SetSession(It.IsAny<string>(), It.IsAny<StickySession>()), Times.Once);
+        _sessionStorage.Verify(x => x.SetSession(
+            It.IsAny<string>(),
+            It.IsAny<StickySession>(),
+            It.IsAny<TimeSpan>()), Times.Once);
     }
 
     [Fact]
