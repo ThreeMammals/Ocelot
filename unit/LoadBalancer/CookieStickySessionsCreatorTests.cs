@@ -26,8 +26,8 @@ public class CookieStickySessionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_instance_of_expected_load_balancer_type()
     {
         // Arrange
@@ -72,8 +72,8 @@ public class CookieStickySessionsCreatorTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_expected_name()
     {
         // Arrange, Act, Assert
