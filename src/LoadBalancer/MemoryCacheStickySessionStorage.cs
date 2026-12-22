@@ -3,7 +3,7 @@ using Ocelot.LoadBalancer.Interfaces;
 
 namespace Ocelot.LoadBalancer;
 
-public class MemoryCacheStickySessionStorage : IStickySessionStorage
+public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
 {
     private const string CacheKeyPrefix = "Ocelot:StickySession:";
     private readonly IMemoryCache _memoryCache;

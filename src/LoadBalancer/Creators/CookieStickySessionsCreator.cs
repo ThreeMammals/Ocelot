@@ -8,9 +8,9 @@ namespace Ocelot.LoadBalancer.Creators;
 
 public class CookieStickySessionsCreator : ILoadBalancerCreator
 {
-    private readonly IStickySessionStorage _sessionStorage;
+    private readonly ILoadBalancerStickySessionStorage _sessionStorage;
 
-    public CookieStickySessionsCreator(IStickySessionStorage sessionStorage)
+    public CookieStickySessionsCreator(ILoadBalancerStickySessionStorage sessionStorage)
         => _sessionStorage = sessionStorage;
 
     public Response<ILoadBalancer> Create(DownstreamRoute route, IServiceDiscoveryProvider serviceProvider)

@@ -21,7 +21,7 @@ public sealed class CookieStickySessionsTests : UnitTest
     private readonly Mock<ILoadBalancer> _loadBalancer;
     private readonly int _defaultExpiryInMs;
     private readonly DefaultHttpContext _httpContext;
-    private readonly Mock<IStickySessionStorage> _sessionStorage;
+    private readonly Mock<ILoadBalancerStickySessionStorage> _sessionStorage;
     private readonly Dictionary<string, StickySession> _sessions = new();
 
     public CookieStickySessionsTests()
@@ -29,7 +29,7 @@ public sealed class CookieStickySessionsTests : UnitTest
         _httpContext = new DefaultHttpContext();
         _loadBalancer = new Mock<ILoadBalancer>();
         _defaultExpiryInMs = 1_000;
-        _sessionStorage = new Mock<IStickySessionStorage>();
+        _sessionStorage = new Mock<ILoadBalancerStickySessionStorage>();
         _sessionStorage
             .Setup(x => x.TryGetSession(It.IsAny<string>(), out It.Ref<StickySession>.IsAny))
             .Returns((string key, out StickySession session) => _sessions.TryGetValue(key, out session));
@@ -295,7 +295,7 @@ public sealed class CookieStickySessionsTests : UnitTest
         public TestableCookieStickySessions(
             ILoadBalancer loadBalancer,
             LoadBalancerOptions options,
-            IStickySessionStorage storage)
+            ILoadBalancerStickySessionStorage storage)
             : base(loadBalancer, options, storage)
         {
         }

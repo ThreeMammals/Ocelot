@@ -672,7 +672,7 @@ public class OcelotBuilderTests : UnitTest
         creators.Count(c => c.GetType() == typeof(CookieStickySessionsCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(LeastConnectionCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>)).ShouldBe(1);
-        _serviceProvider.GetRequiredService<IStickySessionStorage>().ShouldBeOfType<MemoryCacheStickySessionStorage>();
+        _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>().ShouldBeOfType<MemoryCacheStickySessionStorage>();
 
         // Call Create
         var creator = creators.Single(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>));

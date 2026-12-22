@@ -16,7 +16,7 @@ public class CookieStickySessionsCreatorTests : UnitTest
 {
     private readonly CookieStickySessionsCreator _creator;
     private readonly Mock<IServiceDiscoveryProvider> _serviceProvider;
-    private readonly Mock<IStickySessionStorage> _sessionStorage;
+    private readonly Mock<ILoadBalancerStickySessionStorage> _sessionStorage;
 
     public CookieStickySessionsCreatorTests()
     {

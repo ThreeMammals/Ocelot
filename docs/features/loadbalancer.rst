@@ -214,7 +214,7 @@ In order to set up the ``CookieStickySessions`` *load balancer*, you need to do 
 These ``LoadBalancerOptions`` configure the ``CookieStickySessions`` load balancer using the standard session cookie ``Key`` for ASP.NET Core apps with sessions enabled.
 The default expiration time is 20 minutes, matching the default session timeout in ASP.NET Core.
 
-The default session storage is registered in Ocelot's dependency injection container as ``IStickySessionStorage`` backed by ``MemoryCacheStickySessionStorage``.
+The default session storage is registered in Ocelot's dependency injection container as ``ILoadBalancerStickySessionStorage`` backed by ``MemoryCacheStickySessionStorage``.
 It uses the registered ``IMemoryCache`` service and expires entries after the configured session ``Expiry``.
 The expiration is refreshed with every request that uses the same cookie, matching ASP.NET Core session idle-timeout behavior.
 To use a custom storage implementation, register it after ``AddOcelot``:
@@ -223,7 +223,7 @@ To use a custom storage implementation, register it after ``AddOcelot``:
 
   builder.Services
       .AddOcelot(builder.Configuration)
-      .AddSingleton<IStickySessionStorage, MyStickySessionStorage>();
+      .AddSingleton<ILoadBalancerStickySessionStorage, MyStickySessionStorage>();
 
 Your custom implementation can store sessions in a distributed system so that sticky-session state is shared by multiple Ocelot instances.
 Custom implementations must be thread-safe and enforce the expiration supplied to ``SetSession`` because expiration is owned by the storage provider rather than by the load balancer.

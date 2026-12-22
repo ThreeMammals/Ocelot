@@ -1,6 +1,6 @@
 ﻿namespace Ocelot.LoadBalancer.Interfaces;
 
-public interface IStickySessionStorage
+public interface ILoadBalancerStickySessionStorage
 {
     bool TryGetSession(string key, out StickySession session);
     void SetSession(string key, StickySession session, TimeSpan expiration);

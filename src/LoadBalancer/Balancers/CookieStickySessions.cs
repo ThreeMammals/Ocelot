@@ -31,11 +31,11 @@ public class CookieStickySessions : ILoadBalancer
 
     private static readonly SemaphoreSlim Locker = new(1, 1);
     private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(1);
-    private readonly IStickySessionStorage _storage;
+    private readonly ILoadBalancerStickySessionStorage _storage;
 
     public string Type => nameof(CookieStickySessions);
 
-    public CookieStickySessions(ILoadBalancer loadBalancer, LoadBalancerOptions options, IStickySessionStorage storage)
+    public CookieStickySessions(ILoadBalancer loadBalancer, LoadBalancerOptions options, ILoadBalancerStickySessionStorage storage)
     {
         _options = options;
         _loadBalancer = loadBalancer;
