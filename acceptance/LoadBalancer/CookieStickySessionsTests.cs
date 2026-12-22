@@ -34,6 +34,31 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
+    [Trait("PR", "1405")]
+    [Trait("Feat", "1408")]
+    public async Task ShouldSelectNewDownstreamHost_AfterSessionExpires()
+    {
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        route.LoadBalancerOptions.Expiry = 50;
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await Task.Delay(200, CancelMe);
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, 1);
+        ThenServiceShouldHaveBeenCalledTimes(1, 2);
+    }
+
+    [Fact]
     public async Task ShouldUseDifferentDownstreamHost_ForDoubleRoutesWithDifferentCookies()
     {
         var port1 = PortFinder.GetRandomPort();
