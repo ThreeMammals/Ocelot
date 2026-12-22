@@ -220,7 +220,9 @@ The default expiration time is 20 minutes, matching the default session timeout 
   **Note 2**: If you define more than one ``DownstreamHostAndPort``, or if you are using a :doc:`../features/servicediscovery` provider such as :ref:`sd-consul` and it returns more than one service, then ``CookieStickySessions`` uses ``RoundRobin`` to select the next server.
   This is hard-coded at the moment but could be changed.
 
-The default session storage is registered in Ocelot's dependency injection container as ``IStickySessionStorage`` backed by ``InMemoryStickySessionStorage``.
+The default session storage is registered in Ocelot's dependency injection container as ``IStickySessionStorage`` backed by ``MemoryCacheStickySessionStorage``.
+It uses the registered ``IMemoryCache`` service and expires entries after the configured session ``Expiry``.
+The expiration is refreshed with every request that uses the same cookie, matching ASP.NET Core session idle-timeout behavior.
 To use a custom storage implementation, register it after ``AddOcelot``:
 
 .. code-block:: csharp
@@ -230,6 +232,7 @@ To use a custom storage implementation, register it after ``AddOcelot``:
       .AddSingleton<IStickySessionStorage, MyStickySessionStorage>();
 
 Your custom implementation can store sessions in a distributed system so that sticky-session state is shared by multiple Ocelot instances.
+Custom implementations must be thread-safe and enforce the expiration supplied to ``SetSession`` because expiration is owned by the storage provider rather than by the load balancer.
 
 .. _lb-custom-balancers:
 
