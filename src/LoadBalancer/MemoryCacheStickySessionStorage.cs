@@ -7,7 +7,6 @@ namespace Ocelot.LoadBalancer;
 
 public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
 {
-    private const string CacheKeyPrefix = "Ocelot:StickySession:";
     private readonly IMemoryCache _memoryCache;
 
     public MemoryCacheStickySessionStorage(IMemoryCache memoryCache)
@@ -16,14 +15,14 @@ public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
     public Task<StickySession?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _memoryCache.TryGetValue(GetCacheKey(key), out StickySession? session);
+        _memoryCache.TryGetValue(StickySessionStorageKeys.Create(key), out StickySession? session);
         return Task.FromResult(session);
     }
 
     public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = GetCacheKey(key);
+        var cacheKey = StickySessionStorageKeys.Create(key);
         if (expiration <= TimeSpan.Zero)
         {
             _memoryCache.Remove(cacheKey);
@@ -40,9 +39,7 @@ public class MemoryCacheStickySessionStorage : ILoadBalancerStickySessionStorage
     public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _memoryCache.Remove(GetCacheKey(key));
+        _memoryCache.Remove(StickySessionStorageKeys.Create(key));
         return Task.CompletedTask;
     }
-
-    private static string GetCacheKey(string key) => $"{CacheKeyPrefix}{key}";
 }
