@@ -353,6 +353,33 @@ public sealed class RoutingWithQueryStringTests : Steps
     }
     #endregion of PR 2351
 
+    [Theory]
+    [InlineData("/api/orders/?top={top}", "/api/v2/orders?top={top}", "/api/orders/?top=5", "/api/v2/orders", "?top=5")]
+    [InlineData("/api/orders/?top={top}", "/api/v2/orders?top={top}", "/api/orders?top=5", "/api/v2/orders", "?top=5")]
+    [InlineData("/api/orders/?userId={uid}", "/api/v2/orders?personId={uid}", "/api/orders?userId=5", "/api/v2/orders", "?personId=5&userId=5")]
+    [InlineData("/api/orders?top={top}", "/api/v2/orders?top={top}", "/api/orders/?top=5", "/api/v2/orders", "?top=5")]
+    [InlineData("/api/orders?top={top}&skip={skip}", "/api/v2/orders?top={top}&skip={skip}", "/api/orders/?top=5&skip=10", "/api/v2/orders", "?top=5&skip=10")]
+    [InlineData("/api/{id}/?top={top}", "/api/v2/{id}?top={top}", "/api/7?top=5", "/api/v2/7", "?top=5")]
+    [InlineData("/api/orders/?top={top}", "/api/v2/orders/{top}", "/api/orders?top=5", "/api/v2/orders/5", "")]
+    [InlineData("/api/orders/?{everything}", "/api/v2/orders?{everything}", "/api/orders?top=5", "/api/v2/orders", "?top=5")]
+    [Trait("Bug", "2450")] // https://github.com/ThreeMammals/Ocelot/issues/2450
+    [Trait("PR", "2451")] // https://github.com/ThreeMammals/Ocelot/pull/2451
+    public async Task Should_replace_placeholders_when_request_and_upstream_path_template_differ_by_slash_before_query_string(
+        string upstream, string downstream, string url, string path, string query)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstream, downstream);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAServiceRunningOn(port, path, "Hello from Laura");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway(url);
+        ThenTheStatusCodeShouldBeOk();
+        ThenTheResponseBodyShouldBe("Hello from Laura");
+        ThenTheDownstreamUrlPathShouldBe(path);
+        ThenTheDownstreamUrlQueryStringShouldBe(query);
+    }
+
     /// <summary>
     /// OData v4.02 Part 2 URL Conventions, section 5 Query Options.
     /// Every full-URL query-options example in the specification is expected to route and forward its query string unchanged after standard URI normalization.
