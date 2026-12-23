@@ -1,7 +1,7 @@
 ﻿using Ocelot.Infrastructure.DesignPatterns;
 using Ocelot.Logging;
 
-namespace Ocelot.UnitTests;
+namespace Ocelot.Testing;
 
 public static class TestRetry
 {
@@ -10,23 +10,23 @@ public static class TestRetry
 
     public static TResult NoWait<TResult>(
         Func<TResult> operation,
-        Predicate<TResult> predicate = null,
+        Predicate<TResult>? predicate = null,
         int retryTimes = Retry.DefaultRetryTimes,
-        IOcelotLogger logger = null)
+        IOcelotLogger? logger = null)
         => Retry.Operation(operation, predicate, retryTimes, 0, logger);
 
     public static Task<TResult> NoWaitAsync<TResult>(
         Func<Task<TResult>> operation,
-        Predicate<TResult> predicate = null,
+        Predicate<TResult>? predicate = null,
         int retryTimes = Retry.DefaultRetryTimes,
-        IOcelotLogger logger = null)
+        IOcelotLogger? logger = null)
         => Retry.OperationAsync(operation, predicate, retryTimes, 0, logger);
 
     public static bool WithWaitStrategy(
         Func<int, bool> condition,
         int retryTimes = DefaultRetryTimes,
         int waitTime = DefaultWaitTimeMilliseconds,
-        Func<int, int> waitTimeStrategy = null)
+        Func<int, int>? waitTimeStrategy = null)
         => Wait.Retry(
             condition,
             retryTimes,
@@ -37,7 +37,7 @@ public static class TestRetry
         Func<int, CancellationToken, Task<bool>> condition,
         int retryTimes = DefaultRetryTimes,
         int waitTime = DefaultWaitTimeMilliseconds,
-        Func<int, int> waitTimeStrategy = null,
+        Func<int, int>? waitTimeStrategy = null,
         CancellationToken token = default)
     {
         return Wait.RetryAsync(
