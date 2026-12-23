@@ -58,6 +58,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   `OutputCacheMiddleware` has been redeveloped as a subclass-friendly caching middleware. Applications can inject a complete delegate or a middleware type through `OcelotPipelineConfiguration`, and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries. This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
 
+* [Load Balancing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/loadbalancer.rst): [Sticky-session](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/loadbalancer.rst#cookiestickysessions-balancer) storage is now replaceable and supports shared distributed caches, as proposed in issue #1408 and implemented by @EliSyrota in pull request #1405.
+
+  [CookieStickySessions](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/loadbalancer.rst#cookiestickysessions-balancer) load balancer now uses the asynchronous `ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler. The default `MemoryCacheStickySessionStorage` uses `IMemoryCache` and renews its absolute TTL on each request, while `DistributedCacheStickySessionStorage` provides an `IDistributedCache` implementation with a stable serialized payload. Custom implementations can be registered through `AddStickySessionStorage<T>()` and `AddOcelotStickySessionStorage<T>()`, with long-name aliases available for both `IOcelotBuilder` and `IServiceCollection`.
+
 ### :up: What's Updated?
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
@@ -147,3 +151,13 @@ https://www.nuget.org/packages/Ocelot/{0}
 3. Introduced in pull request #2432:
 
 * [Microsoft.Extensions.DiagnosticAdapter](https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/) is no longer a transitive Ocelot dependency. Applications that use it directly must reference the package explicitly.
+
+4. Introduced in pull request #1405:
+
+* (IBC) The public `CookieStickySessions` constructor now accepts `LoadBalancerOptions` and `ILoadBalancerStickySessionStorage` instead of the cookie name, expiry value, and `IBus<StickySession>`. Applications constructing the load balancer directly must update their calls.
+
+* (IBC) `CookieStickySessions.Update(string, StickySession)` was replaced by `UpdateAsync(string, StickySession, CancellationToken)`. Derived classes that call the protected method must switch to the asynchronous version.
+
+* (IBC) `CookieStickySessionsCreator` no longer has an implicit parameterless constructor and now requires `ILoadBalancerStickySessionStorage`.
+
+* (IBC) `IOcelotBuilder` gained `AddLoadBalancerStickySessionStorage<T>()` and `AddStickySessionStorage<T>()`. Third-party `IOcelotBuilder` implementations must implement the new members.

@@ -128,6 +128,19 @@ To be added...
   and derived middleware can override protected virtual methods for cache eligibility, restoration of cached responses, and creation of cache entries.
   This enables focused cache behavior customization without replacing the surrounding Ocelot pipeline.
 
+.. _1405: https://github.com/ThreeMammals/Ocelot/pull/1405
+.. _1408: https://github.com/ThreeMammals/Ocelot/issues/1408
+.. _@EliSyrota: https://github.com/EliSyrota
+
+* :doc:`../features/loadbalancer`: :ref:`Sticky-session <lb-cookiestickysessions-balancer>` storage is now replaceable and supports shared distributed caches,
+  as proposed in issue 1408_ and implemented by `@EliSyrota`_ in pull request 1405_.
+
+  :ref:`CookieStickySessions balancer <lb-cookiestickysessions-balancer>` now uses the asynchronous :class:`ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler.
+  The default :class:`MemoryCacheStickySessionStorage` uses :class:`IMemoryCache` and renews its absolute TTL on each request,
+  while :class:`DistributedCacheStickySessionStorage` provides an :class:`IDistributedCache` implementation with a stable serialized payload.
+  Custom implementations can be registered through ``AddStickySessionStorage<T>()`` and ``AddOcelotStickySessionStorage<T>()``,
+  with long-name aliases available for both :class:`IOcelotBuilder` and :class:`IServiceCollection`.
+
 🆙 What's Updated?
 --------------------
 .. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
@@ -296,6 +309,22 @@ To be added...
 
 * `Microsoft.Extensions.DiagnosticAdapter`_ is no longer a transitive Ocelot dependency.
   Applications that use it directly must reference the package explicitly.
+
+4. Introduced in pull request 1405_:
+
+* (IBC) The public :class:`CookieStickySessions` constructor now accepts :class:`LoadBalancerOptions`
+  and :class:`ILoadBalancerStickySessionStorage` instead of the cookie name, expiry value, and ``IBus<StickySession>``.
+  Applications constructing the load balancer directly must update their calls.
+
+* (IBC) ``CookieStickySessions.Update(string, StickySession)`` was replaced by
+  ``UpdateAsync(string, StickySession, CancellationToken)``.
+  Derived classes that call the protected method must switch to the asynchronous version.
+
+* (IBC) :class:`CookieStickySessionsCreator` no longer has an implicit parameterless constructor
+  and now requires :class:`ILoadBalancerStickySessionStorage`.
+
+* (IBC) :class:`IOcelotBuilder` gained ``AddLoadBalancerStickySessionStorage<T>()`` and ``AddStickySessionStorage<T>()``.
+  Third-party :class:`IOcelotBuilder` implementations must implement the new members.
 
 🧑‍💻 Contributing
 ------------------

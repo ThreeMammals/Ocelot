@@ -1,5 +1,4 @@
 ﻿using Ocelot.Configuration;
-using Ocelot.Infrastructure;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
@@ -9,13 +8,17 @@ namespace Ocelot.LoadBalancer.Creators;
 
 public class CookieStickySessionsCreator : ILoadBalancerCreator
 {
+    private readonly ILoadBalancerStickySessionStorage _sessionStorage;
+
+    public CookieStickySessionsCreator(ILoadBalancerStickySessionStorage sessionStorage)
+        => _sessionStorage = sessionStorage;
+
     public Response<ILoadBalancer> Create(DownstreamRoute route, IServiceDiscoveryProvider serviceProvider)
     {
         var options = route.LoadBalancerOptions;
         var loadBalancer = new RoundRobin(serviceProvider.GetAsync, route.LoadBalancerKey);
-        var bus = new InMemoryBus<StickySession>();
         return new OkResponse<ILoadBalancer>(
-            new CookieStickySessions(loadBalancer, options.Key, options.ExpiryInMs, bus));
+            new CookieStickySessions(loadBalancer, options, _sessionStorage));
     }
 
     public string Type => nameof(CookieStickySessions);

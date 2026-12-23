@@ -7,6 +7,8 @@ namespace Ocelot.UnitTests.LoadBalancer;
 public class LoadBalancerOptionsTests
 {
     [Fact]
+    [Trait("PR", "358")]
+    [Trait("Bug", "349")]
     public void Ctor_ShouldDefaultToNoLoadBalancer()
     {
         // Arrange, Act
@@ -21,6 +23,8 @@ public class LoadBalancerOptionsTests
     }
 
     [Fact]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor_Parameterless()
     {
         // Arrange, Act
@@ -34,6 +38,7 @@ public class LoadBalancerOptionsTests
 
     [Fact]
     [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor_CopyingFrom_FileLoadBalancerOptions()
     {
         // Arrange
@@ -55,9 +60,10 @@ public class LoadBalancerOptionsTests
     }
 
     [Theory]
-    [Trait("PR", "2324")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor_Initialization3Params(bool isDef)
     {
         // Arrange
@@ -78,9 +84,10 @@ public class LoadBalancerOptionsTests
     }
 
     [Theory]
-    [Trait("PR", "2324")]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor_Initialization_CookieStickySessions(bool isDef)
     {
         // Arrange

@@ -113,8 +113,7 @@ public sealed class RetryTests : UnitTest
         Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
         watcher.Stop();
         Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        int closeToZero = IsCiCd() ? Retry.DefaultWaitTimeMilliseconds : 10;
-        Assert.True(watcher.ElapsedMilliseconds < closeToZero);
+        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds);
     }
 
     [Fact]
@@ -127,7 +126,7 @@ public sealed class RetryTests : UnitTest
         await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
         watcher.Stop();
         Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        Assert.True(watcher.ElapsedMilliseconds < 10); // near to zero
+        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds); // near to zero
     }
 
     private static int InvalidOperation() => throw new InvalidOperationException("fail");

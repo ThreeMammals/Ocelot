@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.LoadBalancer.Creators;
@@ -24,6 +24,8 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_expected_name()
     {
         // Arrange
@@ -33,10 +35,11 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
         var loadBalancer = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        loadBalancer.Data.Type.ShouldBe(nameof(FakeLoadBalancer));
+        Assert.Equal(nameof(FakeLoadBalancer), loadBalancer.Data.Type);
     }
 
     [Fact]
+    [Trait("Commit", "7408060fba69bdf15bb32dbfbff1b7641004e21c")]
     public void Should_return_result_of_specified_creator_func()
     {
         // Arrange
@@ -46,10 +49,12 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
         var loadBalancer = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        loadBalancer.Data.ShouldBeOfType<FakeLoadBalancer>();
+        Assert.IsType<FakeLoadBalancer>(loadBalancer.Data);
     }
 
     [Fact]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_error()
     {
         // Arrange
@@ -61,10 +66,12 @@ public class DelegateInvokingLoadBalancerCreatorTests : UnitTest
         var loadBalancer = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        loadBalancer.IsError.ShouldBeTrue();
+        Assert.True(loadBalancer.IsError);
     }
 
     [Fact]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Type()
     {
         // Arrange, Act, Assert
