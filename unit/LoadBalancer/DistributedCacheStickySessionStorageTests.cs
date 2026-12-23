@@ -119,4 +119,15 @@ public class DistributedCacheStickySessionStorageTests : UnitTest
         await Assert.ThrowsAsync<JsonReaderException>(
             () => _storage.GetAsync(_session.Key, CancelMe));
     }
+
+    [Fact]
+    public async Task GetAsync_DeserializedPayloadIsNull_ReturnsNull()
+    {
+        _cache.Setup(x => x.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Encoding.UTF8.GetBytes("null"));
+
+        StickySession actual = await _storage.GetAsync(_session.Key, CancelMe);
+
+        Assert.Null(actual);
+    }
 }

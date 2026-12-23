@@ -23,9 +23,10 @@ public class DistributedCacheStickySessionStorage : ILoadBalancerStickySessionSt
             return null;
 
         var payload = JsonConvert.DeserializeObject<StickySessionPayload>(json!);
-        return payload == null ? null
+        return payload == null
+            ? null
             : new StickySession(
-                new ServiceHostAndPort(payload.Host, payload.Port, payload.Scheme),
+                new(payload.Host, payload.Port, payload.Scheme),
                 payload.ExpiryUtc, key);
     }
 
