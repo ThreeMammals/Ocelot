@@ -7,7 +7,6 @@ using Ocelot.Request.Middleware;
 using Ocelot.Responses;
 using Ocelot.Security;
 using System.Reflection;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Ocelot.UnitTests.Security;
 
@@ -530,31 +529,32 @@ public sealed class IPSecurityPolicyTests : UnitTest
     public async Task Should_SecurityAsync_respect_request_cancellation_token()
     {
         // Arrange
-        var cts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
+        using var releaseSecurity = new ManualResetEventSlim();
+        var securityStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _context.RequestAborted = cts.Token;
         var options = new FileSecurityOptions();
-        
-        // Create a mock context that introduces delay when accessing RemoteIpAddress
-        // This ensures the Task.Run has time to be cancelled before the sync method completes
-        const int RemoteIpAddressTimeoutMilliseconds = 100; // 100ms delay
-        var mockConnection = new MockConnectionInfo(_context.Connection.RemoteIpAddress, RemoteIpAddressTimeoutMilliseconds);
-        var contextWithDelay = new DefaultHttpContext()
-        {
-            RequestAborted = cts.Token
-        };
-        contextWithDelay.Features.Set<ConnectionInfo>(mockConnection);
-        contextWithDelay.Items.UpsertDownstreamRequest(_context.Items.DownstreamRequest());
-        
         var securityOptions = _securityOptionsCreator.Create(options, Empty);
         _downstreamRouteBuilder.WithSecurityOptions(securityOptions);
-        contextWithDelay.Items.UpsertDownstreamRoute(_downstreamRouteBuilder.Build());
+        _context.Items.UpsertDownstreamRoute(_downstreamRouteBuilder.Build());
+        var policy = new BlockingIPSecurityPolicy(_contextAccessor.Object, securityStarted, releaseSecurity);
 
         // Act
-        var securityAsync = _policy.SecurityAsync(contextWithDelay.Items.DownstreamRoute(), contextWithDelay);
+        var securityAsync = policy.SecurityAsync(_context.Items.DownstreamRoute(), _context);
+        await securityStarted.Task.WaitAsync(CancelMe);
         cts.Cancel();
 
         // Assert - Should handle cancellation gracefully and throw TaskCanceledException
-        var ex = await Record.ExceptionAsync(() => securityAsync);
+        Exception ex;
+        try
+        {
+            ex = await Record.ExceptionAsync(() => securityAsync);
+        }
+        finally
+        {
+            releaseSecurity.Set();
+        }
+
         Assert.NotNull(ex);
         Assert.IsType<TaskCanceledException>(ex);
     }
@@ -784,29 +784,18 @@ public sealed class IPSecurityPolicyTests : UnitTest
 }
 
 /// <summary>
-/// Mock connection that introduces a 100ms delay when accessing RemoteIpAddress.
-/// This gives the cancellation token time to trigger before the synchronous Security() method completes.
+/// Blocks security evaluation after it has started so tests can cancel it deterministically.
 /// </summary>
-internal class MockConnectionInfo(IPAddress ipAddress, int remoteIpAddressTimeout) : ConnectionInfo
+internal sealed class BlockingIPSecurityPolicy(
+    IHttpContextAccessor contextAccessor,
+    TaskCompletionSource<bool> securityStarted,
+    ManualResetEventSlim releaseSecurity) : IPSecurityPolicy(contextAccessor)
 {
-    private readonly IPAddress _ipAddress = ipAddress;
-    private readonly int _remoteIpAddressTimeout = remoteIpAddressTimeout;
-
-    public override IPAddress RemoteIpAddress
+    protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {
-        get
-        {
-            Thread.Sleep(_remoteIpAddressTimeout);
-            return _ipAddress;
-        }
-        set { }
+        securityStarted.TrySetResult(true);
+        releaseSecurity.Wait();
+        clientIp = string.Empty;
+        return null;
     }
-
-    public override string Id { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-    public override int RemotePort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-    public override IPAddress LocalIpAddress { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-    public override int LocalPort { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-    public override X509Certificate2 ClientCertificate { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-
-    public override Task<X509Certificate2> GetClientCertificateAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 }
