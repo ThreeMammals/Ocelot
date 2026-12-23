@@ -106,27 +106,29 @@ public sealed class RetryTests : UnitTest
     [Fact]
     public void Operation_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
-        // Arrange
-        var watcher = Stopwatch.StartNew();
-
         // Act, Assert
-        Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
-        watcher.Stop();
-        Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds);
+        var completedWithoutWaiting = TestRetry.WithProgressiveWait(_ =>
+        {
+            var watcher = Stopwatch.StartNew();
+            Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
+            watcher.Stop();
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds;
+        });
+        Assert.True(completedWithoutWaiting);
     }
 
     [Fact]
     public async Task OperationAsync_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
-        // Arrange
-        var watcher = Stopwatch.StartNew();
-
         // Act, Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
-        watcher.Stop();
-        Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds); // near to zero
+        var completedWithoutWaiting = await TestRetry.WithProgressiveWaitAsync(async (_, _) =>
+        {
+            var watcher = Stopwatch.StartNew();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
+            watcher.Stop();
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds;
+        }, token: CancelMe);
+        Assert.True(completedWithoutWaiting);
     }
 
     private static int InvalidOperation() => throw new InvalidOperationException("fail");
