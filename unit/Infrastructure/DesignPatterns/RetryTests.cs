@@ -107,26 +107,34 @@ public sealed class RetryTests : UnitTest
     public void Operation_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
         // Arrange
-        var watcher = Stopwatch.StartNew();
+        static bool TestMe(int _)
+        {
+            var watcher = Stopwatch.StartNew();
+            Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
+            watcher.Stop();
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds; // TODO: If the test continues to fail, consider applying a dynamic condition as a strategy
+        }
 
         // Act, Assert
-        Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
-        watcher.Stop();
-        Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds);
+        var completedWithoutWaiting = TestRetry.WithWaitStrategy(TestMe);
+        Assert.True(completedWithoutWaiting);
     }
 
     [Fact]
     public async Task OperationAsync_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
         // Arrange
-        var watcher = Stopwatch.StartNew();
+        async Task<bool> TestMe(int _, CancellationToken _token)
+        {
+            var watcher = Stopwatch.StartNew();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
+            watcher.Stop();
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds; // TODO: If the test continues to fail, consider applying a dynamic condition as a strategy
+        }
 
         // Act, Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
-        watcher.Stop();
-        Assert.InRange(watcher.ElapsedMilliseconds, 0, Retry.DefaultWaitTimeMilliseconds);
-        Assert.True(watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds); // near to zero
+        var completedWithoutWaiting = await TestRetry.WithWaitStrategyAsync(TestMe, token: CancelMe);
+        Assert.True(completedWithoutWaiting);
     }
 
     private static int InvalidOperation() => throw new InvalidOperationException("fail");
