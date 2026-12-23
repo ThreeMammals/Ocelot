@@ -112,7 +112,7 @@ public sealed class RetryTests : UnitTest
             var watcher = Stopwatch.StartNew();
             Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
             watcher.Stop();
-            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds;
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds; // TODO: If the test continues to fail, consider applying a dynamic condition as a strategy
         }
 
         // Act, Assert
@@ -129,7 +129,7 @@ public sealed class RetryTests : UnitTest
             var watcher = Stopwatch.StartNew();
             await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));
             watcher.Stop();
-            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds;
+            return watcher.ElapsedMilliseconds <= Retry.DefaultWaitTimeMilliseconds; // TODO: If the test continues to fail, consider applying a dynamic condition as a strategy
         }
 
         // Act, Assert

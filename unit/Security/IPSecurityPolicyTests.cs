@@ -787,9 +787,8 @@ public sealed class IPSecurityPolicyTests : UnitTest
 /// Blocks security evaluation after it has started so tests can cancel it deterministically.
 /// </summary>
 internal sealed class BlockingIPSecurityPolicy(
-    IHttpContextAccessor contextAccessor,
-    TaskCompletionSource<bool> securityStarted,
-    ManualResetEventSlim releaseSecurity) : IPSecurityPolicy(contextAccessor)
+    IHttpContextAccessor contextAccessor, TaskCompletionSource<bool> securityStarted, ManualResetEventSlim releaseSecurity)
+    : IPSecurityPolicy(contextAccessor)
 {
     protected override IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {

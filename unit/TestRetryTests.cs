@@ -1,5 +1,7 @@
 ﻿namespace Ocelot.UnitTests;
 
+[Trait("Bug", "2453")] // https://github.com/ThreeMammals/Ocelot/issues/2453
+[Trait("PR", "2459")] // https://github.com/ThreeMammals/Ocelot/pull/2459
 public sealed class TestRetryTests : UnitTest
 {
     [Fact]

@@ -22,16 +22,15 @@ public static class TestRetry
         IOcelotLogger? logger = null)
         => Retry.OperationAsync(operation, predicate, retryTimes, 0, logger);
 
+    private static int DoubledMs(int milliseconds) => checked(milliseconds * 2);
+
     public static bool WithWaitStrategy(
         Func<int, bool> condition,
         int retryTimes = DefaultRetryTimes,
         int waitTime = DefaultWaitTimeMilliseconds,
         Func<int, int>? waitTimeStrategy = null)
-        => Wait.Retry(
-            condition,
-            retryTimes,
-            waitTime,
-            waitTimeStrategy ?? (static milliseconds => checked(milliseconds * 2)));
+        => Wait.Retry(condition, retryTimes, waitTime,
+            nextDelay: waitTimeStrategy ?? DoubledMs);
 
     public static Task<bool> WithWaitStrategyAsync(
         Func<int, CancellationToken, Task<bool>> condition,
@@ -39,12 +38,7 @@ public static class TestRetry
         int waitTime = DefaultWaitTimeMilliseconds,
         Func<int, int>? waitTimeStrategy = null,
         CancellationToken token = default)
-    {
-        return Wait.RetryAsync(
-            condition,
-            token,
-            retryTimes,
-            waitTime,
-            waitTimeStrategy ?? (static milliseconds => checked(milliseconds * 2)));
-    }
+        => Wait.RetryAsync(condition, retryTimes, waitTime,
+            nextDelay: waitTimeStrategy ?? DoubledMs,
+            token);
 }
