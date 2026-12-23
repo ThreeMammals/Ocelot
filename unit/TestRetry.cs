@@ -22,7 +22,7 @@ public static class TestRetry
         IOcelotLogger logger = null)
         => Retry.OperationAsync(operation, predicate, retryTimes, 0, logger);
 
-    public static bool WithProgressiveWait(
+    public static bool WithWaitStrategy(
         Func<int, bool> condition,
         int retryTimes = DefaultRetryTimes,
         int waitTime = DefaultWaitTimeMilliseconds,
@@ -33,7 +33,7 @@ public static class TestRetry
             waitTime,
             waitTimeStrategy ?? (static milliseconds => checked(milliseconds * 2)));
 
-    public static Task<bool> WithProgressiveWaitAsync(
+    public static Task<bool> WithWaitStrategyAsync(
         Func<int, CancellationToken, Task<bool>> condition,
         int retryTimes = DefaultRetryTimes,
         int waitTime = DefaultWaitTimeMilliseconds,

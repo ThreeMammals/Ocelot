@@ -107,7 +107,7 @@ public sealed class RetryTests : UnitTest
     public void Operation_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
         // Act, Assert
-        var completedWithoutWaiting = TestRetry.WithProgressiveWait(_ =>
+        var completedWithoutWaiting = TestRetry.WithWaitStrategy(_ =>
         {
             var watcher = Stopwatch.StartNew();
             Assert.Throws<InvalidOperationException>(() => Retry.Operation(InvalidOperation, waitTime: -1));
@@ -121,7 +121,7 @@ public sealed class RetryTests : UnitTest
     public async Task OperationAsync_WaitTimeIsLessThanZero_WaitTimeArgHasBeenChecked()
     {
         // Act, Assert
-        var completedWithoutWaiting = await TestRetry.WithProgressiveWaitAsync(async (_, _) =>
+        var completedWithoutWaiting = await TestRetry.WithWaitStrategyAsync(async (_, _) =>
         {
             var watcher = Stopwatch.StartNew();
             await Assert.ThrowsAsync<InvalidOperationException>(() => Retry.OperationAsync(InvalidOperationAsync, waitTime: -1));

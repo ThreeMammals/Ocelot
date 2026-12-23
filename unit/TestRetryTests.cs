@@ -3,7 +3,7 @@
 public sealed class TestRetryTests : UnitTest
 {
     [Fact]
-    public void WithProgressiveWait_WhenConditionEventuallySucceeds_RetriesWithIncreasingDelay()
+    public void WithWaitStrategy_WhenConditionEventuallySucceeds_RetriesWithIncreasingDelay()
     {
         // Arrange
         int attempts = 0;
@@ -11,7 +11,7 @@ public sealed class TestRetryTests : UnitTest
         var previousDelays = new List<int>();
 
         // Act
-        var result = TestRetry.WithProgressiveWait(
+        var result = TestRetry.WithWaitStrategy(
             step =>
             {
                 steps.Add(step);
@@ -33,13 +33,13 @@ public sealed class TestRetryTests : UnitTest
     }
 
     [Fact]
-    public void WithProgressiveWait_WhenRetriesAreExhausted_ReturnsFalse()
+    public void WithWaitStrategy_WhenRetriesAreExhausted_ReturnsFalse()
     {
         // Arrange
         int attempts = 0;
 
         // Act
-        var result = TestRetry.WithProgressiveWait(
+        var result = TestRetry.WithWaitStrategy(
             _ => ++attempts > 4,
             retryTimes: 3,
             waitTime: 0,
@@ -51,7 +51,7 @@ public sealed class TestRetryTests : UnitTest
     }
 
     [Fact]
-    public async Task WithProgressiveWaitAsync_WhenConditionEventuallySucceeds_RetriesWithIncreasingDelay()
+    public async Task WithWaitStrategyAsync_WhenConditionEventuallySucceeds_RetriesWithIncreasingDelay()
     {
         // Arrange
         int attempts = 0;
@@ -59,7 +59,7 @@ public sealed class TestRetryTests : UnitTest
         var previousDelays = new List<int>();
 
         // Act
-        var result = await TestRetry.WithProgressiveWaitAsync(
+        var result = await TestRetry.WithWaitStrategyAsync(
             (step, _) =>
             {
                 steps.Add(step);
@@ -82,13 +82,13 @@ public sealed class TestRetryTests : UnitTest
     }
 
     [Fact]
-    public async Task WithProgressiveWaitAsync_WhenRetriesAreExhausted_ReturnsFalse()
+    public async Task WithWaitStrategyAsync_WhenRetriesAreExhausted_ReturnsFalse()
     {
         // Arrange
         int attempts = 0;
 
         // Act
-        var result = await TestRetry.WithProgressiveWaitAsync(
+        var result = await TestRetry.WithWaitStrategyAsync(
             (_, _) => Task.FromResult(++attempts > 4),
             retryTimes: 3,
             waitTime: 0,
