@@ -9,8 +9,23 @@ namespace Ocelot.Acceptance.ServiceFabric;
 
 public abstract class ServiceFabricRoutingSteps : Steps
 {
+    private static readonly HashSet<string> HopByHopHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Connection",
+        "Content-Length",
+        "Host",
+        "Keep-Alive",
+        "Proxy-Connection",
+        "TE",
+        "Trailer",
+        "Transfer-Encoding",
+        "Upgrade",
+    };
     private readonly Dictionary<string, int> _downstreamPorts = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HttpClient _proxyClient = new();
+    private readonly HttpClient _proxyClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(5),
+    };
     private int _proxyPort;
 
     public override FileRoute GivenRoute(int port, string upstream = null, string downstream = null)
@@ -32,13 +47,7 @@ public abstract class ServiceFabricRoutingSteps : Steps
     public override FileConfiguration GivenConfiguration(params FileRoute[] routes)
     {
         var configuration = base.GivenConfiguration(routes);
-        var servicePorts = routes
-            .Select(route => _downstreamPorts[route.ServiceName])
-            .Distinct()
-            .ToArray();
-        var providerPort = servicePorts.Length == 1
-            ? servicePorts[0]
-            : StartReverseProxy();
+        var providerPort = StartReverseProxy();
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -47,15 +56,6 @@ public abstract class ServiceFabricRoutingSteps : Steps
         };
         return configuration;
     }
-
-    public override void GivenThereIsAServiceRunningOnPath(
-        int port,
-        string basePath,
-        string responseBody = "")
-        => base.GivenThereIsAServiceRunningOnPath(
-            port,
-            $"/{ServiceName(port)}{basePath}",
-            responseBody);
 
     public new int GivenOcelotIsRunning()
         => base.GivenOcelotIsRunning(services => services
@@ -100,14 +100,13 @@ public abstract class ServiceFabricRoutingSteps : Steps
 
         foreach (var header in context.Request.Headers)
         {
-            if (!header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase))
+            if (!HopByHopHeaders.Contains(header.Key))
             {
                 request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
             }
         }
 
-        if (context.Request.ContentLength > 0 ||
-            context.Request.Headers.TransferEncoding.Count > 0)
+        if (context.Request.ContentLength > 0)
         {
             request.Content = new StreamContent(context.Request.Body);
             foreach (var header in context.Request.Headers)
@@ -116,21 +115,32 @@ public abstract class ServiceFabricRoutingSteps : Steps
             }
         }
 
-        using var response = await _proxyClient.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            context.RequestAborted);
-        context.Response.StatusCode = (int)response.StatusCode;
-        CopyHeaders(context, response.Headers);
-        CopyHeaders(context, response.Content.Headers);
-        await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+        try
+        {
+            using var response = await _proxyClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                context.RequestAborted);
+            context.Response.StatusCode = (int)response.StatusCode;
+            CopyHeaders(context, response.Headers);
+            CopyHeaders(context, response.Content.Headers);
+            await response.Content.CopyToAsync(context.Response.Body, context.RequestAborted);
+        }
+        catch (Exception exception)
+        {
+            context.Response.StatusCode = StatusCodes.Status502BadGateway;
+            await context.Response.WriteAsync($"{target.Uri}: {exception.Message}", context.RequestAborted);
+        }
     }
 
     private static void CopyHeaders(HttpContext context, HttpHeaders headers)
     {
         foreach (var header in headers)
         {
-            context.Response.Headers.TryAdd(header.Key, new(header.Value.ToArray()));
+            if (!HopByHopHeaders.Contains(header.Key))
+            {
+                context.Response.Headers.TryAdd(header.Key, new(header.Value.ToArray()));
+            }
         }
     }
 
