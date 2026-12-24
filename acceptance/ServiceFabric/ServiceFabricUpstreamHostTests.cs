@@ -13,7 +13,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithUpstreamHost("localhost");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -29,7 +29,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithUpstreamHost("localhost");
         var route2 = GivenDefaultRoute(port2).WithUpstreamHost("DONTMATCH");
-        var configuration = GivenConfiguration(route, route2);
+        var configuration = GivenServiceFabricConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -45,7 +45,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithUpstreamHost("DONTMATCH");
         var route2 = GivenDefaultRoute(port2).WithUpstreamHost("localhost");
-        var configuration = GivenConfiguration(route, route2);
+        var configuration = GivenServiceFabricConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -61,7 +61,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithUpstreamHost(null);
         var route2 = GivenDefaultRoute(port2).WithUpstreamHost("localhost");
-        var configuration = GivenConfiguration(route, route2);
+        var configuration = GivenServiceFabricConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -75,7 +75,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithUpstreamHost("127.0.0.20:5000");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);

@@ -18,7 +18,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenCatchAllRoute(port);
         route.ServiceName = "OcelotServiceApplication/OcelotApplicationService";
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -40,7 +40,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/EquipmentInterfaces", "/api/values");
         route.ServiceName = "OcelotServiceApplication/OcelotApplicationService";
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -62,7 +62,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/EquipmentInterfaces", "/api/values");
         route.ServiceName = "OcelotServiceApplication/OcelotApplicationService";
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -87,7 +87,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
         route.ServiceName = serviceName;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -135,7 +135,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
         route.ServiceName = serviceName;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -159,7 +159,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSte
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/users/{id}", "/persons?personId={id}");
         GivenThereIsAServiceRunningOn(port, "/persons", 200, "Hello from Ocelot", "?personId=42&source=client");
-        GivenThereIsAConfiguration(GivenConfiguration(route));
+        GivenThereIsAConfiguration(GivenServiceFabricConfiguration(route));
         GivenOcelotIsRunning(WithServiceFabric);
 
         await WhenIGetUrlOnTheApiGateway("/users/42?source=client");

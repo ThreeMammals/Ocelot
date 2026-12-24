@@ -7,7 +7,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -21,7 +21,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
         route.RouteIsCaseSensitive = false;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
@@ -36,7 +36,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
         route.RouteIsCaseSensitive = true;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
@@ -51,7 +51,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/PRODUCTS/{productId}", "/api/products/{productId}");
         route.RouteIsCaseSensitive = true;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
@@ -66,7 +66,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
         route.RouteIsCaseSensitive = true;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
@@ -81,7 +81,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/PRODUCTS/{productId}", "/api/products/{productId}");
         route.RouteIsCaseSensitive = true;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);

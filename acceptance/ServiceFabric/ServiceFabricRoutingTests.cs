@@ -15,7 +15,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/api/v{apiVersion}/cards", "/api/v{apiVersion}/cards")
             .WithPriority(1);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/v1/aaaaaaaaa/cards", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -37,7 +37,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenCatchAllRoute(port);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -53,7 +53,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route1 = GivenCatchAllRoute(port1);
         var route2 = GivenDefaultRoute(port2);
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port1, "/test", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -69,7 +69,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route1 = GivenCatchAllRoute(port1);
         var route2 = GivenDefaultRoute(port2);
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -85,7 +85,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port2 = PortFinder.GetRandomPort();
         var route1 = GivenDefaultRoute(port1);
         var route2 = GivenCatchAllRoute(port2);
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port1, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -99,7 +99,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenCatchAllRoute(port);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -113,7 +113,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -133,7 +133,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var route2 = GivenRoute(port, "/vacancy/{vacancyId}", "/api/v1/vacancy/{vacancyId}")
             .WithMethods(methods);
         route1.LoadBalancerOptions = route2.LoadBalancerOptions = new(nameof(LeastConnection));
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/vacancy/1", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -147,7 +147,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/", "/api/products");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -161,7 +161,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/", "/api/products");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -178,7 +178,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         const string downstreamBasePath = "/products";
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, $"{downstreamBasePath}/", downstreamBasePath);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamBasePath, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -195,7 +195,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/account/authenticate/", "/authenticate");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         configuration.GlobalConfiguration.BaseUrl = DownstreamUrl(port);
         GivenThereIsAServiceRunningOn(port, "/authenticate", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
@@ -210,7 +210,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products", "/products");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -225,7 +225,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, requestURL, HttpStatusCode.OK, "Hello from Aly");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -239,7 +239,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -253,7 +253,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/{variantId}/products/{productId}", "/api/{variantId}/products/{productId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/23/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -267,7 +267,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -280,7 +280,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port).WithMethods(HttpMethods.Post);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.Created, string.Empty);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -293,7 +293,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/newThing", "/newThing");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/newThing", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -310,7 +310,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstreamPathTemplate, downstreamPathTemplate);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -332,7 +332,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstreamPathTemplate, downstreamPathTemplate);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Aly");
         GivenThereIsAConfiguration(configuration);
@@ -361,7 +361,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Raman");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -395,7 +395,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -424,7 +424,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -454,7 +454,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
         route.RouteIsCaseSensitive = true;
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -475,7 +475,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -492,7 +492,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRouteWithMethods(port, HttpMethods.Get, HttpMethods.Post);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.Created, nameof(HttpStatusCode.Created));
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -509,7 +509,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var port = PortFinder.GetRandomPort();
         var route = GivenDefaultRoute(port);
         route.UpstreamHttpMethod.Clear(); // any http method
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -527,7 +527,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var route1 = GivenRoute(port, "/vacancy/", "/api/v1/vacancy").WithMethods(methods);
         var route2 = GivenRoute(port, "/vacancy/{vacancyId}", "/api/v1/vacancy/{vacancyId}").WithMethods(methods);
         route1.LoadBalancerOptions = route2.LoadBalancerOptions = new(nameof(LeastConnection));
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/vacancy/1", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -541,7 +541,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/platform/{url}", "/api/{url}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/swagger/lib/backbone-min.js", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -561,7 +561,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var route1 = GivenRoute(port1, "/goods/{url}", "/goods/{url}")
             .WithPriority(0);
         var route2 = GivenRoute(port2, "/goods/delete", "/goods/delete");
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port2, "/goods/delete", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -576,7 +576,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenCatchAllRoute(port);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/test/toot", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -595,7 +595,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
             .WithMethods(HttpMethods.Get, HttpMethods.Put, HttpMethods.Post);
         var route2 = GivenRoute(port2, "/connect/token", "/connect/token")
             .WithMethods(HttpMethods.Post);
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/modules/Test", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -612,7 +612,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/api/{path}", "/routed/api/{path}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         var decodedDownstreamUrlPath = $"/routed/api/{HttpUtility.UrlDecode(path)}";
         GivenThereIsAServiceRunningOn(port, decodedDownstreamUrlPath, HttpStatusCode.OK, string.Empty);
         GivenThereIsAConfiguration(configuration);
@@ -629,7 +629,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         const string DownstreamPath = "/1/products/1";
         var port = PortFinder.GetRandomPort();
-        var configuration = GivenConfiguration(
+        var configuration = GivenServiceFabricConfiguration(
             GivenRoute(port, "/{tenantId}/products?{everything}", "/{tenantId}/products?{everything}"), // This route should NOT BE matched
             GivenRoute(port, "/{tenantId}/products/{everything}", "/{tenantId}/products/{everything}")); // This route should BE matched
         GivenThereIsAServiceRunningOn(port, DownstreamPath, HttpStatusCode.OK, "Hello from Finn");
@@ -648,7 +648,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         const string DownstreamPath = "/api/v1/apple";
         var port = PortFinder.GetRandomPort();
-        var configuration = GivenConfiguration(
+        var configuration = GivenServiceFabricConfiguration(
             GivenRoute(port, "/api/v1/abc?{everything}", "/api/v1/abc?{everything}"), // This route should NOT be matched
             GivenRoute(port, "/api/v1/abc2/{everything}", "/api/v1/{everything}")); // This route should be matched
         GivenThereIsAServiceRunningOn(port, DownstreamPath, HttpStatusCode.OK, "Hello from Finn");
@@ -668,7 +668,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, "/products/{productId}", "/api/products/{productId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", MapDownstreamPath);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -701,7 +701,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstreamPath, downstreamPath);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -725,7 +725,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstreamPath, upstreamPath);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOnPath(port, upstreamPath);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -752,7 +752,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstreamPath, downstreamPath);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -823,7 +823,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
             : Uri.UnescapeDataString(resourcePath);
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, path, path);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, path, HttpStatusCode.OK, "Hello from OData");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);

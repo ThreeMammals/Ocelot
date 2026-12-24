@@ -47,10 +47,10 @@ public abstract class ServiceFabricRoutingSteps : Steps
         return route;
     }
 
-    public override FileConfiguration GivenConfiguration(params FileRoute[] routes)
+    public FileConfiguration GivenServiceFabricConfiguration(params FileRoute[] routes)
     {
         var configuration = base.GivenConfiguration(routes);
-        var providerPort = StartReverseProxy();
+        var providerPort = GivenServiceFabricReverseProxyIsRunning();
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
@@ -60,7 +60,7 @@ public abstract class ServiceFabricRoutingSteps : Steps
         return configuration;
     }
 
-    private int StartReverseProxy()
+    public int GivenServiceFabricReverseProxyIsRunning()
     {
         if (_proxyPort != 0)
         {

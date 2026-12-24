@@ -14,7 +14,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/units/{subscriptionId}/{unitId}/updates",
             "/api/subscriptions/{subscriptionId}/updates?unitId={unitId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/subscriptions/{subscriptionId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -37,7 +37,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/units/{subscriptionId}/updates?unit={unit}",
             "/api/subscriptions/{subscriptionId}/updates?unitId={unit}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/subscriptions/{subscriptionId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -57,7 +57,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/users?userId={userId}",
             "/persons?personId={userId}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/persons", "Hello from @webley");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -77,7 +77,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/users?userId={uid}",
             "/persons?personId={uid}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/persons", "Hello from @webley");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -97,7 +97,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/users?userId={userid}",
             "/persons?personId={userid}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/persons", "Hello from @webley");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -118,7 +118,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/contracts?{everythingelse}",
             "/api/contracts?{everythingelse}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/contracts", "Hello from @sunilk3");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -139,7 +139,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var unitId = Guid.NewGuid().ToString();
         var port = PortFinder.GetRandomPort();
         var route = GivenCatchAllRoute(port);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/odata/customers", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -160,7 +160,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/subscriptions/{subscriptionId}/updates?unitId={unitId}",
             "/api/units/{subscriptionId}/{unitId}/updates");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/units/{subscriptionId}/{unitId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -181,7 +181,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/subscriptions/{subscriptionId}/updates?unitId={unitId}",
             "/api/units/{subscriptionId}/{unitId}/updates");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/units/{subscriptionId}/{unitId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -199,7 +199,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/subscriptions/{subscriptionId}/updates?unitId={unitId}",
             "/api/units/{subscriptionId}/{unitId}/updates");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/units/{subscriptionId}/{unitId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -217,7 +217,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/api/subscriptions/{subscriptionId}/updates?unitId={unitId}",
             "/api/units/{subscriptionId}/{unitId}/updates");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/api/units/{subscriptionId}/{unitId}/updates", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -242,7 +242,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             "/WeatherForecast/{roleid}/groups?username={username}&groupName={groupName}&{everything}",
             "/account/{username}/groups/{groupName}/roles?roleId={roleid}&{everything}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/account/{username}/groups/{groupName}/roles", "Hello from Béchir");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -268,7 +268,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route = GivenRoute(port,
             $"/safe/{{{idName}}}",
             $"/cpx/t1/{{{idName}}}");
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, $"/cpx/t1/{idValue}", "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -293,7 +293,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
         var route2 = GivenRoute(port,
             upstream: "/finance/v1/payment-methods",
             downstream: "/v1/payment-methods");
-        var configuration = GivenConfiguration(route1, route2);
+        var configuration = GivenServiceFabricConfiguration(route1, route2);
         var query = $"?{nameof(customer_id)}={customer_id}";
         GivenThereIsAServiceRunningOn(port, "/v1/payment-methods", "Hello from Bhargav");
         GivenThereIsAConfiguration(configuration);
@@ -341,7 +341,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, upstream, downstream);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, path, "Hello from Bhargav");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);
@@ -473,7 +473,7 @@ public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRout
 
         var upstreamTemplate = $"{path}?{string.Join('&', options)}";
         var route = GivenRoute(port, upstreamTemplate, path);
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
         GivenThereIsAServiceRunningOn(port, path, "Hello from OData");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithServiceFabric);

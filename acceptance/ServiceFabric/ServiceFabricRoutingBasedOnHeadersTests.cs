@@ -20,7 +20,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -42,7 +42,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -68,7 +68,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             [headerName1] = headerValue1,
             [headerName2] = headerValue2,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -93,7 +93,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -114,7 +114,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -137,7 +137,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             [headerName1] = headerValue1,
             [headerName2] = headerValue2,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -163,7 +163,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             [headerName1] = headerValue1,
             [headerName2] = headerValue2,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -185,7 +185,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -210,7 +210,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(routeA, routeB);
+        var configuration = GivenServiceFabricConfiguration(routeA, routeB);
         configuration.Aggregates.Add(route);
 
         GivenThereIsAServiceRunningOn(port1, "/a", HttpStatusCode.OK, Hello("Laura"));
@@ -236,7 +236,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(routeA, routeB);
+        var configuration = GivenServiceFabricConfiguration(routeA, routeB);
         configuration.Aggregates.Add(route);
 
         GivenThereIsAServiceRunningOn(port1, "/a", HttpStatusCode.OK, Hello("Laura"));
@@ -258,7 +258,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             {
                 [headerName] = "{header:code}",
             });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port, "/api.internal-uk/products", HttpStatusCode.OK, Hello("UK"));
         GivenThereIsAConfiguration(configuration);
@@ -280,7 +280,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             {
                 [headerName] = "product-{header:everything}",
             });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port, "/products-info", HttpStatusCode.OK, Hello("products"));
         GivenThereIsAConfiguration(configuration);
@@ -303,7 +303,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
                 [headerName] = "admin.xxx.com",
             });
         var route2 = GivenRouteWithUpstreamHeaderTemplates(port, "/products", "/products", null);
-        var configuration = GivenConfiguration(route, route2);
+        var configuration = GivenServiceFabricConfiguration(route, route2);
 
         GivenThereIsAServiceRunningOn(port, "/products-admin", HttpStatusCode.OK, Hello("products admin"));
         GivenThereIsAConfiguration(configuration);
@@ -325,7 +325,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             {
                 [headerName] = "start_{header:country_code}_version_{header:version}_end",
             });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port, "/pl/v1/bb", HttpStatusCode.OK, Hello());
         GivenThereIsAConfiguration(configuration);
@@ -347,7 +347,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             {
                 [headerName] = "my_{header}",
             });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port, "/aa", HttpStatusCode.OK, Hello());
         GivenThereIsAConfiguration(configuration);
@@ -372,7 +372,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
             {
                 [headerName] = multipleValues.ToString(), // headerValue1 + ";{header:whatever}",
             });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
@@ -398,7 +398,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         {
             [headerName] = headerValue,
         });
-        var configuration = GivenConfiguration(route);
+        var configuration = GivenServiceFabricConfiguration(route);
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
