@@ -32,30 +32,46 @@ public abstract class ServiceFabricRoutingSteps : Steps
     public override FileConfiguration GivenConfiguration(params FileRoute[] routes)
     {
         var configuration = base.GivenConfiguration(routes);
-        StartReverseProxy();
+        var servicePorts = routes
+            .Select(route => _downstreamPorts[route.ServiceName])
+            .Distinct()
+            .ToArray();
+        var providerPort = servicePorts.Length == 1
+            ? servicePorts[0]
+            : StartReverseProxy();
         configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
         {
             Host = "localhost",
-            Port = _proxyPort,
+            Port = providerPort,
             Type = ServiceFabricServiceDiscoveryProvider.Type,
         };
         return configuration;
     }
+
+    public override void GivenThereIsAServiceRunningOnPath(
+        int port,
+        string basePath,
+        string responseBody = "")
+        => base.GivenThereIsAServiceRunningOnPath(
+            port,
+            $"/{ServiceName(port)}{basePath}",
+            responseBody);
 
     public new int GivenOcelotIsRunning()
         => base.GivenOcelotIsRunning(services => services
             .AddOcelot()
             .AddServiceFabric());
 
-    private void StartReverseProxy()
+    private int StartReverseProxy()
     {
         if (_proxyPort != 0)
         {
-            return;
+            return _proxyPort;
         }
 
         _proxyPort = PortFinder.GetRandomPort();
         handler.GivenThereIsAServiceRunningOn(_proxyPort, ForwardToService);
+        return _proxyPort;
     }
 
     private async Task ForwardToService(HttpContext context)
@@ -84,7 +100,10 @@ public abstract class ServiceFabricRoutingSteps : Steps
 
         foreach (var header in context.Request.Headers)
         {
-            request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+            if (!header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase))
+            {
+                request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+            }
         }
 
         if (context.Request.ContentLength > 0 ||
