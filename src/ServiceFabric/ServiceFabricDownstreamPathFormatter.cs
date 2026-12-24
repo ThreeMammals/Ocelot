@@ -10,13 +10,6 @@ namespace Ocelot.ServiceFabric;
 
 public sealed class ServiceFabricDownstreamPathFormatter : DefaultDownstreamPathFormatter
 {
-    private readonly IDownstreamPathPlaceholderReplacer _replacer;
-
-    public ServiceFabricDownstreamPathFormatter(IDownstreamPathPlaceholderReplacer replacer)
-    {
-        _replacer = replacer;
-    }
-
     public override void Format(
         DownstreamRequest downstreamRequest,
         DownstreamRoute downstreamRoute,
@@ -32,7 +25,7 @@ public sealed class ServiceFabricDownstreamPathFormatter : DefaultDownstreamPath
             return;
         }
 
-        var serviceName = _replacer.Replace(downstreamRoute.ServiceName, placeholders);
+        var serviceName = Replace(downstreamRoute.ServiceName, placeholders);
         downstreamRequest.AbsolutePath = $"/{serviceName.Value}{downstreamRequest.AbsolutePath}";
     }
 }

@@ -12,19 +12,16 @@ namespace Ocelot.DownstreamUrlCreator;
 public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
 {
     private readonly RequestDelegate _next;
-    private readonly IDownstreamPathPlaceholderReplacer _placeholderReplacer;
     private readonly IDownstreamPathFormatter _pathFormatter;
 
     protected const char Slash = '/';
 
     public DownstreamUrlCreatorMiddleware(RequestDelegate next,
         IOcelotLoggerFactory loggerFactory,
-        IDownstreamPathPlaceholderReplacer placeholderReplacer,
         IDownstreamPathFormatter pathFormatter)
         : base(loggerFactory.CreateLogger<DownstreamUrlCreatorMiddleware>())
     {
         _next = next;
-        _placeholderReplacer = placeholderReplacer;
         _pathFormatter = pathFormatter;
     }
 
@@ -35,10 +32,10 @@ public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
         var downstreamPathTemplate = route?.DownstreamPathTemplate ?? downstreamRoute.DownstreamPathTemplate; // TODO See MultiplexingMiddleware.ProcessRouteAsync
         var pathTemplate = downstreamPathTemplate.Value;
         var placeholders = context.Items.TemplatePlaceholderNameAndValues();
-        var downstreamPath = _placeholderReplacer.Replace(pathTemplate, placeholders);
+        var downstreamPath = _pathFormatter.Replace(pathTemplate, placeholders);
         if (downstreamPath.Value.IsEmpty())
         {
-            throw new NotSupportedException($"{_placeholderReplacer.GetType().Name} returned an empty {nameof(DownstreamPath)} for the route {downstreamRoute.Name()}.");
+            throw new NotSupportedException($"{_pathFormatter.GetType().Name} returned an empty {nameof(DownstreamPath)} for the route {downstreamRoute.Name()}.");
         }
 
         var dsPath = downstreamPath.Value;

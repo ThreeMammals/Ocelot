@@ -5,6 +5,7 @@ using Ocelot.Infrastructure.Extensions;
 using Ocelot.Request.Middleware;
 using Ocelot.Values;
 using System.Web;
+using System.Text;
 
 namespace Ocelot.DownstreamUrlCreator;
 
@@ -12,6 +13,18 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
 {
     private const char Ampersand = '&';
     private const char QuestionMark = '?';
+
+    public virtual DownstreamPath Replace(
+        string downstreamPathTemplate,
+        IReadOnlyList<PlaceholderNameAndValue> placeholders)
+    {
+        var downstreamPath = new StringBuilder(downstreamPathTemplate);
+        foreach (var placeholder in placeholders)
+        {
+            downstreamPath.Replace(placeholder.Name, placeholder.Value);
+        }
+        return new(downstreamPath.ToString());
+    }
 
     public virtual void Format(
         DownstreamRequest downstreamRequest,
