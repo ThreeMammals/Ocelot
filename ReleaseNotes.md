@@ -179,9 +179,9 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 * (IBC) `IServiceDiscoveryProvider` now requires a `Name` property, and provider-finder results are matched against that property instead of the provider implementation's class name. Custom providers must expose their configured type through `Name`.
 
-* (IBC) `IDownstreamPathPlaceholderReplacer.Replace` now accepts `IReadOnlyList<PlaceholderNameAndValue>` instead of `List<PlaceholderNameAndValue>`. Custom replacers must update their implementation signature.
+* (IBC) `IDownstreamPathFormatter` now also exposes `Replace(string, IReadOnlyList<PlaceholderNameAndValue>)`. `IDownstreamPathPlaceholderReplacer` and `DownstreamPathPlaceholderReplacer` were removed; custom implementations must merge placeholder replacement into their formatter and remove the old constructor dependency.
 
-* (IBC) `DownstreamUrlCreatorMiddleware` now requires an `IDownstreamPathFormatter` constructor dependency. Direct construction and derived classes must supply the formatter; the default core registration uses `DefaultDownstreamPathFormatter`.
+* (IBC) `DownstreamUrlCreatorMiddleware` now receives only `IDownstreamPathFormatter` for both placeholder replacement and downstream URL formatting. Direct construction and derived classes must supply the combined formatter; the default core registration uses `DefaultDownstreamPathFormatter`.
 
 * (IBC) `IDownstreamPathFormatter.Format(...)` now always executes and returns `void`; it replaces the optional Boolean `TryFormat(...)` contract. `DefaultDownstreamPathFormatter` owns standard placeholder and query-string processing, while feature-specific formatters extend that behavior. Service Fabric requests now support path/query placeholders, catch-all query strings, and query merging without bypassing default routing behavior.
 

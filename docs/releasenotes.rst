@@ -351,12 +351,13 @@ To be added...
   instead of the provider implementation's class name.
   Custom providers must expose their configured type through ``Name``.
 
-* (IBC) :meth:`IDownstreamPathPlaceholderReplacer.Replace` now accepts ``IReadOnlyList<PlaceholderNameAndValue>``
-  instead of ``List<PlaceholderNameAndValue>``.
-  Custom replacers must update their implementation signature.
+* (IBC) :class:`IDownstreamPathFormatter` now also exposes ``Replace(string, IReadOnlyList<PlaceholderNameAndValue>)``.
+  :class:`IDownstreamPathPlaceholderReplacer` and :class:`DownstreamPathPlaceholderReplacer` were removed.
+  Custom implementations must merge placeholder replacement into their formatter and remove the old constructor dependency.
 
-* (IBC) :class:`DownstreamUrlCreatorMiddleware` now requires an :class:`IDownstreamPathFormatter` constructor dependency.
-  Direct construction and derived classes must supply the formatter;
+* (IBC) :class:`DownstreamUrlCreatorMiddleware` now receives only :class:`IDownstreamPathFormatter`
+  for both placeholder replacement and downstream URL formatting.
+  Direct construction and derived classes must supply the combined formatter;
   the default core registration uses :class:`DefaultDownstreamPathFormatter`.
 
 * (IBC) :meth:`IDownstreamPathFormatter.Format` now always executes and returns ``void``;
