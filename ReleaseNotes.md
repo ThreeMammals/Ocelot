@@ -180,4 +180,6 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 * (IBC) `DownstreamUrlCreatorMiddleware` now requires an `IDownstreamPathFormatter` constructor dependency. Direct construction and derived classes must supply the formatter; the default core registration uses `DefaultDownstreamPathFormatter`.
 
+* (IBC) `IDownstreamPathFormatter.Format(...)` now always executes and returns `void`; it replaces the optional Boolean `TryFormat(...)` contract. `DefaultDownstreamPathFormatter` owns standard placeholder and query-string processing, while feature-specific formatters extend that behavior. Service Fabric requests now support path/query placeholders, catch-all query strings, and query merging without bypassing default routing behavior.
+
 * The `IServiceDiscoveryProvider` and `ConfigurationServiceProvider` namespaces were shortened from `Ocelot.ServiceDiscovery.Providers` to `Ocelot.ServiceDiscovery`. Consumers must update their imports.

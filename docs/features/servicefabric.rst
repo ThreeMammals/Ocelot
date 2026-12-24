@@ -67,6 +67,13 @@ There is no way for Ocelot to determine these values automatically.
 
 The Service Fabric provider returns the configured Reverse Proxy host and port as a single destination. Ocelot does not discover replicas or perform replica health checks.
 
+Downstream routing uses the same :ref:`routing-placeholders` and :ref:`Query Placeholders <routing-query-placeholders>` pipeline as every other route.
+Ocelot first replaces placeholders and processes the downstream path and query string, including path-to-query and query-to-path mapping, catch-all query strings, and query parameter merging.
+The Service Fabric formatter then prefixes the normalized downstream path with ``/{ServiceName}``; it does not bypass or replace the standard routing transformations.
+
+This behavior applies when the global provider type is ``ServiceFabric`` and the route has a ``ServiceName``.
+If Service Fabric registration is present but a route uses another discovery provider or static ``DownstreamHostAndPorts``, the route continues to use the standard downstream URL formatter.
+
 .. _sf-placeholders:
 
 Placeholders [#f2]_

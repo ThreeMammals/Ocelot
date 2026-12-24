@@ -198,6 +198,8 @@ and
 In the example above, if a request is made to Ocelot on ``/goods/delete``, it will match the ``/goods/delete`` route.
 Previously, it would have matched ``/goods/{catchAll}``, as this was the first *route* in the list.
 
+.. _routing-query-placeholders:
+
 Query Placeholders
 ------------------
 

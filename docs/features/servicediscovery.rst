@@ -460,6 +460,7 @@ Please refer to the :doc:`../features/servicefabric` chapter for the complete *e
 
   **Note**: The Service Fabric provider and path formatter are maintained under ``src/ServiceFabric/`` as part of Ocelot core.
   Call ``AddServiceFabric()`` after ``AddOcelot()`` to enable the feature.
+  Service Fabric routes retain all standard :ref:`routing-placeholders` and :ref:`routing-query-placeholders` transformations; the provider only adds the Service Fabric Reverse Proxy service-name prefix.
   This project does not use the Service Fabric client SDK and does not discover replicas or perform health checks.
   A separate NuGet package may be considered in a future release.
 

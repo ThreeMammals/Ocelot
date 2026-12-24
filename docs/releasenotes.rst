@@ -354,6 +354,12 @@ To be added...
   Direct construction and derived classes must supply the formatter;
   the default core registration uses :class:`DefaultDownstreamPathFormatter`.
 
+* (IBC) :meth:`IDownstreamPathFormatter.Format` now always executes and returns ``void``;
+  it replaces the optional Boolean ``TryFormat`` contract.
+  :class:`DefaultDownstreamPathFormatter` owns standard placeholder and query-string processing,
+  while feature-specific formatters extend that behavior.
+  Service Fabric requests now support path/query placeholders, catch-all query strings, and query merging without bypassing default routing behavior.
+
 * The :class:`IServiceDiscoveryProvider` and :class:`ConfigurationServiceProvider` namespaces were shortened from
   ``Ocelot.ServiceDiscovery.Providers`` to ``Ocelot.ServiceDiscovery``.
   Consumers must update their imports.
