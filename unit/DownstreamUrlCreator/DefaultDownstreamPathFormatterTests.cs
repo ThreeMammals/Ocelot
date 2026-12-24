@@ -10,29 +10,111 @@ namespace Ocelot.UnitTests.DownstreamUrlCreator;
 public class DefaultDownstreamPathFormatterTests : UnitTest
 {
     [Fact]
-    public void TryFormat_should_return_false_without_modifying_request()
+    public void Format_should_set_path_and_remove_consumed_query_parameters()
     {
         // Arrange
         var formatter = new DefaultDownstreamPathFormatter();
-        var downstreamRequest = new DownstreamRequest
-        {
-            AbsolutePath = "/original/path",
-        };
+        var downstreamRequest = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/products?version=1&source=client"));
         var downstreamRoute = new DownstreamRouteBuilder().Build();
         var configuration = new InternalConfiguration();
-        var placeholders = Array.Empty<PlaceholderNameAndValue>();
-        var downstreamPath = new DownstreamPath("/downstream/path");
+        var placeholders = new List<PlaceholderNameAndValue> { new("{version}", "1") };
 
         // Act
-        var result = formatter.TryFormat(
+        formatter.Format(
             downstreamRequest,
             downstreamRoute,
             configuration,
             placeholders,
-            downstreamPath);
+            new DownstreamPath("/api/products/1"));
 
         // Assert
-        result.ShouldBeFalse();
-        downstreamRequest.AbsolutePath.ShouldBe("/original/path");
+        downstreamRequest.AbsolutePath.ShouldBe("/api/products/1");
+        downstreamRequest.Query.ShouldBe("?source=client");
     }
+
+    [Fact]
+    public void Format_should_move_downstream_query_and_merge_remaining_parameters()
+    {
+        // Arrange
+        var formatter = new DefaultDownstreamPathFormatter();
+        var downstreamRequest = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/users?userId=42&source=client"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{userId}", "42"),
+        };
+
+        // Act
+        formatter.Format(
+            downstreamRequest,
+            new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(),
+            placeholders,
+            new DownstreamPath("/persons?personId=42"));
+
+        // Assert
+        downstreamRequest.AbsolutePath.ShouldBe("/persons");
+        downstreamRequest.Query.ShouldBe("?personId=42&source=client");
+    }
+
+    [Fact]
+    public void Format_should_preserve_catch_all_query_without_duplicates()
+    {
+        // Arrange
+        var formatter = new DefaultDownstreamPathFormatter();
+        var downstreamRequest = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/contracts?projectNumber=45&active=true"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{query}", "projectNumber=45&active=true"),
+        };
+
+        // Act
+        formatter.Format(
+            downstreamRequest,
+            new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(),
+            placeholders,
+            new DownstreamPath("/api/contracts?projectNumber=45&active=true"));
+
+        // Assert
+        downstreamRequest.AbsolutePath.ShouldBe("/api/contracts");
+        downstreamRequest.Query.ShouldBe("?projectNumber=45&active=true");
+    }
+
+    [Fact]
+    public void Format_should_keep_query_on_downstream_path_when_request_has_no_query()
+    {
+        // Arrange
+        var formatter = new DefaultDownstreamPathFormatter();
+        var downstreamRequest = new DownstreamRequest();
+
+        // Act
+        formatter.Format(
+            downstreamRequest,
+            new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(),
+            Array.Empty<PlaceholderNameAndValue>(),
+            new DownstreamPath("/api/products?source=route"));
+
+        // Assert
+        downstreamRequest.AbsolutePath.ShouldBe("/api/products");
+        downstreamRequest.Query.ShouldBe("?source=route");
+    }
+}
+
+internal class DefaultDownstreamPathFormatterTestWrapper : DefaultDownstreamPathFormatter
+{
+    public static ReadOnlySpan<char> Path(ReadOnlySpan<char> path) => GetPath(path);
+
+    public static ReadOnlySpan<char> Query(ReadOnlySpan<char> path) => GetQueryString(path);
+
+    public static string RemoveConsumedQuery(
+        DownstreamRequest request,
+        IReadOnlyList<PlaceholderNameAndValue> placeholders)
+        => RemoveQueryStringParametersThatHaveBeenUsedInTemplate(request, placeholders);
 }

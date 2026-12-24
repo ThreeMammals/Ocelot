@@ -8,7 +8,6 @@ using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
 using Ocelot.ServiceFabric;
 using Ocelot.Values;
-using System.Reflection;
 
 namespace Ocelot.UnitTests.DownstreamUrlCreator;
 
@@ -730,7 +729,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     private static ReadOnlySpan<char> GetPath(string downstreamPath)
-        => DownstreamUrlCreatorMiddlewareTestWrapper.GetPath(downstreamPath);
+        => DefaultDownstreamPathFormatterTestWrapper.Path(downstreamPath);
 
     [Theory]
     [InlineData("/api/resource?param=value", "/api/resource")]
@@ -767,7 +766,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     private static ReadOnlySpan<char> GetQueryString(string downstreamPath)
-        => DownstreamUrlCreatorMiddlewareTestWrapper.GetQueryString(downstreamPath);
+        => DefaultDownstreamPathFormatterTestWrapper.Query(downstreamPath);
 
     [Theory]
     [InlineData("/api/resource?param=value", "?param=value")]
@@ -853,12 +852,8 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         // Arrange
         var request = new DownstreamRequest(new HttpRequestMessage(HttpMethod.Get, "http://localhost:5000/products?source=client"));
         var placeholders = new List<PlaceholderNameAndValue> { new("{unused}", "value") };
-        var method = typeof(DownstreamUrlCreatorMiddleware).GetMethod(
-            "RemoveQueryStringParametersThatHaveBeenUsedInTemplate",
-            BindingFlags.NonPublic | BindingFlags.Static);
-
         // Act
-        var result = method.Invoke(null, [request, placeholders]);
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
 
         // Assert
         result.ShouldBe("?source=client");
@@ -874,12 +869,8 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
             new("{source}", "client"),
             new("{unused}", "value"),
         };
-        var method = typeof(DownstreamUrlCreatorMiddleware).GetMethod(
-            "RemoveQueryStringParametersThatHaveBeenUsedInTemplate",
-            BindingFlags.NonPublic | BindingFlags.Static);
-
         // Act
-        var result = method.Invoke(null, [request, placeholders]);
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
 
         // Assert
         result.ShouldBe(string.Empty);
@@ -944,9 +935,4 @@ internal class DownstreamUrlCreatorMiddlewareTestWrapper : DownstreamUrlCreatorM
     public DownstreamUrlCreatorMiddlewareTestWrapper(RequestDelegate next, IOcelotLoggerFactory loggerFactory, IDownstreamPathPlaceholderReplacer replacer)
         : base(next, loggerFactory, replacer, new DefaultDownstreamPathFormatter()) { }
 
-    public static new ReadOnlySpan<char> GetPath(ReadOnlySpan<char> downstreamPath)
-        => DownstreamUrlCreatorMiddleware.GetPath(downstreamPath);
-
-    public static new ReadOnlySpan<char> GetQueryString(ReadOnlySpan<char> downstreamPath)
-        => DownstreamUrlCreatorMiddleware.GetQueryString(downstreamPath);
 }
