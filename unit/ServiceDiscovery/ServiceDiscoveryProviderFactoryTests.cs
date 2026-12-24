@@ -66,7 +66,7 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
 
         // Assert: Then The Following Services Are Returned
         var result = (ConfigurationServiceProvider)_result.Data;
-        var services = await result.GetAsync();
+        var services = (await result.GetAsync(TestContext.Current.CancellationToken)).ToList();
         for (var i = 0; i < services.Count; i++)
         {
             var service = services[i];
@@ -291,7 +291,7 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
 
         public string Name { get; }
 
-        public Task<List<Service>> GetAsync() => null;
+        public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default) => null;
     }
 
     private readonly List<string> _logInformationMessages = new();

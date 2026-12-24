@@ -10,7 +10,7 @@ public class NoLoadBalancerCreator : ILoadBalancerCreator
 {
     public Response<ILoadBalancer> Create(DownstreamRoute route, IServiceDiscoveryProvider serviceProvider)
     {
-        return new OkResponse<ILoadBalancer>(new NoLoadBalancer(async () => await serviceProvider.GetAsync()));
+        return new OkResponse<ILoadBalancer>(new NoLoadBalancer(serviceProvider.GetAsync));
     }
 
     public string Type => nameof(NoLoadBalancer);

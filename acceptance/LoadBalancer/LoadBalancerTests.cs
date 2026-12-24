@@ -198,16 +198,16 @@ public sealed class LoadBalancerTests : ConcurrentSteps
 
     private sealed class CustomLoadBalancer : ILoadBalancer
     {
-        private readonly Func<Task<List<Service>>> _services;
+        private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _services;
         private static readonly Lock _lock = new();
         private int _last;
 
         public string Type => nameof(CustomLoadBalancer);
-        public CustomLoadBalancer(Func<Task<List<Service>>> services) => _services = services;
+        public CustomLoadBalancer(Func<CancellationToken, Task<IEnumerable<Service>>> services) => _services = services;
 
         public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
         {
-            var services = await _services();
+            var services = (await _services(httpContext.RequestAborted))?.ToList();
             lock (_lock)
             {
                 if (_last >= services.Count) _last = 0;

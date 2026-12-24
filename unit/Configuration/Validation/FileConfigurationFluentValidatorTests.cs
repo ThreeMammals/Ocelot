@@ -1284,7 +1284,8 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
         public string Name { get; }
 
-        public Task<List<Service>> GetAsync() => Task.FromResult<List<Service>>(new());
+        public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<Service>>(new List<Service>());
     }
 
     private class TestOptions : AuthenticationSchemeOptions { }

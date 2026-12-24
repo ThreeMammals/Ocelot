@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Ocelot.ServiceDiscovery;
 using Ocelot.Values;
@@ -18,9 +19,10 @@ public class ServiceFabricServiceDiscoveryProvider : IServiceDiscoveryProvider
         _configuration = configuration;
     }
 
-    public Task<List<Service>> GetAsync()
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new List<Service>
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IEnumerable<Service>>(new List<Service>
         {
             new(_configuration.ServiceName,
                 new ServiceHostAndPort(_configuration.HostName, _configuration.Port),

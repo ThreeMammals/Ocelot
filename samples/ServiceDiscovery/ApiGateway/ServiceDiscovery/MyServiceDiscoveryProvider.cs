@@ -20,7 +20,7 @@ public class MyServiceDiscoveryProvider : IServiceDiscoveryProvider
         _downstreamRoute = downstreamRoute;
     }
 
-    public Task<List<Service>> GetAsync()
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
 
         // Returns a list of service(s) that match the downstream route passed to the provider
@@ -46,6 +46,7 @@ public class MyServiceDiscoveryProvider : IServiceDiscoveryProvider
             services.Add(service);
         }
 
-        return Task.FromResult(services);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IEnumerable<Service>>(services);
     }
 }

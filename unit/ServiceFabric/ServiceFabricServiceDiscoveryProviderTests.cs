@@ -15,7 +15,7 @@ public class ServiceFabricServiceDiscoveryProviderTests : UnitTest
         // Act
         var config = new ServiceFabricConfiguration(host, port, serviceName);
         var provider = new ServiceFabricServiceDiscoveryProvider(config);
-        var services = await provider.GetAsync();
+        var services = (await provider.GetAsync(TestContext.Current.CancellationToken)).ToList();
 
         // Assert: Then The ServiceFabric Naming Service Is Retured
         provider.Name.ShouldBe(ServiceFabricServiceDiscoveryProvider.Type);
@@ -23,5 +23,17 @@ public class ServiceFabricServiceDiscoveryProviderTests : UnitTest
         services[0].Name.ShouldBe(serviceName);
         services[0].HostAndPort.DownstreamHost.ShouldBe(host);
         services[0].HostAndPort.DownstreamPort.ShouldBe(port);
+    }
+
+    [Fact]
+    public async Task GetAsync_should_throw_when_cancellation_requested()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var provider = new ServiceFabricServiceDiscoveryProvider(
+            new ServiceFabricConfiguration("localhost", 19081, "App/Service"));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => provider.GetAsync(cts.Token));
     }
 }

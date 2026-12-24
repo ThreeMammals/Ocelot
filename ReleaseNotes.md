@@ -179,6 +179,8 @@ https://www.nuget.org/packages/Ocelot/{0}
 
 * (IBC) `IServiceDiscoveryProvider` now requires a `Name` property, and provider-finder results are matched against that property instead of the provider implementation's class name. Custom providers must expose their configured type through `Name`.
 
+* (IBC) `IServiceDiscoveryProvider.GetAsync()` now has the signature `Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)`. Custom providers must update their implementation to return `IEnumerable<Service>` and accept the cancellation token; load balancers now pass the HTTP request cancellation token to discovery.
+
 * (IBC) `IDownstreamPathFormatter` now also exposes `Replace(string, IReadOnlyList<PlaceholderNameAndValue>)`. `IDownstreamPathPlaceholderReplacer` and `DownstreamPathPlaceholderReplacer` were removed; custom implementations must merge placeholder replacement into their formatter and remove the old constructor dependency.
 
 * (IBC) `DownstreamUrlCreatorMiddleware` now receives only `IDownstreamPathFormatter` for both placeholder replacement and downstream URL formatting. Direct construction and derived classes must supply the combined formatter; the default core registration uses `DefaultDownstreamPathFormatter`.

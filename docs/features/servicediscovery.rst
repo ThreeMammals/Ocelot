@@ -496,12 +496,13 @@ Ocelot also enables you to create a custom *Service Discovery* implementation by
           _downstreamRoute = downstreamRoute;
       }
 
-      public Task<List<Service>> GetAsync()
+      public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
       {
+          cancellationToken.ThrowIfCancellationRequested();
           var services = new List<Service>();
           // ...
           // Add service(s) to the list matching the _downstreamRoute
-          return services;
+          return Task.FromResult<IEnumerable<Service>>(services);
       }
   }
 

@@ -8,9 +8,9 @@ namespace Ocelot.LoadBalancer.Balancers;
 
 public class NoLoadBalancer : ILoadBalancer
 {
-    private readonly Func<Task<List<Service>>> _services;
+    private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _services;
 
-    public NoLoadBalancer(Func<Task<List<Service>>> services)
+    public NoLoadBalancer(Func<CancellationToken, Task<IEnumerable<Service>>> services)
     {
         _services = services;
     }
@@ -19,7 +19,7 @@ public class NoLoadBalancer : ILoadBalancer
 
     public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = await _services();
+        var services = (await _services(httpContext.RequestAborted))?.ToList();
 
         if (services == null || services.Count == 0)
         {

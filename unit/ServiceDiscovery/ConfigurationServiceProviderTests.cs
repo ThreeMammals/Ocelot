@@ -19,12 +19,23 @@ public class ConfigurationServiceProviderTests : UnitTest
         _serviceProvider = new ConfigurationServiceProvider(services);
 
         // Act
-        var result = await _serviceProvider.GetAsync();
+        var result = (await _serviceProvider.GetAsync(TestContext.Current.CancellationToken)).ToList();
 
         // Assert
         _serviceProvider.Name.ShouldBe(nameof(ConfigurationServiceProvider));
         result[0].HostAndPort.DownstreamHost.ShouldBe(services[0].HostAndPort.DownstreamHost);
         result[0].HostAndPort.DownstreamPort.ShouldBe(services[0].HostAndPort.DownstreamPort);
         result[0].Name.ShouldBe(services[0].Name);
+    }
+
+    [Fact]
+    public async Task GetAsync_should_throw_when_cancellation_requested()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var provider = new ConfigurationServiceProvider([]);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => provider.GetAsync(cts.Token));
     }
 }

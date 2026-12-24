@@ -8,13 +8,13 @@ namespace Ocelot.LoadBalancer.Balancers;
 
 public class RoundRobin : ILoadBalancer
 {
-    private readonly Func<Task<List<Service>>> _servicesDelegate;
+    private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _servicesDelegate;
     private readonly string _serviceName;
     private readonly List<Lease> _leasing;
 
     public string Type => nameof(RoundRobin);
 
-    public RoundRobin(Func<Task<List<Service>>> services, string serviceName)
+    public RoundRobin(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
     {
         ArgumentNullException.ThrowIfNull(services);
         _servicesDelegate = services;
@@ -30,7 +30,7 @@ public class RoundRobin : ILoadBalancer
 
     public virtual async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = await _servicesDelegate.Invoke() ?? new(0);
+        var services = (await _servicesDelegate.Invoke(httpContext.RequestAborted) ?? []).ToList();
         if (services.Count == 0)
         {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreEmptyError($"There were no services in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));

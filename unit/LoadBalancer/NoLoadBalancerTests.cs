@@ -14,7 +14,7 @@ public class NoLoadBalancerTests : UnitTest
     public NoLoadBalancerTests()
     {
         _services = new List<Service>();
-        _loadBalancer = new NoLoadBalancer(() => Task.FromResult(_services));
+        _loadBalancer = new NoLoadBalancer(_ => Task.FromResult<IEnumerable<Service>>(_services));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class NoLoadBalancerTests : UnitTest
     public async Task Should_return_error_if_null_services()
     {
         // Arrange
-        _loadBalancer = new NoLoadBalancer(() => Task.FromResult((List<Service>)null));
+        _loadBalancer = new NoLoadBalancer(_ => Task.FromResult((IEnumerable<Service>)null));
 
         // Act
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());

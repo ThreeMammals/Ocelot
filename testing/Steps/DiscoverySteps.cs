@@ -89,11 +89,12 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
 
     public string Name => _config.Type;
 
-    public Task<List<Service>> GetAsync()
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_downstreamRoute.MetadataOptions.Metadata.TryGetValue(_downstreamRoute.ServiceName, out var data)
             || data.IsEmpty())
-            return Task.FromResult<List<Service>>(new());
+            return Task.FromResult<IEnumerable<Service>>(new List<Service>());
 
         var urls = _downstreamRoute
             .GetMetadata<string[]>(_downstreamRoute.ServiceName)
@@ -107,6 +108,6 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
                 version: DateTime.UtcNow.ToString("O"),
                 tags: Enumerable.Empty<string>()))
             .ToList();
-        return Task.FromResult(services);
+        return Task.FromResult<IEnumerable<Service>>(services);
     }
 }

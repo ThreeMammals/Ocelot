@@ -10,5 +10,9 @@ public class ConfigurationServiceProvider : IServiceDiscoveryProvider
 
     public string Name => nameof(ConfigurationServiceProvider);
 
-    public Task<List<Service>> GetAsync() => ValueTask.FromResult(_services).AsTask();
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IEnumerable<Service>>(_services);
+    }
 }

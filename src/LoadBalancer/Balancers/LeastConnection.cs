@@ -8,14 +8,14 @@ namespace Ocelot.LoadBalancer.Balancers;
 
 public class LeastConnection : ILoadBalancer
 {
-    private readonly Func<Task<List<Service>>> _services;
+    private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _services;
     private readonly List<Lease> _leases;
     private readonly string _serviceName;
     private static readonly Lock SyncRoot = new();
 
     public string Type => nameof(LeastConnection);
 
-    public LeastConnection(Func<Task<List<Service>>> services, string serviceName)
+    public LeastConnection(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
     {
         _services = services;
         _serviceName = serviceName;
@@ -27,7 +27,7 @@ public class LeastConnection : ILoadBalancer
 
     public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = await _services.Invoke();
+        var services = (await _services.Invoke(httpContext.RequestAborted))?.ToList();
         if ((services?.Count ?? 0) == 0)
         {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"Services were null/empty in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));

@@ -351,6 +351,11 @@ To be added...
   instead of the provider implementation's class name.
   Custom providers must expose their configured type through ``Name``.
 
+* (IBC) :meth:`IServiceDiscoveryProvider.GetAsync` now has the signature
+  ``Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)``.
+  Custom providers must return ``IEnumerable<Service>`` and accept the cancellation token;
+  load balancers pass the HTTP request cancellation token to discovery.
+
 * (IBC) :class:`IDownstreamPathFormatter` now also exposes ``Replace(string, IReadOnlyList<PlaceholderNameAndValue>)``.
   :class:`IDownstreamPathPlaceholderReplacer` and :class:`DownstreamPathPlaceholderReplacer` were removed.
   Custom implementations must merge placeholder replacement into their formatter and remove the old constructor dependency.

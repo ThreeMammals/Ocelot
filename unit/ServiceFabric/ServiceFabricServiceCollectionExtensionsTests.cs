@@ -31,7 +31,7 @@ public class ServiceFabricServiceCollectionExtensionsTests : UnitTest
             new DownstreamRouteBuilder()
                 .WithServiceName("App/Service")
                 .Build());
-        var servicesFound = await discoveryProvider.GetAsync();
+        var servicesFound = (await discoveryProvider.GetAsync(TestContext.Current.CancellationToken)).ToList();
 
         // Assert
         result.ShouldBe(builder.Object);
