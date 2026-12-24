@@ -13,9 +13,7 @@ namespace Ocelot.UnitTests.DownstreamUrlCreator;
 
 public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
 {
-    // TODO: Convert to integration tests to use real IDownstreamPathPlaceholderReplacer service (no mocking). There are a lot of failings
-    // private readonly IDownstreamPathPlaceholderReplacer _replacer;
-    private readonly Mock<IDownstreamPathPlaceholderReplacer> _replacer;
+    private readonly Mock<IDownstreamPathFormatter> _replacer;
 
     private DownstreamPath _downstreamPath;
     private readonly Mock<IOcelotLoggerFactory> _loggerFactory;
@@ -31,16 +29,34 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         _loggerFactory = new Mock<IOcelotLoggerFactory>();
         _logger = new Mock<IOcelotLogger>();
         _loggerFactory.Setup(x => x.CreateLogger<DownstreamUrlCreatorMiddleware>()).Returns(_logger.Object);
-        _replacer = new Mock<IDownstreamPathPlaceholderReplacer>();
+        _replacer = new Mock<IDownstreamPathFormatter>();
         _request = new HttpRequestMessage(HttpMethod.Get, "https://my.url/abc/?q=123");
         _next = context => Task.CompletedTask;
         _middleware = new DownstreamUrlCreatorMiddleware(
             _next,
             _loggerFactory.Object,
-            _replacer.Object,
-            new ServiceFabricDownstreamPathFormatter(_replacer.Object));
+            _replacer.Object);
+        _replacer.Setup(x => x.Format(
+                It.IsAny<DownstreamRequest>(),
+                It.IsAny<DownstreamRoute>(),
+                It.IsAny<IInternalConfiguration>(),
+                It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>(),
+                It.IsAny<DownstreamPath>()))
+            .Callback<DownstreamRequest, DownstreamRoute, IInternalConfiguration, IReadOnlyList<PlaceholderNameAndValue>, DownstreamPath>(
+                (request, route, configuration, placeholders, path) =>
+                {
+                    var defaultFormatter = new DefaultDownstreamPathFormatter();
+                    defaultFormatter.Format(request, route, configuration, placeholders, path);
+                    if (ServiceFabricServiceDiscoveryProvider.Type.Equals(
+                            configuration.ServiceProviderConfiguration.Type,
+                            StringComparison.OrdinalIgnoreCase)
+                        && route.UseServiceDiscovery)
+                    {
+                        var serviceName = defaultFormatter.Replace(route.ServiceName, placeholders);
+                        request.AbsolutePath = $"/{serviceName.Value}{request.AbsolutePath}";
+                    }
+                });
     }
-
     [Fact]
     public async Task Should_replace_scheme_and_path()
     {
@@ -109,7 +125,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
 
         // Act, Assert
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() => _middleware.Invoke(_httpContext));
-        Assert.Equal("IDownstreamPathPlaceholderReplacerProxy returned an empty DownstreamPath for the route /ShouldThrowNotSupportedException_WhenReplacerReturnedEmpty.", ex.Message);
+        Assert.Equal("IDownstreamPathFormatterProxy returned an empty DownstreamPath for the route /ShouldThrowNotSupportedException_WhenReplacerReturnedEmpty.", ex.Message);
     }
 
     [Fact]
@@ -930,9 +946,3 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 }
 
-internal class DownstreamUrlCreatorMiddlewareTestWrapper : DownstreamUrlCreatorMiddleware
-{
-    public DownstreamUrlCreatorMiddlewareTestWrapper(RequestDelegate next, IOcelotLoggerFactory loggerFactory, IDownstreamPathPlaceholderReplacer replacer)
-        : base(next, loggerFactory, replacer, new DefaultDownstreamPathFormatter()) { }
-
-}

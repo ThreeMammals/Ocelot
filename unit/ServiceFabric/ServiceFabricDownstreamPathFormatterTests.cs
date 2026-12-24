@@ -10,12 +10,11 @@ namespace Ocelot.UnitTests.ServiceFabric;
 
 public class ServiceFabricDownstreamPathFormatterTests : UnitTest
 {
-    private readonly Mock<IDownstreamPathPlaceholderReplacer> _replacer = new();
     private readonly ServiceFabricDownstreamPathFormatter _formatter;
 
     public ServiceFabricDownstreamPathFormatterTests()
     {
-        _formatter = new ServiceFabricDownstreamPathFormatter(_replacer.Object);
+        _formatter = new ServiceFabricDownstreamPathFormatter();
     }
 
     [Fact]
@@ -23,16 +22,12 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
     {
         // Arrange
         const string serviceName = "FabricService_{version}";
-        var placeholders = new List<PlaceholderNameAndValue> { new("version", "1") };
+        var placeholders = new List<PlaceholderNameAndValue> { new("{version}", "1") };
         var downstreamRoute = new DownstreamRouteBuilder()
             .WithServiceName(serviceName)
             .Build();
         var configuration = GivenInternalConfiguration("servicefabric");
         var downstreamRequest = new DownstreamRequest();
-        _replacer
-            .Setup(x => x.Replace(serviceName, placeholders))
-            .Returns(new DownstreamPath("FabricService_1"));
-
         // Act
         _formatter.Format(
             downstreamRequest,
@@ -43,7 +38,6 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
 
         // Assert
         downstreamRequest.AbsolutePath.ShouldBe("/FabricService_1/api/products");
-        _replacer.Verify(x => x.Replace(serviceName, placeholders), Times.Once);
     }
 
     [Fact]
@@ -66,7 +60,6 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
         // Assert
         downstreamRequest.AbsolutePath.ShouldBe("/api/products");
         downstreamRequest.Query.ShouldBe("?source=route");
-        _replacer.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -89,7 +82,6 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
         // Assert
         downstreamRequest.AbsolutePath.ShouldBe("/api/products");
         downstreamRequest.Query.ShouldBe("?source=route");
-        _replacer.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -106,10 +98,6 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
         {
             new("{userId}", "42"),
         };
-        _replacer
-            .Setup(x => x.Replace("App/Service", placeholders))
-            .Returns(new DownstreamPath("App/Service"));
-
         // Act
         _formatter.Format(
             downstreamRequest,
@@ -137,10 +125,6 @@ public class ServiceFabricDownstreamPathFormatterTests : UnitTest
         {
             new("{productId}", "42"),
         };
-        _replacer
-            .Setup(x => x.Replace("App/Service", placeholders))
-            .Returns(new DownstreamPath("App/Service"));
-
         // Act
         _formatter.Format(
             downstreamRequest,

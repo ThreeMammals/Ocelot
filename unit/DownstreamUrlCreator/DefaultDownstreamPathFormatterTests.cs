@@ -10,6 +10,21 @@ namespace Ocelot.UnitTests.DownstreamUrlCreator;
 public class DefaultDownstreamPathFormatterTests : UnitTest
 {
     [Fact]
+    public void Replace_should_replace_placeholder_values()
+    {
+        var formatter = new DefaultDownstreamPathFormatter();
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{version}", "1"),
+            new("{id}", "42"),
+        };
+
+        var result = formatter.Replace("/api/v{version}/{id}", placeholders);
+
+        result.Value.ShouldBe("/api/v1/42");
+    }
+
+    [Fact]
     public void Format_should_set_path_and_remove_consumed_query_parameters()
     {
         // Arrange

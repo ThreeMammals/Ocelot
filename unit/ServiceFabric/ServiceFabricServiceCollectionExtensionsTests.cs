@@ -14,7 +14,6 @@ public class ServiceFabricServiceCollectionExtensionsTests : UnitTest
     {
         // Arrange
         var services = new ServiceCollection();
-        services.AddSingleton<IDownstreamPathPlaceholderReplacer, DownstreamPathPlaceholderReplacer>();
         var builder = new Mock<IOcelotBuilder>();
         builder.Setup(x => x.Services).Returns(services);
 
