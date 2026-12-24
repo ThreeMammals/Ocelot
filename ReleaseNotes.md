@@ -103,6 +103,9 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   [Service Fabric](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicefabric.rst) discovery and path-formatting code is organized under `src/ServiceFabric/` in Ocelot core.
   Applications using `"Type": "ServiceFabric"` must call `AddServiceFabric()` after `AddOcelot()`; core-only configuration no longer enables this feature implicitly.
+  Previously, routing support was partial for Service Fabric requests: the conditional logic in `DownstreamUrlCreatorMiddleware` could bypass normal routing behavior, especially [Query Placeholders](https://ocelot.readthedocs.io/en/develop/features/routing.html#id37).
+  This pull request refactors downstream URL formatting and adds acceptance coverage for Service Fabric routing. [Placeholders](https://ocelot.readthedocs.io/en/develop/features/routing.html#id32), Query Placeholders, upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot routing pipeline.
+  This support should currently be considered pilot functionality. Users relying on Service Fabric routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
   This begins the Service Fabric provider upgrade tracked by epic [#2434](https://github.com/ThreeMammals/Ocelot/issues/2434); applications that rely on Service Fabric should expect additional breaking changes as that work continues.
 
 ### :package: Patches

@@ -220,6 +220,11 @@ To be added...
 * :doc:`../features/servicediscovery`: Service Fabric integration was moved into ``src/ServiceFabric/`` and now requires ``AddServiceFabric()`` after ``AddOcelot()``.
 
   The provider and path formatter remain part of Ocelot core, but service discovery configuration with ``"Type": "ServiceFabric"`` no longer enables the integration implicitly.
+  Previously, routing support was partial for Service Fabric requests: conditional logic in ``DownstreamUrlCreatorMiddleware`` could bypass normal routing behavior, especially :ref:`routing-query-placeholders`.
+  This pull request refactors downstream URL formatting and adds acceptance coverage for Service Fabric routing.
+  :ref:`routing-placeholders`, Query Placeholders, upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot routing pipeline.
+  This support should currently be considered pilot functionality.
+  Users relying on Service Fabric routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
   This begins the Service Fabric provider upgrade tracked by epic 2434_; applications that rely on Service Fabric should expect additional breaking changes as that work continues.
 
 📦 Patches Included
