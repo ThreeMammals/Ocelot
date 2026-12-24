@@ -2,10 +2,10 @@ using Microsoft.AspNetCore.Http;
 using Ocelot.DependencyInjection;
 using Ocelot.ServiceFabric;
 
-namespace Ocelot.Acceptance.ServiceDiscovery;
+namespace Ocelot.Acceptance.ServiceFabric;
 
 [Trait("Feat", "238")] // https://github.com/ThreeMammals/Ocelot/issues/238
-public sealed class ServiceFabricTests : Steps
+public sealed class ServiceFabricServiceDiscoveryTests : Steps
 {
     private string _downstreamPath;
     private string _downstreamQuery;
