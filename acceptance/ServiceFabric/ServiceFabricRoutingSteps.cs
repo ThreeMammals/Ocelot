@@ -6,6 +6,7 @@ using Ocelot.ServiceFabric;
 using System.Net.Http.Headers;
 
 namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public abstract class ServiceFabricRoutingSteps : Steps
 {
@@ -56,11 +57,6 @@ public abstract class ServiceFabricRoutingSteps : Steps
         };
         return configuration;
     }
-
-    public new int GivenOcelotIsRunning()
-        => base.GivenOcelotIsRunning(services => services
-            .AddOcelot()
-            .AddServiceFabric());
 
     private int StartReverseProxy()
     {

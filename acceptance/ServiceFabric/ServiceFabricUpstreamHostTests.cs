@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 
 namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 /// <summary>
 /// Feature: <see href="https://ocelot.readthedocs.io/en/latest/features/routing.html#upstream-host">Upstream Host</see>,
@@ -16,7 +17,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -32,7 +33,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -48,7 +49,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -64,7 +65,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -78,7 +79,7 @@ public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }

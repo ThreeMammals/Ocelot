@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Ocelot.LoadBalancer.Balancers;
 using System.Web;
 
 namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
 {
@@ -18,7 +19,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/v1/aaaaaaaaa/cards", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/api/v1/aaaaaaaaa/cards");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -27,7 +28,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
     public async Task Should_return_response_404_when_no_configuration_at_all()
     {
         GivenThereIsAConfiguration(new());
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -40,7 +41,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -56,7 +57,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port1, "/test", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/test");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -72,7 +73,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port2, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -88,7 +89,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port1, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -102,7 +103,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(string.Empty);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -116,7 +117,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -136,7 +137,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/vacancy/1", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/vacancy/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -150,7 +151,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -164,7 +165,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -181,7 +182,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamBasePath, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(url);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -199,7 +200,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         configuration.GlobalConfiguration.BaseUrl = DownstreamUrl(port);
         GivenThereIsAServiceRunningOn(port, "/authenticate", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(url);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -213,7 +214,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/products", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/products/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -228,7 +229,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, requestURL, HttpStatusCode.OK, "Hello from Aly");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestURL);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Aly");
@@ -242,7 +243,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/products/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Some Product");
@@ -256,7 +257,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/23/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("23/products/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Some Product");
@@ -270,7 +271,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/products/1", HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/products/1");
         ThenTheDownstreamUrlPathShouldBe("/api/products/1");
     }
@@ -283,7 +284,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.Created, string.Empty);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIPostUrlOnTheApiGateway("/", "postContent");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Created);
     }
@@ -296,7 +297,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/newThing", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/newThing?DeviceType=IphoneApp&Browser=moonpigIphone&BrowserString=-&CountryCode=123&DeviceName=iPhone 5 (GSM+CDMA)&OperatingSystem=iPhone OS 7.1.2&BrowserVersion=3708AdHoc&ipAddress=-");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -313,7 +314,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestURL);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Some Product");
@@ -336,7 +337,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
 
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Aly");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestURL);
         ThenTheDownstreamUrlPathShouldBe(downstreamURL);
 
@@ -364,7 +365,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Raman");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestURL);
         ThenTheDownstreamUrlPathShouldBe(downstreamPath); // !
         ThenTheDownstreamUrlQueryStringShouldBe(queryString); // !!
@@ -398,7 +399,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheDownstreamUrlPathShouldBe(downstreamPath);
         ThenTheDownstreamUrlQueryStringShouldBe(queryString);
@@ -427,7 +428,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheDownstreamUrlPathShouldBe(downstreamPath);
         ThenTheDownstreamUrlQueryStringShouldBe(queryString);
@@ -457,7 +458,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -478,7 +479,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, downstreamPath, HttpStatusCode.OK, "Hello from Guillaume");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheDownstreamUrlPathShouldBe(downstreamPath);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -495,7 +496,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.Created, nameof(HttpStatusCode.Created));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIPostUrlOnTheApiGateway("/", "postContent");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Created);
         await ThenTheResponseBodyShouldBeAsync(nameof(HttpStatusCode.Created));
@@ -512,7 +513,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -530,7 +531,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/vacancy/1", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("api/vacancy/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -544,7 +545,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/api/swagger/lib/backbone-min.js", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/platform/swagger/lib/backbone-min.js");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -564,7 +565,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port2, "/goods/delete", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/goods/delete");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -579,7 +580,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/test/toot", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/test/toot");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -598,7 +599,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route1, route2);
         GivenThereIsAServiceRunningOn(port, "/api/v1/modules/Test", HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/api/v1/modules/Test");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -616,7 +617,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var decodedDownstreamUrlPath = $"/routed/api/{HttpUtility.UrlDecode(path)}";
         GivenThereIsAServiceRunningOn(port, decodedDownstreamUrlPath, HttpStatusCode.OK, string.Empty);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway($"/api/{path}"); // should be encoded
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         ThenTheDownstreamUrlPathShouldBe(decodedDownstreamUrlPath);
@@ -634,7 +635,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
             GivenRoute(port, "/{tenantId}/products/{everything}", "/{tenantId}/products/{everything}")); // This route should BE matched
         GivenThereIsAServiceRunningOn(port, DownstreamPath, HttpStatusCode.OK, "Hello from Finn");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/1/products/1");
         ThenTheDownstreamUrlPathShouldBe(DownstreamPath);
         ThenTheDownstreamUrlQueryStringShouldBe(string.Empty);
@@ -653,7 +654,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
             GivenRoute(port, "/api/v1/abc2/{everything}", "/api/v1/{everything}")); // This route should be matched
         GivenThereIsAServiceRunningOn(port, DownstreamPath, HttpStatusCode.OK, "Hello from Finn");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/api/v1/abc2/apple?isRequired=1");
         ThenTheDownstreamUrlPathShouldBe(DownstreamPath);
         ThenTheDownstreamUrlQueryStringShouldBe("?isRequired=1");
@@ -671,7 +672,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, "/", MapDownstreamPath);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/products/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         ThenTheDownstreamUrlPathShouldBe("/api/products/1");
@@ -704,7 +705,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         ThenTheDownstreamUrlPathShouldBe(expectedDownstreamPath);
@@ -728,7 +729,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOnPath(port, upstreamPath);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -755,7 +756,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, expectedDownstreamPath, HttpStatusCode.OK, "Hello from Beka");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(requestUrl);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         ThenTheDownstreamUrlPathShouldBe(expectedDownstreamPath);
@@ -826,7 +827,7 @@ public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOn(port, path, HttpStatusCode.OK, "Hello from OData");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
 
         await WhenIGetUrlOnTheApiGateway(resourcePath);
 

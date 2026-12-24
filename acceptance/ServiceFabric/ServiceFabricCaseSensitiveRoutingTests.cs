@@ -1,4 +1,5 @@
-﻿namespace Ocelot.Acceptance.ServiceFabric;
+namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutingSteps
 {
@@ -10,7 +11,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
         var configuration = GivenConfiguration(route);
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
     }
@@ -25,7 +26,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
     }
@@ -40,7 +41,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -55,7 +56,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
     }
@@ -70,7 +71,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -85,7 +86,7 @@ public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutin
 
         GivenThereIsAServiceRunningOnPath(port, "/api/products/1", "Some Product");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/PRODUCTS/1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
     }

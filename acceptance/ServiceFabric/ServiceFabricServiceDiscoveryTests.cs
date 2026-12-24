@@ -3,6 +3,7 @@ using Ocelot.DependencyInjection;
 using Ocelot.ServiceFabric;
 
 namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 [Trait("Feat", "238")] // https://github.com/ThreeMammals/Ocelot/issues/238
 public sealed class ServiceFabricServiceDiscoveryTests : Steps
@@ -27,7 +28,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         };
         GivenThereIsAServiceRunningOn(port, "/OcelotServiceApplication/OcelotApplicationService/a", 200, "Hello from Laura", "b=c");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/a?b=c");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -49,7 +50,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         };
         GivenThereIsAServiceRunningOn(port, "/OcelotServiceApplication/OcelotApplicationService/api/values", 200, "Hello from Laura", "test=best");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/EquipmentInterfaces?test=best");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -71,7 +72,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         };
         GivenThereIsAServiceRunningOn(port, "/OcelotServiceApplication/OcelotApplicationService/api/values", 200, "Hello from Laura", "PartitionKind=test&PartitionKey=1");
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/EquipmentInterfaces?PartitionKind=test&PartitionKey=1");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
@@ -96,7 +97,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         };
         GivenThereIsAServiceRunningOn(port, downstreamUrl, 200, "Hello from Felix Boers", query);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway(url);
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from Felix Boers");
@@ -144,7 +145,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         };
         GivenThereIsAServiceRunningOn(port, expectedPath, 200, "Hello from Ocelot", expectedQuery);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
 
         await WhenIGetUrlOnTheApiGateway(url);
 
@@ -160,7 +161,7 @@ public sealed class ServiceFabricServiceDiscoveryTests : Steps
         var route = GivenRoute(port, "/users/{id}", "/persons?personId={id}");
         GivenThereIsAServiceRunningOn(port, "/persons", 200, "Hello from Ocelot", "?personId=42&source=client");
         GivenThereIsAConfiguration(GivenConfiguration(route));
-        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+        GivenOcelotIsRunning(WithServiceFabric);
 
         await WhenIGetUrlOnTheApiGateway("/users/42?source=client");
 

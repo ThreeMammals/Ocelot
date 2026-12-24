@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Ocelot.Configuration.File;
 
 namespace Ocelot.Acceptance.ServiceFabric;
+using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 [Trait("Feat", "360")] // https://github.com/ThreeMammals/Ocelot/issues/360
 public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRoutingSteps
@@ -24,7 +25,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, headerValue);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -46,7 +47,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader("other", "otherValue");
         GivenIAddAHeader(headerName, headerValue);
         await WhenIGetUrlOnTheApiGateway("/");
@@ -72,7 +73,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName1, headerValue1);
         GivenIAddAHeader("other", "otherValue");
         GivenIAddAHeader(headerName2, headerValue2);
@@ -97,7 +98,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, anotherHeaderValue);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
@@ -118,7 +119,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -141,7 +142,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName1, headerValue1);
         GivenIAddAHeader("other", "otherValue");
         GivenIAddAHeader(headerName2, "anothervalue");
@@ -167,7 +168,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName1, headerValue1);
         GivenIAddAHeader("other", "otherValue");
         await WhenIGetUrlOnTheApiGateway("/");
@@ -189,7 +190,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, headerValue);
         GivenIAddAHeader(headerName, "othervalue");
         await WhenIGetUrlOnTheApiGateway("/");
@@ -216,7 +217,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         GivenThereIsAServiceRunningOn(port1, "/a", HttpStatusCode.OK, Hello("Laura"));
         GivenThereIsAServiceRunningOn(port2, "/b", HttpStatusCode.OK, Hello("Tom"));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, headerValue);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -242,7 +243,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
         GivenThereIsAServiceRunningOn(port1, "/a", HttpStatusCode.OK, Hello("Laura"));
         GivenThereIsAServiceRunningOn(port2, "/b", HttpStatusCode.OK, Hello("Tom"));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.NotFound);
     }
@@ -262,7 +263,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port, "/api.internal-uk/products", HttpStatusCode.OK, Hello("UK"));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, "uk");
         await WhenIGetUrlOnTheApiGateway("/products");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -284,7 +285,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port, "/products-info", HttpStatusCode.OK, Hello("products"));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, "product-Camera");
         await WhenIGetUrlOnTheApiGateway("/products");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -307,7 +308,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port, "/products-admin", HttpStatusCode.OK, Hello("products admin"));
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, "admin.xxx.com");
         await WhenIGetUrlOnTheApiGateway("/products");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -329,7 +330,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port, "/pl/v1/bb", HttpStatusCode.OK, Hello());
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, "start_pl_version_v1_end");
         await WhenIGetUrlOnTheApiGateway("/bb");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -351,7 +352,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port, "/aa", HttpStatusCode.OK, Hello());
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, "my_{header}");
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -376,7 +377,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader(headerName, headerValue1);
         GivenIAddAHeader(headerName, headerValue2);
         await WhenIGetUrlOnTheApiGateway("/");
@@ -402,7 +403,7 @@ public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRouti
 
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
+        GivenOcelotIsRunning(WithServiceFabric);
         GivenIAddAHeader("sec-ch-ua", secChUa);
         GivenIAddAHeader("sec-ch-ua-mobile", secChUaMobile);
         GivenIAddAHeader(headerName, headerValue);
