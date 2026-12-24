@@ -8,7 +8,7 @@ using Ocelot.Values;
 
 namespace Ocelot.ServiceFabric;
 
-public sealed class ServiceFabricDownstreamPathFormatter : IDownstreamPathFormatter
+public sealed class ServiceFabricDownstreamPathFormatter : DefaultDownstreamPathFormatter
 {
     private readonly IDownstreamPathPlaceholderReplacer _replacer;
 
@@ -17,21 +17,23 @@ public sealed class ServiceFabricDownstreamPathFormatter : IDownstreamPathFormat
         _replacer = replacer;
     }
 
-    public bool TryFormat(
+    public override bool TryFormat(
         DownstreamRequest downstreamRequest,
         DownstreamRoute downstreamRoute,
         IInternalConfiguration configuration,
         IReadOnlyList<PlaceholderNameAndValue> placeholders,
         DownstreamPath downstreamPath)
     {
+        base.TryFormat(downstreamRequest, downstreamRoute, configuration, placeholders, downstreamPath);
+
         if (!ServiceFabricServiceDiscoveryProvider.Type.Equals(configuration.ServiceProviderConfiguration.Type, StringComparison.OrdinalIgnoreCase)
             || !downstreamRoute.UseServiceDiscovery)
         {
-            return false;
+            return true;
         }
 
         var serviceName = _replacer.Replace(downstreamRoute.ServiceName, placeholders);
-        downstreamRequest.AbsolutePath = $"/{serviceName.Value}{downstreamPath.Value}";
+        downstreamRequest.AbsolutePath = $"/{serviceName.Value}{downstreamRequest.AbsolutePath}";
         return true;
     }
 }
