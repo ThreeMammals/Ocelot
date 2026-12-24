@@ -8,6 +8,7 @@ namespace Ocelot.Acceptance.ServiceDiscovery;
 public sealed class ServiceFabricTests : Steps
 {
     private string _downstreamPath;
+    private string _downstreamQuery;
 
     [Fact]
     [Trait("PR", "570")] // https://github.com/ThreeMammals/Ocelot/pull/570
@@ -101,11 +102,78 @@ public sealed class ServiceFabricTests : Steps
         await ThenTheResponseBodyShouldBeAsync("Hello from Felix Boers");
     }
 
+    [Theory]
+    [InlineData(
+        "/units/{unit}/updates",
+        "/updates?unitId={unit}",
+        "App/Service",
+        "/units/42/updates?source=client",
+        "/App/Service/updates",
+        "?unitId=42&source=client")]
+    [InlineData(
+        "/products?productId={productId}",
+        "/products/{productId}",
+        "App/Service",
+        "/products?productId=42&source=client",
+        "/App/Service/products/42",
+        "?source=client")]
+    [InlineData(
+        "/contracts?{query}",
+        "/api/contracts?{query}",
+        "App/Service",
+        "/contracts?projectNumber=45&active=true",
+        "/App/Service/api/contracts",
+        "?projectNumber=45&active=true")]
+    public async Task Should_support_query_placeholders_with_service_fabric(
+        string upstream,
+        string downstream,
+        string serviceName,
+        string url,
+        string expectedPath,
+        string expectedQuery)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, upstream, downstream);
+        route.ServiceName = serviceName;
+        var configuration = GivenConfiguration(route);
+        configuration.GlobalConfiguration.ServiceDiscoveryProvider = new()
+        {
+            Host = "localhost",
+            Port = port,
+            Type = "ServiceFabric",
+        };
+        GivenThereIsAServiceRunningOn(port, expectedPath, 200, "Hello from Ocelot", expectedQuery);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+
+        await WhenIGetUrlOnTheApiGateway(url);
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Hello from Ocelot");
+        ThenTheDownstreamPathAndQueryShouldBe(expectedPath, expectedQuery);
+    }
+
+    [Fact]
+    public async Task Should_use_default_query_formatting_for_static_route_when_service_fabric_is_registered()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, "/users/{id}", "/persons?personId={id}");
+        GivenThereIsAServiceRunningOn(port, "/persons", 200, "Hello from Ocelot", "?personId=42&source=client");
+        GivenThereIsAConfiguration(GivenConfiguration(route));
+        GivenOcelotIsRunning(services => services.AddOcelot().AddServiceFabric());
+
+        await WhenIGetUrlOnTheApiGateway("/users/42?source=client");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        ThenTheDownstreamPathAndQueryShouldBe("/persons", "?personId=42&source=client");
+    }
+
     private void GivenThereIsAServiceRunningOn(int port, string basePath, int statusCode, string responseBody, string expectedQueryString)
     {
         handler.GivenThereIsAServiceRunningOn(port, basePath, context =>
         {
             _downstreamPath = !string.IsNullOrEmpty(context.Request.PathBase.Value) ? context.Request.PathBase.Value : context.Request.Path.Value;
+            _downstreamQuery = context.Request.QueryString.Value;
 
             if (_downstreamPath != basePath)
             {
@@ -119,5 +187,11 @@ public sealed class ServiceFabricTests : Steps
                 return context.Response.WriteAsync(ok ? responseBody : "downstream path didnt match base path");
             }
         });
+    }
+
+    private void ThenTheDownstreamPathAndQueryShouldBe(string expectedPath, string expectedQuery)
+    {
+        _downstreamPath.ShouldBe(expectedPath);
+        _downstreamQuery.ShouldBe(expectedQuery);
     }
 }
