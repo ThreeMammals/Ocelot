@@ -3,7 +3,6 @@ using Microsoft.Extensions.Primitives;
 using Ocelot.Configuration.File;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 [Trait("Feat", "360")] // https://github.com/ThreeMammals/Ocelot/issues/360
 public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRoutingSteps

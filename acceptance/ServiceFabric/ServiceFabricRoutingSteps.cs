@@ -6,10 +6,12 @@ using Ocelot.ServiceFabric;
 using System.Net.Http.Headers;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public abstract class ServiceFabricRoutingSteps : Steps
 {
+    public static void WithServiceFabric(IServiceCollection services)
+        => services.AddOcelot().AddServiceFabric();
+
     private static readonly HashSet<string> HopByHopHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
         "Connection",

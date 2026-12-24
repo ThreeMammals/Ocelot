@@ -3,10 +3,9 @@ using Ocelot.DependencyInjection;
 using Ocelot.ServiceFabric;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 [Trait("Feat", "238")] // https://github.com/ThreeMammals/Ocelot/issues/238
-public sealed class ServiceFabricServiceDiscoveryTests : Steps
+public sealed class ServiceFabricServiceDiscoveryTests : ServiceFabricRoutingSteps
 {
     private string _downstreamPath;
     private string _downstreamQuery;

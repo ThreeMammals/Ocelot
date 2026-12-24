@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 /// <summary>
 /// Feature: <see href="https://ocelot.readthedocs.io/en/latest/features/routing.html#upstream-host">Upstream Host</see>,

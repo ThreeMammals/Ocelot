@@ -1,5 +1,4 @@
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutingSteps
 {

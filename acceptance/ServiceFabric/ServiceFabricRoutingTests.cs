@@ -3,7 +3,6 @@ using Ocelot.LoadBalancer.Balancers;
 using System.Web;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
 {

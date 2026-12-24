@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using System.Web;
 
 namespace Ocelot.Acceptance.ServiceFabric;
-using static Ocelot.Acceptance.ServiceFabric.ServiceFabricAcceptanceSteps;
 
 public sealed class ServiceFabricRoutingWithQueryStringTests : ServiceFabricRoutingSteps
 {
