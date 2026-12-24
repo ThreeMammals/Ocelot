@@ -34,6 +34,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_no_load_balancer_by_default()
     {
         // Arrange
@@ -47,10 +49,12 @@ public class LoadBalancerFactoryTests : UnitTest
         var result = _factory.Get(route, config);
 
         // Assert
-        result.Data.ShouldBeOfType<FakeNoLoadBalancer>();
+        Assert.IsType<FakeNoLoadBalancer>(result.Data);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_matching_load_balancer()
     {
         // Arrange
@@ -65,10 +69,12 @@ public class LoadBalancerFactoryTests : UnitTest
         var result = _factory.Get(route, config);
 
         // Assert
-        result.Data.ShouldBeOfType<FakeLoadBalancerTwo>();
+        Assert.IsType<FakeLoadBalancerTwo>(result.Data);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_if_cannot_find_load_balancer_creator()
     {
         // Arrange
@@ -83,11 +89,13 @@ public class LoadBalancerFactoryTests : UnitTest
         var result = _factory.Get(route, config);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.Errors[0].Message.ShouldBe("Could not find load balancer creator for Type: DoesntExistLoadBalancer, please check your config specified the correct load balancer and that you have registered a class with the same name.");
+        Assert.True(result.IsError);
+        Assert.Equal("Could not find load balancer creator for Type: DoesntExistLoadBalancer, please check your config specified the correct load balancer and that you have registered a class with the same name.", result.Errors[0].Message);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_if_creator_errors()
     {
         // Arrange
@@ -102,10 +110,12 @@ public class LoadBalancerFactoryTests : UnitTest
         var result = _factory.Get(route, config);
 
         // Assert
-        result.IsError.ShouldBeTrue();
+        Assert.True(result.IsError);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_call_service_provider()
     {
         // Arrange
@@ -124,6 +134,8 @@ public class LoadBalancerFactoryTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_response_when_call_to_service_provider_fails()
     {
         // Arrange
@@ -138,7 +150,7 @@ public class LoadBalancerFactoryTests : UnitTest
         var result = _factory.Get(route, config);
 
         // Assert
-        result.IsError.ShouldBeTrue();
+        Assert.True(result.IsError);
     }
 
     private void GivenTheServiceProviderFactoryReturns()

@@ -78,6 +78,7 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddSingleton<ILoadBalancerCreator, RoundRobinCreator>();
         Services.AddSingleton<ILoadBalancerCreator, CookieStickySessionsCreator>();
         Services.AddSingleton<ILoadBalancerCreator, LeastConnectionCreator>();
+        Services.TryAddSingleton<ILoadBalancerStickySessionStorage, MemoryCacheStickySessionStorage>();
         Services.TryAddSingleton<ILoadBalancerFactory, LoadBalancerFactory>();
         Services.TryAddSingleton<ILoadBalancerHouse, LoadBalancerHouse>();
         Services.TryAddSingleton<IRemoveOutputHeaders, RemoveOutputHeaders>();
@@ -104,7 +105,6 @@ public class OcelotBuilder : IOcelotBuilder
         Services.TryAddSingleton<IOcelotConfigurationChangeTokenSource, OcelotConfigurationChangeTokenSource>();
         Services.TryAddSingleton<IOptionsMonitor<IInternalConfiguration>, OcelotConfigurationMonitor>();
 
-        // Chinese developers should read StackOverflow ignoring Microsoft Learn docs -> http://stackoverflow.com/questions/37371264/invalidoperationexception-unable-to-resolve-service-for-type-microsoft-aspnetc
         Services.AddHttpContextAccessor();
         Services.TryAddSingleton<IRequestScopedDataRepository, HttpDataRepository>();
         Services.TryAddSingleton<ITracingHandlerFactory, TracingHandlerFactory>();
@@ -257,6 +257,17 @@ public class OcelotBuilder : IOcelotBuilder
         Services.AddSingleton<ILoadBalancerCreator>(implementationFactory);
         return this;
     }
+
+    public IOcelotBuilder AddLoadBalancerStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage
+    {
+        Services.AddOcelotLoadBalancerStickySessionStorage<T>();
+        return this;
+    }
+
+    public IOcelotBuilder AddStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage
+        => AddLoadBalancerStickySessionStorage<T>();
 
     /// <summary>
     /// Adds a <see cref="DelegatingHandler"/> of the <paramref name="delegateType"/> type as a transient service, with the <paramref name="global"/> option to make the handler globally available.

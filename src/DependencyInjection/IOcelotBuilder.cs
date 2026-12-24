@@ -106,6 +106,22 @@ public interface IOcelotBuilder
         Func<IServiceProvider, DownstreamRoute, IServiceDiscoveryProvider, T> loadBalancerFactoryFunc)
         where T : ILoadBalancer;
 
+    /// <summary>
+    /// Forcefully replaces the load balancer sticky-session storage implementation.
+    /// </summary>
+    /// <typeparam name="T">The sticky-session storage implementation type.</typeparam>
+    /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
+    IOcelotBuilder AddLoadBalancerStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage;
+
+    /// <summary>
+    /// Short alias for <see cref="AddLoadBalancerStickySessionStorage{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">The sticky-session storage implementation type.</typeparam>
+    /// <returns>A reference to the same <see cref="IOcelotBuilder"/> object.</returns>
+    IOcelotBuilder AddStickySessionStorage<T>()
+        where T : class, ILoadBalancerStickySessionStorage;
+
     IOcelotBuilder AddConfigPlaceholders();
 
     /// <summary>

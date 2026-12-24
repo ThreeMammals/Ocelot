@@ -1,4 +1,4 @@
-﻿using Ocelot.Configuration.Builder;
+using Ocelot.Configuration.Builder;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Creators;
 using Ocelot.ServiceDiscovery;
@@ -20,6 +20,8 @@ public class LeastConnectionCreatorTests : UnitTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_instance_of_expected_load_balancer_type(bool isNullServiceName)
     {
         // Arrange
@@ -32,17 +34,19 @@ public class LeastConnectionCreatorTests : UnitTest
         var response = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        response.Data.ShouldBeOfType<LeastConnection>();
+        Assert.IsType<LeastConnection>(response.Data);
         var balancer = response.Data as LeastConnection;
         var field = balancer.GetType().GetField("_serviceName", BindingFlags.Instance | BindingFlags.NonPublic);
         var serviceName = field.GetValue(balancer) as string;
-        serviceName.ShouldBe(isNullServiceName ? "key" : "myService");
+        Assert.Equal(isNullServiceName ? "key" : "myService", serviceName);
     }
 
     [Fact]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_expected_name()
     {
         // Arrange, Act, Assert
-        _creator.Type.ShouldBe(nameof(LeastConnection));
+        Assert.Equal(nameof(LeastConnection), _creator.Type);
     }
 }

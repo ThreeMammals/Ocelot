@@ -4,7 +4,9 @@ namespace Ocelot.LoadBalancer;
 
 public class StickySession
 {
-    public StickySession(ServiceHostAndPort hostAndPort, DateTime expiry, string key)
+  public static string CreateKey(string key) => $"Ocelot:StickySession:{key}";
+
+  public StickySession(ServiceHostAndPort hostAndPort, DateTime expiry, string key)
     {
         HostAndPort = hostAndPort;
         Expiry = expiry;

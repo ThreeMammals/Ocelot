@@ -18,6 +18,8 @@ public class NoLoadBalancerTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_host_and_port()
     {
         // Arrange
@@ -32,20 +34,24 @@ public class NoLoadBalancerTests : UnitTest
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());
 
         // Assert
-        _result.Data.ShouldBe(hostAndPort);
+        Assert.Equal(hostAndPort, _result.Data);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_no_services()
     {
         // Arrange, Act
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());
 
         // Assert
-        _result.IsError.ShouldBeTrue();
+        Assert.True(_result.IsError);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_no_services_then_when_services_available_return_host_and_port()
     {
         // Arrange
@@ -56,17 +62,19 @@ public class NoLoadBalancerTests : UnitTest
             new("product", hostAndPort, string.Empty, string.Empty, Array.Empty<string>()),
         };
 
-        // Act, Assert
+        // Act
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());
-        _result.IsError.ShouldBeTrue();
+        Assert.True(_result.IsError);
         _services.AddRange(services);
 
-        // Act, Assert
+        // Act
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());
-        _result.Data.ShouldBe(hostAndPort);
+        Assert.Equal(hostAndPort, _result.Data);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_return_error_if_null_services()
     {
         // Arrange
@@ -76,10 +84,12 @@ public class NoLoadBalancerTests : UnitTest
         _result = await _loadBalancer.LeaseAsync(new DefaultHttpContext());
 
         // Assert
-        _result.IsError.ShouldBeTrue();
+        Assert.True(_result.IsError);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Release()
     {
         // Arrange

@@ -126,7 +126,7 @@ public class MessageInvokerPoolTests : MessageInvokerPoolBase
         //// Act, Assert
         //int marginMs = 50;
         //var expected = TimeSpan.FromSeconds(routeTimeoutSeconds);
-        //var watcher = await TestRetry.NoWaitAsync(
+        //var watcher = await Ocelot.Testing.TestRetry.NoWaitAsync(
         //    () => WhenICallTheClientWillThrowAfterTimeout(expected, marginMs *= 2)); // call up to 3 times with margins 100, 200, 400
         //AssertTimeoutPrecisely(watcher, expected);
         // Act
@@ -333,7 +333,7 @@ public class MessageInvokerPoolTests : MessageInvokerPoolBase
             {
                 //int marginMs = 50;
                 //var expected = TimeSpan.FromSeconds(DownstreamRoute.LowTimeout);
-                //var watcher = await TestRetry.NoWaitAsync(
+                //var watcher = await Ocelot.Testing.TestRetry.NoWaitAsync(
                 //    () => WhenICallTheClientWillThrowAfterTimeout(expected, marginMs *= 2)); // call up to 3 times with margins 100, 200, 400
                 //AssertTimeoutPrecisely(watcher, expected);
                 // Act

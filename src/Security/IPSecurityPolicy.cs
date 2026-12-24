@@ -45,8 +45,12 @@ public class IPSecurityPolicy : ISecurityPolicy
         return new OkResponse();
     }
 
-    public Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context)
-        => Task.Run(() => Security(route, context), context.RequestAborted);
+    public async Task<Response> SecurityAsync(DownstreamRoute route, HttpContext context)
+    {
+        var cancellationToken = context.RequestAborted;
+        var securityTask = Task.Run(() => Security(route, context), cancellationToken);
+        return await securityTask.WaitAsync(cancellationToken);
+    }
 
     protected virtual IPAddress ClientIpAddress(out string clientIp, HttpContext context = null)
     {

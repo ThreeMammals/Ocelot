@@ -21,6 +21,7 @@ using Ocelot.Configuration.File;
 using Ocelot.Configuration.Repository;
 using Ocelot.DependencyInjection;
 using Ocelot.Infrastructure;
+using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Creators;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
@@ -670,6 +671,7 @@ public class OcelotBuilderTests : UnitTest
         creators.Count(c => c.GetType() == typeof(CookieStickySessionsCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(LeastConnectionCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>)).ShouldBe(1);
+        _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>().ShouldBeOfType<MemoryCacheStickySessionStorage>();
 
         // Call Create
         var creator = creators.Single(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>));
@@ -832,7 +834,7 @@ public class OcelotBuilderTests : UnitTest
     [Fact]
     [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
     [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public void AddOcelot_RouteClaimsRequirementWithUrlShapedKey_IsPreservedThroughRealPipeline()
     {
         // Arrange
@@ -871,5 +873,57 @@ public class OcelotBuilderTests : UnitTest
         public Task<FileConfiguration> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(new FileConfiguration());
         public void Set(FileConfiguration configuration) { }
         public Task SetAsync(FileConfiguration configuration, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public void AddLoadBalancerStickySessionStorage_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddLoadBalancerStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public void AddStickySessionStorage_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    private sealed class FakeStickySessionStorage : ILoadBalancerStickySessionStorage
+    {
+        public Task<StickySession> GetAsync(string key, CancellationToken cancellationToken = default)
+            => Task.FromResult<StickySession>(null);
+
+        public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 }

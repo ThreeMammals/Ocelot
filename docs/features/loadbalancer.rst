@@ -37,10 +37,10 @@ Not all of these options need to be configured; however, the ``Type`` option is 
   * - ``Type``
     - An in-built *load balancer* type selected from the list of available :ref:`lb-balancers`, or a user-defined type (refer to the ":ref:`Custom Balancers <lb-custom-balancers>`" section).
   * - ``Key``
-    - The name of the cookie you wish to use for sticky sessions. This option is applicable only to the :ref:`CookieStickySessions type <lb-cookiestickysessions-type>`.
+    - The name of the cookie you wish to use for sticky sessions. This option is applicable only to the :ref:`CookieStickySessions type <lb-cookiestickysessions-balancer>`.
   * - ``Expiry``
     - Expiration period specifies how long, in milliseconds, the session should remain sticky.
-      This value refreshes with each request to mimic typical session behavior. Note: This option applies only to the :ref:`CookieStickySessions type <lb-cookiestickysessions-type>`.
+      This value refreshes with each request to mimic typical session behavior. Note: This option applies only to the :ref:`CookieStickySessions type <lb-cookiestickysessions-balancer>`.
 
 The actual ``LoadBalancerOptions`` schema with all the properties can be found in the C# `FileLoadBalancerOptions`_ class.
 
@@ -160,8 +160,8 @@ However, for the "my-service" service, the load balancer type has been explicitl
 
 .. _lb-balancers:
 
-Balancers
----------
+Built-in Balancers
+------------------
 
 The available types of built-in *load balancers* are:
 
@@ -172,7 +172,7 @@ The available types of built-in *load balancers* are:
   * - *Type*
     - *Description*
   * - ``CookieStickySessions``
-    - This uses a cookie to stick all requests to a specific server. More information can be found in the ":ref:`CookieStickySessions Type<lb-cookiestickysessions-type>`" section.
+    - This uses a cookie to stick all requests to a specific server. More information can be found in the ":ref:`CookieStickySessions Balancer <lb-cookiestickysessions-balancer>`" section.
   * - ``LeastConnection``
     - This tracks which services are dealing with requests and sends new requests to the service with the fewest ("least") existing requests. The algorithm state is not distributed across a cluster of Ocelots.
   * - ``RoundRobin``
@@ -182,10 +182,10 @@ The available types of built-in *load balancers* are:
 
 You must choose which *load balancer* to use in your :ref:`configuration <lb-configuration>`.
 
-.. _lb-cookiestickysessions-type:
+.. _lb-cookiestickysessions-balancer:
 
-``CookieStickySessions`` Type [#f3]_
-------------------------------------
+``CookieStickySessions`` Balancer [#f3]_
+----------------------------------------
 
 We have implemented a basic sticky session type of *load balancer*.
 The scenario it is meant to support involves having a number of downstream servers that do not share session state.
@@ -214,16 +214,50 @@ In order to set up the ``CookieStickySessions`` *load balancer*, you need to do 
 These ``LoadBalancerOptions`` configure the ``CookieStickySessions`` load balancer using the standard session cookie ``Key`` for ASP.NET Core apps with sessions enabled.
 The default expiration time is 20 minutes, matching the default session timeout in ASP.NET Core.
 
-  **Note 1**: If you have multiple routes with the same ``LoadBalancerOptions``, then all of those routes will use the same *load balancer* for their subsequent requests.
-  This means the sessions will be stuck across routes.
+The default session storage is registered in Ocelot's dependency injection container as :class:`ILoadBalancerStickySessionStorage` backed by :class:`MemoryCacheStickySessionStorage`.
+It uses the registered :class:`IMemoryCache` service and expires entries after the configured session ``Expiry``.
+The expiration is refreshed with every request that uses the same cookie, matching ASP.NET Core session idle-timeout behavior.
+The storage contract is asynchronous and accepts a cancellation token so custom providers can avoid blocking request threads.
 
-  **Note 2**: If you define more than one ``DownstreamHostAndPort``, or if you are using a :doc:`../features/servicediscovery` provider such as :ref:`sd-consul` and it returns more than one service, then ``CookieStickySessions`` uses ``RoundRobin`` to select the next server.
-  This is hard-coded at the moment but could be changed.
+To share sticky-session state between multiple Ocelot instances, configure an :class:`IDistributedCache` provider and replace the default storage implementation:
+
+.. code-block:: csharp
+
+  builder.Services.AddStackExchangeRedisCache(options =>
+      options.Configuration = builder.Configuration.GetConnectionString("Redis"));
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddStickySessionStorage<DistributedCacheStickySessionStorage>();
+
+:class:`DistributedCacheStickySessionStorage` serializes the downstream host, port, scheme, and expiration into the configured :class:`IDistributedCache`.
+The cache provider owns entry expiration, while :class:`CookieStickySessions` load balancer also checks the stored expiration defensively.
+
+To use another custom storage implementation, register it after ``AddOcelot``:
+
+.. code-block:: csharp
+
+  builder.Services
+      .AddOcelot(builder.Configuration)
+      .AddStickySessionStorage<MyStickySessionStorage>();
+
+Your custom implementation can store sessions in a distributed system so that sticky-session state is shared by multiple Ocelot instances.
+Custom implementations must be thread-safe, honor cancellation, and enforce the expiration supplied to ``SetAsync`` because expiration is owned by the storage provider rather than by the load balancer.
+
+.. note::
+  1. If you have multiple routes with the same ``LoadBalancerOptions``, then all of those routes will use the same *load balancer* for their subsequent requests.
+     This means the sessions will be stuck across routes.
+  2. If you define more than one ``DownstreamHostAndPort``, or if you are using a :doc:`../features/servicediscovery` provider such as :ref:`sd-consul` and it returns more than one service, then ``CookieStickySessions`` uses ``RoundRobin`` to select the next server.
+     This is hard-coded at the moment but could be changed.
+  3. The standard :class:`IDistributedCache` abstraction provides shared, best-effort state but does not guarantee atomic creation for simultaneous first requests across multiple gateway instances.
+     Two instances can therefore select different downstream services for the same previously unknown cookie, with the final storage write winning.
+     Strict cross-instance consistency requires a provider-specific atomic get-or-create operation.
 
 .. _lb-custom-balancers:
 
 Custom Balancers [#f4]_
 -----------------------
+.. _500 Internal Server Error: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500
 
 In order to create and use a custom *load balancer*, you can do the following.
 Below, we set up a basic load balancing configuration, and note that the ``Type`` is ``MyLoadBalancer``, which is the name of a class we will set up to perform load balancing.
@@ -330,17 +364,21 @@ However, there is a much simpler example that will work the same way:
 """"
 
 .. [#f1] Currently supported :doc:`../features/servicediscovery` providers are :ref:`sd-consul`, :doc:`Kubernetes <../features/kubernetes>`, :ref:`Eureka <sd-eureka>`, :doc:`../features/servicefabric`, and manually developed :ref:`sd-custom-providers`.
-.. [#f2] The ":ref:`Global Configuration <lb-global-configuration>`" feature, as part of issue `585`_, was introduced in pull request `2324`_ and released in version `24.1`_.
-.. [#f3] The ":ref:`CookieStickySessions Type <lb-cookiestickysessions-type>`" feature was requested in issue `322`_, though what the user wants is more complicated than just sticky sessions. Anyway, we thought this would be a nice feature to have! Initially, the feature was released in version `6.0.0`_.
+.. [#f2] The ":ref:`Global Configuration <lb-global-configuration>`" feature, as part of issue 585_, was introduced in pull request 2324_ and released in version `24.1`_.
+.. [#f3] The ":ref:`CookieStickySessions Balancer <lb-cookiestickysessions-balancer>`" feature was requested in issue 322_, though what the user wants is more complicated than just sticky sessions. Initially, the feature was released in version `6.0`_.
+  Later, an async :class:`ILoadBalancerStickySessionStorage` abstraction for the :class:`CookieStickySessions` load balancer was requested in issue 1408_, implemented in pull request 1405_, and released as part of version `26.0`_.
 .. [#f4] The ":ref:`Custom Balancers <lb-custom-balancers>`" feature by `David Lievrouw`_ implemented a way to provide Ocelot with a custom *load balancer* in pull request `1155`_ (issue `961`_, released in version `15.0.3`_).
 
 .. _322: https://github.com/ThreeMammals/Ocelot/issues/322
 .. _585: https://github.com/ThreeMammals/Ocelot/issues/585
 .. _961: https://github.com/ThreeMammals/Ocelot/issues/961
+.. _1408: https://github.com/ThreeMammals/Ocelot/issues/1408
 .. _1155: https://github.com/ThreeMammals/Ocelot/pull/1155
 .. _2324: https://github.com/ThreeMammals/Ocelot/pull/2324
-.. _6.0.0: https://github.com/ThreeMammals/Ocelot/releases/tag/6.0.0
+.. _1405: https://github.com/ThreeMammals/Ocelot/pull/1405
+
+.. _6.0: https://github.com/ThreeMammals/Ocelot/releases/tag/6.0.0
 .. _15.0.3: https://github.com/ThreeMammals/Ocelot/releases/tag/15.0.3
 .. _24.1: https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 .. _David Lievrouw: https://github.com/DavidLievrouw
-.. _500 Internal Server Error: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500

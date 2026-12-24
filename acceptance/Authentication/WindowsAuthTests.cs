@@ -25,6 +25,7 @@ namespace Ocelot.Acceptance.Authentication;
 #pragma warning disable IDE0079 // Remove unnecessary suppression
 #pragma warning disable CA1416 // Validate platform compatibility
 
+[Collection(nameof(SequentialTests))]
 [Trait("Feat", "657")] // https://github.com/ThreeMammals/Ocelot/issues/657
 [Trait("PR", "1521")] // https://github.com/ThreeMammals/Ocelot/pull/1521
 public sealed class WindowsAuthTests : Steps
