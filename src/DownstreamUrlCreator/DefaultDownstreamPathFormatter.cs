@@ -13,7 +13,7 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
     private const char Ampersand = '&';
     private const char QuestionMark = '?';
 
-    public virtual bool TryFormat(
+    public virtual void Format(
         DownstreamRequest downstreamRequest,
         DownstreamRoute downstreamRoute,
         IInternalConfiguration configuration,
@@ -35,7 +35,6 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
             downstreamRequest.Query = RemoveQueryStringParametersThatHaveBeenUsedInTemplate(downstreamRequest, placeholders);
         }
 
-        return true;
     }
 
     protected static string MergeQueryStringsWithoutDuplicateValues(

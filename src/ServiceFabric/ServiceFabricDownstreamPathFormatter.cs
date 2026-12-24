@@ -17,23 +17,22 @@ public sealed class ServiceFabricDownstreamPathFormatter : DefaultDownstreamPath
         _replacer = replacer;
     }
 
-    public override bool TryFormat(
+    public override void Format(
         DownstreamRequest downstreamRequest,
         DownstreamRoute downstreamRoute,
         IInternalConfiguration configuration,
         IReadOnlyList<PlaceholderNameAndValue> placeholders,
         DownstreamPath downstreamPath)
     {
-        base.TryFormat(downstreamRequest, downstreamRoute, configuration, placeholders, downstreamPath);
+        base.Format(downstreamRequest, downstreamRoute, configuration, placeholders, downstreamPath);
 
         if (!ServiceFabricServiceDiscoveryProvider.Type.Equals(configuration.ServiceProviderConfiguration.Type, StringComparison.OrdinalIgnoreCase)
             || !downstreamRoute.UseServiceDiscovery)
         {
-            return true;
+            return;
         }
 
         var serviceName = _replacer.Replace(downstreamRoute.ServiceName, placeholders);
         downstreamRequest.AbsolutePath = $"/{serviceName.Value}{downstreamRequest.AbsolutePath}";
-        return true;
     }
 }

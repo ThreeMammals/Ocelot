@@ -7,7 +7,7 @@ namespace Ocelot.DownstreamUrlCreator;
 
 public interface IDownstreamPathFormatter
 {
-    bool TryFormat(
+    void Format(
         DownstreamRequest downstreamRequest,
         DownstreamRoute downstreamRoute,
         IInternalConfiguration configuration,

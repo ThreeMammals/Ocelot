@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.WebUtilities;
 using Ocelot.Configuration;
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Infrastructure.Extensions;
@@ -7,7 +6,6 @@ using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
 using Ocelot.Values;
-using System.Web;
 
 namespace Ocelot.DownstreamUrlCreator;
 
@@ -17,8 +15,6 @@ public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
     private readonly IDownstreamPathPlaceholderReplacer _placeholderReplacer;
     private readonly IDownstreamPathFormatter _pathFormatter;
 
-    private const char Ampersand = '&';
-    private const char QuestionMark = '?';
     protected const char Slash = '/';
 
     public DownstreamUrlCreatorMiddleware(RequestDelegate next,
@@ -62,91 +58,11 @@ public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
 
         var internalConfiguration = context.Items.IInternalConfiguration();
 
-        if (!_pathFormatter.TryFormat(downstreamRequest, downstreamRoute, internalConfiguration, placeholders, downstreamPath))
-        {
-            if (dsPath.Contains(QuestionMark))
-            {
-                downstreamRequest.AbsolutePath = GetPath(dsPath).ToString();
-                var newQuery = GetQueryString(dsPath).ToString();
-                downstreamRequest.Query = string.IsNullOrEmpty(downstreamRequest.Query)
-                    ? newQuery
-                    : MergeQueryStringsWithoutDuplicateValues(downstreamRequest.Query, newQuery, placeholders);
-            }
-            else
-            {
-                downstreamRequest.AbsolutePath = dsPath;
-                downstreamRequest.Query = RemoveQueryStringParametersThatHaveBeenUsedInTemplate(downstreamRequest, placeholders);
-            }
-        }
+        _pathFormatter.Format(downstreamRequest, downstreamRoute, internalConfiguration, placeholders, downstreamPath);
 
         Logger.LogDebug(() => $"Downstream URL: {downstreamRequest}");
 
         await _next.Invoke(context);
-    }
-
-    /// <summary>
-    /// <see href="https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#merging-of-query-parameters">Merging of Query Parameters</see> is part of
-    /// the <see href="https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#query-placeholders">Query Placeholders</see> feature.
-    /// </summary>
-    /// <returns>A <see cref="string"/> object.</returns>
-    protected static string MergeQueryStringsWithoutDuplicateValues(string queryString, string newQueryString, List<PlaceholderNameAndValue> placeholders)
-    {
-        newQueryString = newQueryString.Replace(QuestionMark, Ampersand);
-        var queries = HttpUtility.ParseQueryString(queryString);
-        var newQueries = HttpUtility.ParseQueryString(newQueryString);
-
-        // Remove old replaced query parameters
-        var placeholderKeys = new HashSet<string>(placeholders.Select(p => p.Key));
-        foreach (var queryKey in queries.AllKeys.Where(placeholderKeys.Contains))
-        {
-            queries.Remove(queryKey);
-        }
-
-        var parameters = newQueries.AllKeys
-            .Where(key => key.IsNotEmpty())
-            .ToDictionary(key => key, key => newQueries[key]);
-
-        _ = queries.AllKeys
-            .Where(key => key.IsNotEmpty() && !parameters.ContainsKey(key))
-            .All(key => parameters.TryAdd(key, queries[key]));
-
-        return QueryHelpers.AddQueryString(string.Empty, parameters);
-    }
-
-    /// <summary>
-    /// Feature 467: <see href="https://github.com/ThreeMammals/Ocelot/pull/467">Added support for query string parameters in upstream path template</see>.
-    /// </summary>
-    /// <returns>A <see cref="string"/> object without wanted parameters.</returns>
-    protected static string RemoveQueryStringParametersThatHaveBeenUsedInTemplate(DownstreamRequest request, List<PlaceholderNameAndValue> templatePlaceholders)
-    {
-        if (templatePlaceholders.Count == 0 || request.Query.IsEmpty())
-        {
-            return request.Query;
-        }
-
-        var query = QueryHelpers.ParseQuery(request.Query);
-        foreach (var placeholder in templatePlaceholders.Where(p => query.ContainsKey(p.Key)))
-        {
-            query.Remove(placeholder.Key);
-        }
-
-        return QueryHelpers.AddQueryString(string.Empty, query);
-    }
-
-    protected static ReadOnlySpan<char> GetPath(ReadOnlySpan<char> downstreamPath)
-    {
-        int length = downstreamPath.IndexOf(QuestionMark);
-        return length >= 0
-            ? downstreamPath[..length]
-            : downstreamPath;
-    }
-
-    protected static ReadOnlySpan<char> GetQueryString(ReadOnlySpan<char> downstreamPath)
-    {
-        int startIndex = downstreamPath.IndexOf(QuestionMark);
-        return startIndex >= 0
-            ? downstreamPath[startIndex..]
-            : ReadOnlySpan<char>.Empty;
     }
 
 }
