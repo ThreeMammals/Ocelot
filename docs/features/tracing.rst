@@ -5,7 +5,7 @@ Tracing
    :local:
 .. _break: http://break.do
 
-  Feature of: :doc:`../features/logging`
+  Part of: :doc:`../features/logging`
 
   * `.NET logging and tracing | .NET | Microsoft Learn <https://learn.microsoft.com/en-us/dotnet/core/diagnostics/logging-tracing>`_
   * `.NET distributed tracing | .NET | Microsoft Learn <https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing>`_

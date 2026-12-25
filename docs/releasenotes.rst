@@ -217,15 +217,16 @@ To be added...
   Unit and acceptance coverage now exercises type-only, static, dynamic, parser-error, and malformed-placeholder behavior,
   with the :ref:`Claims Authorization <claims-authorization>` section documenting the rules and their history.
 
-* :doc:`../features/servicediscovery`: Service Fabric integration was moved into ``src/ServiceFabric/`` and now requires ``AddServiceFabric()`` after ``AddOcelot()``.
+* :doc:`../features/servicediscovery`: :doc:`../features/servicefabric` integration was moved into ``src/ServiceFabric/`` folder by `@raman-m`_ in pull request 2435_.
 
-  The provider and path formatter remain part of Ocelot core, but service discovery configuration with ``"Type": "ServiceFabric"`` no longer enables the integration implicitly.
-  Previously, routing support was partial for Service Fabric requests: conditional logic in ``DownstreamUrlCreatorMiddleware`` could bypass normal routing behavior, especially :ref:`routing-query-placeholders`.
-  This pull request refactors downstream URL formatting and adds acceptance coverage for Service Fabric routing.
-  :ref:`routing-placeholders`, Query Placeholders, upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot routing pipeline.
+  The :doc:`../features/servicefabric` provider and path formatter remain part of Ocelot core, but service discovery configuration with ``"Type": "ServiceFabric"`` no longer enables the integration implicitly, and it now requires ``AddServiceFabric()`` after ``AddOcelot()``.
+  Previously, routing support was partial for :doc:`../features/servicefabric` requests: conditional logic in :class:`DownstreamUrlCreatorMiddleware` could bypass normal routing behavior, especially :ref:`routing-query-placeholders`.
+  This pull request refactors downstream URL formatting and adds acceptance coverage for :doc:`../features/servicefabric` routing.
+  :ref:`routing-placeholders`, Query Placeholders, upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot :doc:`../features/routing` pipeline.
   This support should currently be considered pilot functionality.
-  Users relying on Service Fabric routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
-  This begins the Service Fabric provider upgrade tracked by epic 2434_; applications that rely on Service Fabric should expect additional breaking changes as that work continues.
+  Users relying on :doc:`../features/servicefabric` routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
+  This begins the :doc:`../features/servicefabric` provider upgrade tracked by epic 2434_;
+  applications that rely on :doc:`../features/servicefabric` should expect additional :ref:`breaking-changes` as that work continues.
 
 📦 Patches Included
 ---------------------
@@ -270,6 +271,8 @@ To be added...
   Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
   If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
   The patch is scheduled for the `26.0`_ release.
+
+.. _breaking-changes:
 
 ⚠️ Breaking Changes
 ------------------------

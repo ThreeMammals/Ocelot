@@ -452,17 +452,11 @@ If not explicitly specified in `ocelot.json <https://github.com/ThreeMammals/Oce
 
 Service Fabric
 --------------
+.. _Service Fabric: https://learn.microsoft.com/en-us/azure/service-fabric/service-fabric-overview
 
-.. _Service Fabric: https://azure.microsoft.com/en-us/products/service-fabric/
-The Service Fabric integration forwards requests to the cluster's Reverse Proxy, which resolves service names, partitions, and replicas.
+The `Service Fabric`_ integration forwards requests to the cluster's Reverse Proxy, which resolves service names, partitions, and replicas.
 
-Please refer to the :doc:`../features/servicefabric` chapter for the complete *essential* documentation.
-
-  **Note**: The Service Fabric provider and path formatter are maintained under ``src/ServiceFabric/`` as part of Ocelot core.
-  Call ``AddServiceFabric()`` after ``AddOcelot()`` to enable the feature.
-  Service Fabric routes retain all standard :ref:`routing-placeholders` and :ref:`routing-query-placeholders` transformations; the provider only adds the Service Fabric Reverse Proxy service-name prefix.
-  This project does not use the Service Fabric client SDK and does not discover replicas or perform health checks.
-  A separate NuGet package may be considered in a future release.
+Please refer to the ":doc:`../features/servicefabric`" chapter for the complete *essential* documentation.
 
 .. _sd-dynamic-routing:
 
@@ -470,6 +464,7 @@ Dynamic Routing
 ---------------
 
 *Dynamic routing* is based on *service discovery*: Ocelot uses the first segment of the upstream path to look up the downstream service through the configured *service discovery* provider.
+
 For the complete dynamic routing reference, see the ":doc:`../features/dynamic-routing`" chapter.
 
 .. _sd-custom-providers:
