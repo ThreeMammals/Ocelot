@@ -30,7 +30,8 @@ public class RoundRobin : ILoadBalancer
 
     public virtual async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = (await _servicesDelegate.Invoke(httpContext.RequestAborted) ?? []).ToList();
+        var collection = await _servicesDelegate.Invoke(httpContext.RequestAborted);
+        var services = collection?.ToList() ?? [];
         if (services.Count == 0)
         {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreEmptyError($"There were no services in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));

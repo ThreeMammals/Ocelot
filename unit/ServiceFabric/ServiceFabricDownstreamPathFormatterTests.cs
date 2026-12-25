@@ -1,13 +1,15 @@
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
-using Ocelot.DownstreamUrlCreator;
 using Ocelot.Request.Middleware;
 using Ocelot.ServiceFabric;
 using Ocelot.Values;
 
 namespace Ocelot.UnitTests.ServiceFabric;
 
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public class ServiceFabricDownstreamPathFormatterTests : UnitTest
 {
     private readonly ServiceFabricDownstreamPathFormatter _formatter;

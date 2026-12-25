@@ -158,28 +158,6 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     [Fact]
-    public async Task Should_use_downstream_query_when_request_has_no_query()
-    {
-        // Arrange
-        var downstreamRoute = new DownstreamRouteBuilder()
-            .WithDownstreamPathTemplate("/api/products")
-            .WithUpstreamHttpMethod(["Get"])
-            .WithDownstreamScheme(Uri.UriSchemeHttp)
-            .Build();
-        GivenTheDownStreamRouteIs(new(downstreamRoute));
-        GivenTheDownstreamRequestUriIs("http://localhost:5000/products");
-        GivenTheServiceProviderConfigIs(new ServiceProviderConfigurationBuilder().Build());
-        GivenTheUrlReplacerWillReturn("/api/products?source=route");
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        ThenTheDownstreamRequestUriIs("http://localhost:5000/api/products?source=route");
-        ThenTheQueryStringIs("?source=route");
-    }
-
-    [Fact]
     [Trait("Feat", "467")]
     public async Task Should_replace_query_string_but_leave_non_placeholder_queries()
     {
@@ -862,6 +840,30 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public async Task Should_use_downstream_query_when_request_has_no_query()
+    {
+        // Arrange
+        var downstreamRoute = new DownstreamRouteBuilder()
+            .WithDownstreamPathTemplate("/api/products")
+            .WithUpstreamHttpMethod(["Get"])
+            .WithDownstreamScheme(Uri.UriSchemeHttp)
+            .Build();
+        GivenTheDownStreamRouteIs(new(downstreamRoute));
+        GivenTheDownstreamRequestUriIs("http://localhost:5000/products");
+        GivenTheServiceProviderConfigIs(new ServiceProviderConfigurationBuilder().Build());
+        GivenTheUrlReplacerWillReturn("/api/products?source=route");
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenTheDownstreamRequestUriIs("http://localhost:5000/api/products?source=route");
+        ThenTheQueryStringIs("?source=route");
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public void Should_preserve_query_when_no_template_placeholders_match()
     {
         // Arrange
@@ -875,6 +877,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public void Should_remove_query_when_template_placeholder_matches()
     {
         // Arrange

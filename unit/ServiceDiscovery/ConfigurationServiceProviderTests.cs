@@ -19,7 +19,7 @@ public class ConfigurationServiceProviderTests : UnitTest
         _serviceProvider = new ConfigurationServiceProvider(services);
 
         // Act
-        var result = (await _serviceProvider.GetAsync(TestContext.Current.CancellationToken)).ToList();
+        var result = (await _serviceProvider.GetAsync(CancelMe)).ToList();
 
         // Assert
         _serviceProvider.Name.ShouldBe(nameof(ConfigurationServiceProvider));
@@ -29,6 +29,7 @@ public class ConfigurationServiceProviderTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public async Task GetAsync_should_throw_when_cancellation_requested()
     {
         using var cts = new CancellationTokenSource();

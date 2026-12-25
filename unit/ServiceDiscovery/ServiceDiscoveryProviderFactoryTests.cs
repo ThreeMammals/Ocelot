@@ -66,7 +66,7 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
 
         // Assert: Then The Following Services Are Returned
         var result = (ConfigurationServiceProvider)_result.Data;
-        var services = (await result.GetAsync(TestContext.Current.CancellationToken)).ToList();
+        var services = (await result.GetAsync(CancelMe)).ToList();
         for (var i = 0; i < services.Count; i++)
         {
             var service = services[i];
@@ -148,6 +148,76 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
     }
 
     [Fact]
+    public void Should_return_service_fabric_provider()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithServiceName("product")
+            .Build();
+        var serviceConfig = new ServiceProviderConfigurationBuilder()
+            .WithType("ServiceFabric")
+            .Build();
+        GivenServiceFabricDelegate();
+
+        // Act
+        WhenIGetTheServiceProvider(serviceConfig, route);
+
+        // Assert
+        _result.Data.ShouldBeOfType<ServiceFabricServiceDiscoveryProvider>();
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public void Should_return_service_fabric_provider_when_multiple_finders_are_registered()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithServiceName("product")
+            .Build();
+        var serviceConfig = new ServiceProviderConfigurationBuilder()
+            .WithType(ServiceFabricServiceDiscoveryProvider.Type)
+            .Build();
+        GivenAFakeDelegate();
+        GivenServiceFabricDelegate();
+
+        // Act
+        WhenIGetTheServiceProvider(serviceConfig, route);
+
+        // Assert
+        _result.Data.ShouldBeOfType<ServiceFabricServiceDiscoveryProvider>();
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public void Should_not_return_service_fabric_provider_when_not_registered()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithServiceName("product")
+            .Build();
+        var serviceConfig = new ServiceProviderConfigurationBuilder()
+            .WithType(ServiceFabricServiceDiscoveryProvider.Type)
+            .Build();
+        _factory = new ServiceDiscoveryProviderFactory(_loggerFactory.Object, _provider);
+
+        // Act
+        WhenIGetTheServiceProvider(serviceConfig, route);
+
+        // Assert
+        _result.IsError.ShouldBeTrue();
+        _result.Errors.Single().ShouldBeOfType<UnableToFindServiceDiscoveryProviderError>();
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public void Core_assembly_contains_service_fabric_provider()
+    {
+        typeof(ServiceDiscoveryProviderFactory).Assembly.GetTypes()
+            .ShouldContain(type => type.Name.Contains("ServiceFabric", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public void Should_ignore_null_provider_from_finder()
     {
         // Arrange
@@ -171,6 +241,7 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public void Should_ignore_provider_with_null_name()
     {
         // Arrange
@@ -191,72 +262,6 @@ public class ServiceDiscoveryProviderFactoryTests : UnitTest
         // Assert
         _result.IsError.ShouldBeTrue();
         _result.Errors.Single().ShouldBeOfType<UnableToFindServiceDiscoveryProviderError>();
-    }
-
-    [Fact]
-    public void Should_return_service_fabric_provider()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithServiceName("product")
-            .Build();
-        var serviceConfig = new ServiceProviderConfigurationBuilder()
-            .WithType("ServiceFabric")
-            .Build();
-        GivenServiceFabricDelegate();
-
-        // Act
-        WhenIGetTheServiceProvider(serviceConfig, route);
-
-        // Assert
-        _result.Data.ShouldBeOfType<ServiceFabricServiceDiscoveryProvider>();
-    }
-
-    [Fact]
-    public void Should_return_service_fabric_provider_when_multiple_finders_are_registered()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithServiceName("product")
-            .Build();
-        var serviceConfig = new ServiceProviderConfigurationBuilder()
-            .WithType(ServiceFabricServiceDiscoveryProvider.Type)
-            .Build();
-        GivenAFakeDelegate();
-        GivenServiceFabricDelegate();
-
-        // Act
-        WhenIGetTheServiceProvider(serviceConfig, route);
-
-        // Assert
-        _result.Data.ShouldBeOfType<ServiceFabricServiceDiscoveryProvider>();
-    }
-
-    [Fact]
-    public void Should_not_return_service_fabric_provider_when_not_registered()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithServiceName("product")
-            .Build();
-        var serviceConfig = new ServiceProviderConfigurationBuilder()
-            .WithType(ServiceFabricServiceDiscoveryProvider.Type)
-            .Build();
-        _factory = new ServiceDiscoveryProviderFactory(_loggerFactory.Object, _provider);
-
-        // Act
-        WhenIGetTheServiceProvider(serviceConfig, route);
-
-        // Assert
-        _result.IsError.ShouldBeTrue();
-        _result.Errors.Single().ShouldBeOfType<UnableToFindServiceDiscoveryProviderError>();
-    }
-
-    [Fact]
-    public void Core_assembly_contains_service_fabric_provider()
-    {
-        typeof(ServiceDiscoveryProviderFactory).Assembly.GetTypes()
-            .ShouldContain(type => type.Name.Contains("ServiceFabric", StringComparison.Ordinal));
     }
 
     private void GivenServiceFabricDelegate()

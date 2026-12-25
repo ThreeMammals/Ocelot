@@ -1,5 +1,7 @@
 using Ocelot.Configuration;
+
 namespace Ocelot.ServiceDiscovery;
+
 /// <summary>Creates a matching service discovery provider from the configured provider type and route.</summary>
 /// <param name="provider">The application service provider.</param>
 /// <param name="config">The effective service discovery configuration.</param>

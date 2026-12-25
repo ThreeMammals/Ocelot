@@ -27,8 +27,9 @@ public class LeastConnection : ILoadBalancer
 
     public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = (await _services.Invoke(httpContext.RequestAborted))?.ToList();
-        if ((services?.Count ?? 0) == 0)
+        var collection = await _services.Invoke(httpContext.RequestAborted);
+        var services = collection?.ToList() ?? [];
+        if (services.Count == 0)
         {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"Services were null/empty in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
         }

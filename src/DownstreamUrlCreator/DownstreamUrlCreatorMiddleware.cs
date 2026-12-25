@@ -1,10 +1,7 @@
 using Microsoft.AspNetCore.Http;
-using Ocelot.Configuration;
-using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
 using Ocelot.Middleware;
-using Ocelot.Request.Middleware;
 using Ocelot.Values;
 
 namespace Ocelot.DownstreamUrlCreator;
@@ -17,8 +14,7 @@ public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
     protected const char Slash = '/';
 
     public DownstreamUrlCreatorMiddleware(RequestDelegate next,
-        IOcelotLoggerFactory loggerFactory,
-        IDownstreamPathFormatter pathFormatter)
+        IOcelotLoggerFactory loggerFactory, IDownstreamPathFormatter pathFormatter)
         : base(loggerFactory.CreateLogger<DownstreamUrlCreatorMiddleware>())
     {
         _next = next;
@@ -61,5 +57,4 @@ public class DownstreamUrlCreatorMiddleware : OcelotMiddleware
 
         await _next.Invoke(context);
     }
-
 }

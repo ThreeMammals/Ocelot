@@ -7,7 +7,7 @@ using System.Net.Http.Headers;
 
 namespace Ocelot.Acceptance.ServiceFabric;
 
-public abstract class ServiceFabricRoutingSteps : Steps
+public abstract class ServiceFabricSteps : Steps
 {
     public static void WithServiceFabric(IServiceCollection services)
         => services.AddOcelot().AddServiceFabric();

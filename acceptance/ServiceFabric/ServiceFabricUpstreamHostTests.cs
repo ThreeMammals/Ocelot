@@ -6,7 +6,10 @@ namespace Ocelot.Acceptance.ServiceFabric;
 /// Feature: <see href="https://ocelot.readthedocs.io/en/latest/features/routing.html#upstream-host">Upstream Host</see>,
 /// with docs: <see href="https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#upstream-host-4">Upstream Host</see>.
 /// </summary>
-public sealed class ServiceFabricUpstreamHostTests : ServiceFabricRoutingSteps
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+public sealed class ServiceFabricUpstreamHostTests : ServiceFabricSteps
 {
     [Fact]
     public async Task Should_return_response_200_with_simple_url_and_hosts_match()

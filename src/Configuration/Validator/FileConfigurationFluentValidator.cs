@@ -79,23 +79,16 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
             HaveMatchingServiceDiscoveryProviderRegistered(serviceDiscoveryProvider, string.Empty);
     }
 
-    private bool HaveMatchingServiceDiscoveryProviderRegistered(
-        FileServiceDiscoveryProvider serviceDiscoveryProvider,
-        string serviceName)
+    private bool HaveMatchingServiceDiscoveryProviderRegistered(FileServiceDiscoveryProvider serviceDiscoveryProvider, string serviceName)
     {
         var config = new ServiceProviderConfigurationCreator()
-            .Create(new FileGlobalConfiguration
-            {
-                ServiceDiscoveryProvider = serviceDiscoveryProvider,
-            });
+            .Create(new() { ServiceDiscoveryProvider = serviceDiscoveryProvider });
         var route = new DownstreamRouteBuilder()
             .WithServiceName(serviceName)
             .Build();
 
         return _serviceDiscoveryFinderDelegates.Any(finder =>
-            finder(_provider, config, route)?.Name?.Equals(
-                config.Type,
-                StringComparison.OrdinalIgnoreCase) == true);
+            finder(_provider, config, route)?.Name?.Equals(config.Type, StringComparison.OrdinalIgnoreCase) == true);
     }
 
     public async Task<Response<ConfigurationValidationResult>> IsValid(FileConfiguration configuration)

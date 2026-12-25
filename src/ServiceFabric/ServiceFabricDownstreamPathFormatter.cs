@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Ocelot.Configuration;
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.DownstreamUrlCreator;
@@ -10,22 +8,16 @@ namespace Ocelot.ServiceFabric;
 
 public sealed class ServiceFabricDownstreamPathFormatter : DefaultDownstreamPathFormatter
 {
-    public override void Format(
-        DownstreamRequest downstreamRequest,
-        DownstreamRoute downstreamRoute,
-        IInternalConfiguration configuration,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders,
-        DownstreamPath downstreamPath)
+    public override void Format(DownstreamRequest request, DownstreamRoute route,
+        IInternalConfiguration configuration, IReadOnlyList<PlaceholderNameAndValue> placeholders, DownstreamPath path)
     {
-        base.Format(downstreamRequest, downstreamRoute, configuration, placeholders, downstreamPath);
+        base.Format(request, route, configuration, placeholders, path);
 
-        if (!ServiceFabricServiceDiscoveryProvider.Type.Equals(configuration.ServiceProviderConfiguration.Type, StringComparison.OrdinalIgnoreCase)
-            || !downstreamRoute.UseServiceDiscovery)
-        {
+        if (!route.UseServiceDiscovery ||
+            !ServiceFabricServiceDiscoveryProvider.Type.Equals(configuration.ServiceProviderConfiguration.Type, StringComparison.OrdinalIgnoreCase))
             return;
-        }
 
-        var serviceName = Replace(downstreamRoute.ServiceName, placeholders);
-        downstreamRequest.AbsolutePath = $"/{serviceName.Value}{downstreamRequest.AbsolutePath}";
+        var serviceName = Replace(route.ServiceName, placeholders);
+        request.AbsolutePath = $"/{serviceName.Value}{request.AbsolutePath}";
     }
 }

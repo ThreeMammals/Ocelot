@@ -19,9 +19,9 @@ public class NoLoadBalancer : ILoadBalancer
 
     public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
     {
-        var services = (await _services(httpContext.RequestAborted))?.ToList();
-
-        if (services == null || services.Count == 0)
+        var collection = await _services.Invoke(httpContext.RequestAborted);
+        var services = collection?.ToList() ?? [];
+        if (services.Count == 0)
         {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreEmptyError($"There were no services in {Type}!"));
         }

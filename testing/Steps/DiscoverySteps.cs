@@ -94,7 +94,7 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
         cancellationToken.ThrowIfCancellationRequested();
         if (!_downstreamRoute.MetadataOptions.Metadata.TryGetValue(_downstreamRoute.ServiceName, out var data)
             || data.IsEmpty())
-            return Task.FromResult<IEnumerable<Service>>(new List<Service>());
+            return Task.FromResult(Enumerable.Empty<Service>());
 
         var urls = _downstreamRoute
             .GetMetadata<string[]>(_downstreamRoute.ServiceName)
@@ -106,7 +106,7 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
                 hostAndPort: new(url.Host, url.Port, url.Scheme.IfEmpty(_downstreamRoute.DownstreamScheme)),
                 id: $"{_downstreamRoute.ServiceNamespace}.{_downstreamRoute.ServiceName}",
                 version: DateTime.UtcNow.ToString("O"),
-                tags: Enumerable.Empty<string>()))
+                tags: []))
             .ToList();
         return Task.FromResult<IEnumerable<Service>>(services);
     }

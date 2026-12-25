@@ -5,18 +5,15 @@ using Ocelot.Infrastructure.Extensions;
 using Ocelot.Request.Middleware;
 using Ocelot.Values;
 using System.Web;
-using System.Text;
 
 namespace Ocelot.DownstreamUrlCreator;
 
 public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
 {
-    private const char Ampersand = '&';
-    private const char QuestionMark = '?';
+    public const char Ampersand = '&';
+    public const char QuestionMark = '?';
 
-    public virtual DownstreamPath Replace(
-        string downstreamPathTemplate,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders)
+    public virtual DownstreamPath Replace(string downstreamPathTemplate, IReadOnlyList<PlaceholderNameAndValue> placeholders)
     {
         var downstreamPath = new StringBuilder(downstreamPathTemplate);
         foreach (var placeholder in placeholders)
@@ -26,34 +23,27 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
         return new(downstreamPath.ToString());
     }
 
-    public virtual void Format(
-        DownstreamRequest downstreamRequest,
-        DownstreamRoute downstreamRoute,
-        IInternalConfiguration configuration,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders,
-        DownstreamPath downstreamPath)
+    public virtual void Format(DownstreamRequest request, DownstreamRoute route,
+        IInternalConfiguration configuration, IReadOnlyList<PlaceholderNameAndValue> placeholders, DownstreamPath downstreamPath)
     {
         var path = downstreamPath.Value;
         if (path.Contains(QuestionMark))
         {
-            downstreamRequest.AbsolutePath = GetPath(path).ToString();
+            request.AbsolutePath = GetPath(path).ToString();
             var newQuery = GetQueryString(path).ToString();
-            downstreamRequest.Query = string.IsNullOrEmpty(downstreamRequest.Query)
+            request.Query = string.IsNullOrEmpty(request.Query)
                 ? newQuery
-                : MergeQueryStringsWithoutDuplicateValues(downstreamRequest.Query, newQuery, placeholders);
+                : MergeQueryStringsWithoutDuplicateValues(request.Query, newQuery, placeholders);
         }
         else
         {
-            downstreamRequest.AbsolutePath = path;
-            downstreamRequest.Query = RemoveQueryStringParametersThatHaveBeenUsedInTemplate(downstreamRequest, placeholders);
+            request.AbsolutePath = path;
+            request.Query = RemoveQueryStringParametersThatHaveBeenUsedInTemplate(request, placeholders);
         }
-
     }
 
     protected static string MergeQueryStringsWithoutDuplicateValues(
-        string queryString,
-        string newQueryString,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders)
+        string queryString, string newQueryString, IReadOnlyList<PlaceholderNameAndValue> placeholders)
     {
         newQueryString = newQueryString.Replace(QuestionMark, Ampersand);
         var queries = HttpUtility.ParseQueryString(queryString);
@@ -77,21 +67,16 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
     }
 
     protected static string RemoveQueryStringParametersThatHaveBeenUsedInTemplate(
-        DownstreamRequest request,
-        IReadOnlyList<PlaceholderNameAndValue> templatePlaceholders)
+        DownstreamRequest request, IReadOnlyList<PlaceholderNameAndValue> templatePlaceholders)
     {
         if (templatePlaceholders.Count == 0 || request.Query.IsEmpty())
-        {
             return request.Query;
-        }
 
         var query = QueryHelpers.ParseQuery(request.Query);
         foreach (var placeholder in templatePlaceholders)
         {
             if (query.ContainsKey(placeholder.Key))
-            {
                 query.Remove(placeholder.Key);
-            }
         }
 
         return QueryHelpers.AddQueryString(string.Empty, query);
@@ -110,6 +95,6 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
         int startIndex = downstreamPath.IndexOf(QuestionMark);
         return startIndex >= 0
             ? downstreamPath[startIndex..]
-            : ReadOnlySpan<char>.Empty;
+            : [];
     }
 }

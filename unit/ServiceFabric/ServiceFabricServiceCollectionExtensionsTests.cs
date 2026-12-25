@@ -7,6 +7,9 @@ using Ocelot.ServiceFabric;
 
 namespace Ocelot.UnitTests.ServiceFabric;
 
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public class ServiceFabricServiceCollectionExtensionsTests : UnitTest
 {
     [Fact]

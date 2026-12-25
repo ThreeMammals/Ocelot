@@ -26,6 +26,8 @@ public class ServiceFabricServiceDiscoveryProviderTests : UnitTest
     }
 
     [Fact]
+    [Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public async Task GetAsync_should_throw_when_cancellation_requested()
     {
         using var cts = new CancellationTokenSource();

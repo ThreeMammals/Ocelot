@@ -5,7 +5,10 @@ using Ocelot.Configuration.File;
 namespace Ocelot.Acceptance.ServiceFabric;
 
 [Trait("Feat", "360")] // https://github.com/ThreeMammals/Ocelot/issues/360
-public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricRoutingSteps
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+public sealed class ServiceFabricRoutingBasedOnHeadersTests : ServiceFabricSteps
 {
     private string _downstreamPath;
 

@@ -227,6 +227,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
     public async Task Configuration_is_invalid_if_registered_service_discovery_handler_has_different_name()
     {
         // Arrange

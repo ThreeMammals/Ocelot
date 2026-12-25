@@ -12,20 +12,14 @@ public interface IDownstreamPathFormatter
     /// <param name="downstreamPathTemplate">The downstream path template.</param>
     /// <param name="placeholders">Placeholder names and values from route matching.</param>
     /// <returns>The downstream path with placeholders replaced.</returns>
-    DownstreamPath Replace(
-        string downstreamPathTemplate,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders);
+    DownstreamPath Replace(string downstreamPathTemplate, IReadOnlyList<PlaceholderNameAndValue> placeholders);
 
     /// <summary>Formats the downstream request path and query string.</summary>
-    /// <param name="downstreamRequest">The request whose URL is being formatted.</param>
-    /// <param name="downstreamRoute">The selected downstream route.</param>
+    /// <param name="request">The request whose URL is being formatted.</param>
+    /// <param name="route">The selected downstream route.</param>
     /// <param name="configuration">The effective internal Ocelot configuration.</param>
     /// <param name="placeholders">Placeholder names and values from route matching.</param>
-    /// <param name="downstreamPath">The downstream path template after initial placeholder replacement.</param>
-    void Format(
-        DownstreamRequest downstreamRequest,
-        DownstreamRoute downstreamRoute,
-        IInternalConfiguration configuration,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders,
-        DownstreamPath downstreamPath);
+    /// <param name="path">The downstream path template after initial placeholder replacement.</param>
+    void Format(DownstreamRequest request, DownstreamRoute route,
+        IInternalConfiguration configuration, IReadOnlyList<PlaceholderNameAndValue> placeholders, DownstreamPath path);
 }

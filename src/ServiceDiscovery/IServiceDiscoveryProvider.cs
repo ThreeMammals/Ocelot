@@ -1,3 +1,4 @@
+using Ocelot.Configuration.File;
 using Ocelot.Values;
 
 namespace Ocelot.ServiceDiscovery;
@@ -6,6 +7,7 @@ namespace Ocelot.ServiceDiscovery;
 public interface IServiceDiscoveryProvider
 {
     /// <summary>Gets the provider type name used to match <c>GlobalConfiguration.ServiceDiscoveryProvider.Type</c>.</summary>
+    /// <remarks>See more: <see cref="FileServiceDiscoveryProvider.Type"/></remarks>
     string Name { get; }
 
     /// <summary>Gets downstream services for the provider.</summary>

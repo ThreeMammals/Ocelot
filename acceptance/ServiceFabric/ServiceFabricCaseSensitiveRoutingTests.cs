@@ -1,6 +1,9 @@
 namespace Ocelot.Acceptance.ServiceFabric;
 
-public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricRoutingSteps
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+public sealed class ServiceFabricCaseSensitiveRoutingTests : ServiceFabricSteps
 {
     [Fact]
     public async Task Should_return_response_200_when_global_ignore_case_sensitivity_set()

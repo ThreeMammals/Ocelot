@@ -7,6 +7,8 @@ using Ocelot.Values;
 
 namespace Ocelot.UnitTests.DownstreamUrlCreator;
 
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
 public class DefaultDownstreamPathFormatterTests : UnitTest
 {
     [Fact]
@@ -37,12 +39,7 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
         var placeholders = new List<PlaceholderNameAndValue> { new("{version}", "1") };
 
         // Act
-        formatter.Format(
-            downstreamRequest,
-            downstreamRoute,
-            configuration,
-            placeholders,
-            new DownstreamPath("/api/products/1"));
+        formatter.Format(downstreamRequest, downstreamRoute, configuration, placeholders, new("/api/products/1"));
 
         // Assert
         downstreamRequest.AbsolutePath.ShouldBe("/api/products/1");
@@ -54,20 +51,16 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     {
         // Arrange
         var formatter = new DefaultDownstreamPathFormatter();
-        var downstreamRequest = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/users?userId=42&source=client"));
+        var downstreamRequest = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/users?userId=42&source=client"));
         var placeholders = new List<PlaceholderNameAndValue>
         {
             new("{userId}", "42"),
         };
 
         // Act
-        formatter.Format(
-            downstreamRequest,
-            new DownstreamRouteBuilder().Build(),
-            new InternalConfiguration(),
-            placeholders,
+        formatter.Format(downstreamRequest, new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(), placeholders,
             new DownstreamPath("/persons?personId=42"));
 
         // Assert
@@ -80,20 +73,16 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     {
         // Arrange
         var formatter = new DefaultDownstreamPathFormatter();
-        var downstreamRequest = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/contracts?projectNumber=45&active=true"));
+        var downstreamRequest = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/contracts?projectNumber=45&active=true"));
         var placeholders = new List<PlaceholderNameAndValue>
         {
             new("{query}", "projectNumber=45&active=true"),
         };
 
         // Act
-        formatter.Format(
-            downstreamRequest,
-            new DownstreamRouteBuilder().Build(),
-            new InternalConfiguration(),
-            placeholders,
+        formatter.Format(downstreamRequest, new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(), placeholders,
             new DownstreamPath("/api/contracts?projectNumber=45&active=true"));
 
         // Assert
@@ -109,11 +98,8 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
         var downstreamRequest = new DownstreamRequest();
 
         // Act
-        formatter.Format(
-            downstreamRequest,
-            new DownstreamRouteBuilder().Build(),
-            new InternalConfiguration(),
-            Array.Empty<PlaceholderNameAndValue>(),
+        formatter.Format(downstreamRequest, new DownstreamRouteBuilder().Build(),
+            new InternalConfiguration(), Array.Empty<PlaceholderNameAndValue>(),
             new DownstreamPath("/api/products?source=route"));
 
         // Assert
@@ -124,13 +110,10 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [Fact]
     public void RemoveConsumedQuery_should_return_request_query_when_placeholders_are_empty()
     {
-        var request = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/products?source=client"));
+        var request = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/products?source=client"));
 
-        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
-            request,
-            Array.Empty<PlaceholderNameAndValue>());
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, []);
 
         result.ShouldBe("?source=client");
     }
@@ -138,17 +121,14 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [Fact]
     public void RemoveConsumedQuery_should_return_empty_query_when_request_has_no_query()
     {
-        var request = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/products"));
+        var request = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/products"));
         var placeholders = new List<PlaceholderNameAndValue>
         {
             new("{source}", "client"),
         };
 
-        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
-            request,
-            placeholders);
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
 
         result.ShouldBe(string.Empty);
     }
@@ -156,17 +136,14 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [Fact]
     public void RemoveConsumedQuery_should_preserve_nonmatching_placeholder_query()
     {
-        var request = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/products?source=client"));
+        var request = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/products?source=client"));
         var placeholders = new List<PlaceholderNameAndValue>
         {
             new("{unused}", "value"),
         };
 
-        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
-            request,
-            placeholders);
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
 
         result.ShouldBe("?source=client");
     }
@@ -174,17 +151,14 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [Fact]
     public void RemoveConsumedQuery_should_remove_matching_placeholder_query()
     {
-        var request = new DownstreamRequest(new HttpRequestMessage(
-            HttpMethod.Get,
-            "http://localhost/products?source=client"));
+        var request = new DownstreamRequest(
+            new HttpRequestMessage(HttpMethod.Get, "http://localhost/products?source=client"));
         var placeholders = new List<PlaceholderNameAndValue>
         {
             new("{source}", "client"),
         };
 
-        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
-            request,
-            placeholders);
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
 
         result.ShouldBe(string.Empty);
     }
@@ -193,9 +167,7 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [InlineData("/api/resource?param=value", "/api/resource")]
     [InlineData("/api/resource", "/api/resource")]
     [InlineData("", "")]
-    public void GetPath_should_cover_question_mark_branches(
-        string input,
-        string expected)
+    public void GetPath_should_cover_question_mark_branches(string input, string expected)
     {
         var result = DefaultDownstreamPathFormatterTestWrapper.Path(input);
 
@@ -207,9 +179,7 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
     [InlineData("/api/resource", "")]
     [InlineData("", "")]
     [InlineData("?", "?")]
-    public void GetQueryString_should_cover_question_mark_branches(
-        string input,
-        string expected)
+    public void GetQueryString_should_cover_question_mark_branches(string input, string expected)
     {
         var result = DefaultDownstreamPathFormatterTestWrapper.Query(input);
 
@@ -223,8 +193,6 @@ internal class DefaultDownstreamPathFormatterTestWrapper : DefaultDownstreamPath
 
     public static ReadOnlySpan<char> Query(ReadOnlySpan<char> path) => GetQueryString(path);
 
-    public static string RemoveConsumedQuery(
-        DownstreamRequest request,
-        IReadOnlyList<PlaceholderNameAndValue> placeholders)
+    public static string RemoveConsumedQuery(DownstreamRequest request, IReadOnlyList<PlaceholderNameAndValue> placeholders)
         => RemoveQueryStringParametersThatHaveBeenUsedInTemplate(request, placeholders);
 }

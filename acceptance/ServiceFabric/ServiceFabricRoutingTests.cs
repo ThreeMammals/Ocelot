@@ -4,7 +4,10 @@ using System.Web;
 
 namespace Ocelot.Acceptance.ServiceFabric;
 
-public sealed class ServiceFabricRoutingTests : ServiceFabricRoutingSteps
+[Trait("Feat", "2434")] // https://github.com/ThreeMammals/Ocelot/issues/2434
+[Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+public sealed class ServiceFabricRoutingTests : ServiceFabricSteps
 {
     private string _downstreamPath;
     private string _downstreamQuery;

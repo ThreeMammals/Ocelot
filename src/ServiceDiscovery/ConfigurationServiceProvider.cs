@@ -4,15 +4,16 @@ namespace Ocelot.ServiceDiscovery;
 
 public class ConfigurationServiceProvider : IServiceDiscoveryProvider
 {
-    private readonly List<Service> _services;
+    private readonly IEnumerable<Service> _services;
 
-    public ConfigurationServiceProvider(List<Service> services) => _services = services;
+    public ConfigurationServiceProvider(IEnumerable<Service> services)
+        => _services = services;
 
     public string Name => nameof(ConfigurationServiceProvider);
 
     public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IEnumerable<Service>>(_services);
+        return Task.FromResult(_services);
     }
 }
