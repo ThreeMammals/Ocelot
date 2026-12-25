@@ -11,7 +11,7 @@ public sealed class LeastConnectionAnalyzer : LoadBalancerAnalyzer, ILoadBalance
 {
     private readonly LeastConnection loadBalancer;
 
-    public LeastConnectionAnalyzer(Func<Task<List<Service>>> services, string serviceName)
+    public LeastConnectionAnalyzer(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
         : base(serviceName)
     {
         loadBalancer = new(services, serviceName);

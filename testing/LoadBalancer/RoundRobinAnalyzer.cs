@@ -11,7 +11,7 @@ public sealed class RoundRobinAnalyzer : LoadBalancerAnalyzer, ILoadBalancer
 {
     private readonly RoundRobin loadBalancer;
 
-    public RoundRobinAnalyzer(Func<Task<List<Service>>> services, string serviceName)
+    public RoundRobinAnalyzer(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
         : base(serviceName)
     {
         loadBalancer = new(services, serviceName);

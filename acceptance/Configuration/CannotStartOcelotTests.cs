@@ -31,7 +31,7 @@ public class CannotStartOcelotTests : Steps
         };
         GivenThereIsAConfiguration(invalidConfig);
         await WhenIAmTryingToStartOcelot();
-        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul() or Ocelot.Discovery.Eureka and services.AddEureka()?{NL}");
+        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no matching ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), or the package and registration for your configured service discovery provider?{NL}");
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class CannotStartOcelotTests : Steps
         };
         GivenThereIsAConfiguration(invalidConfig);
         await WhenIAmTryingToStartOcelot();
-        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul() or Ocelot.Discovery.Eureka and services.AddEureka()?{NL}");
+        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no matching ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), or the package and registration for your configured service discovery provider?{NL}");
     }
 
     [Fact]
@@ -101,6 +101,23 @@ public class CannotStartOcelotTests : Steps
         GivenThereIsAConfiguration(invalidConfig);
         await WhenIAmTryingToStartOcelot();
         ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Downstream Path Template test doesnt start with forward slash{NL}FileValidationFailedError: Upstream Path Template api doesnt start with forward slash{NL}");
+    }
+
+    [Fact]
+    [Trait("Feat", "2436")] // https://github.com/ThreeMammals/Ocelot/issues/2436
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public async Task Should_reject_service_fabric_when_feature_is_not_registered()
+    {
+        var invalidConfig = GivenConfiguration();
+        invalidConfig.GlobalConfiguration.ServiceDiscoveryProvider = new()
+        {
+            Host = "localhost",
+            Port = 19081,
+            Type = "ServiceFabric",
+        };
+        GivenThereIsAConfiguration(invalidConfig);
+        await WhenIAmTryingToStartOcelot();
+        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no matching ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), or the package and registration for your configured service discovery provider?{NL}");
     }
 
     private async Task WhenIAmTryingToStartOcelot()

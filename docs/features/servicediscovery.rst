@@ -452,18 +452,11 @@ If not explicitly specified in `ocelot.json <https://github.com/ThreeMammals/Oce
 
 Service Fabric
 --------------
+.. _Service Fabric: https://learn.microsoft.com/en-us/azure/service-fabric/service-fabric-overview
 
-.. _Service Fabric: https://azure.microsoft.com/en-us/products/service-fabric/
-.. _Microsoft.ServiceFabric: https://www.nuget.org/packages/Microsoft.ServiceFabric
+The `Service Fabric`_ integration forwards requests to the cluster's Reverse Proxy, which resolves service names, partitions, and replicas.
 
-If you have services deployed in Azure `Service Fabric`_, you typically use the naming service to access them.
-
-Please refer to the :doc:`../features/servicefabric` chapter for the complete *essential* documentation.
-
-  **Note**: Currently, the ``ServiceFabric`` *service discovery* provider is tightly coupled with Ocelot core interfaces, making it a part of Ocelot Core and implemented as the ``ServiceFabricServiceDiscoveryProvider`` class.
-  At present, there is no Ocelot extension package that integrates with the `Microsoft.ServiceFabric`_ package or any other relevant package.
-  However, the Ocelot team plans to address this in future development, as we believe `Service Fabric`_ is an essential and popular product in the .NET and Azure development world.
-  If anyone in the Ocelot community is a professional Azure developer with extensive `Service Fabric`_ experience, please contact our development team directly via GitHub or email.
+Please refer to the ":doc:`../features/servicefabric`" chapter for the complete *essential* documentation.
 
 .. _sd-dynamic-routing:
 
@@ -471,6 +464,7 @@ Dynamic Routing
 ---------------
 
 *Dynamic routing* is based on *service discovery*: Ocelot uses the first segment of the upstream path to look up the downstream service through the configured *service discovery* provider.
+
 For the complete dynamic routing reference, see the ":doc:`../features/dynamic-routing`" chapter.
 
 .. _sd-custom-providers:
@@ -484,6 +478,8 @@ Ocelot also enables you to create a custom *Service Discovery* implementation by
 
   public class MyServiceDiscoveryProvider : IServiceDiscoveryProvider
   {
+      public string Name => nameof(MyServiceDiscoveryProvider);
+
       private readonly IServiceProvider _serviceProvider;
       private readonly ServiceProviderConfiguration _config;
       private readonly DownstreamRoute _downstreamRoute;
@@ -495,16 +491,17 @@ Ocelot also enables you to create a custom *Service Discovery* implementation by
           _downstreamRoute = downstreamRoute;
       }
 
-      public Task<List<Service>> GetAsync()
+      public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
       {
+          cancellationToken.ThrowIfCancellationRequested();
           var services = new List<Service>();
           // ...
           // Add service(s) to the list matching the _downstreamRoute
-          return services;
+          return Task.FromResult<IEnumerable<Service>>(services);
       }
   }
 
-And set its class name as the provider type in `ocelot.json`_:
+Set ``Name`` as the provider type in `ocelot.json`_:
 
 .. code-block:: json
 

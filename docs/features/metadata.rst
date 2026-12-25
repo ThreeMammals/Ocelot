@@ -5,7 +5,7 @@ Metadata
    :local:
 .. _break: http://break.do
 
-  [#f1]_ Feature of: :doc:`../features/configuration`
+  [#f1]_ Part of: :doc:`../features/configuration`
 
 Ocelot provides various features such as routing, authentication, caching, load balancing, and more.
 However, some users may encounter situations where Ocelot does not meet their specific needs or they want to customize its behavior.

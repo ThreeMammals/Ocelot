@@ -149,6 +149,8 @@ To be added...
 .. _@rocleegithub: https://github.com/rocleegithub
 .. _OData v4.02: https://docs.oasis-open.org/odata/odata/v4.02/odata-v4.02-part2-url-conventions.html
 .. _2432: https://github.com/ThreeMammals/Ocelot/pull/2432
+.. _2434: https://github.com/ThreeMammals/Ocelot/issues/2434
+.. _2435: https://github.com/ThreeMammals/Ocelot/pull/2435
 .. _@harikishan89: https://github.com/harikishan89
 .. _Microsoft.Extensions.DiagnosticAdapter: https://www.nuget.org/packages/Microsoft.Extensions.DiagnosticAdapter/
 .. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
@@ -215,6 +217,17 @@ To be added...
   Unit and acceptance coverage now exercises type-only, static, dynamic, parser-error, and malformed-placeholder behavior,
   with the :ref:`Claims Authorization <claims-authorization>` section documenting the rules and their history.
 
+* :doc:`../features/servicediscovery`: :doc:`../features/servicefabric` integration was moved into ``src/ServiceFabric/`` folder by `@raman-m`_ in pull request 2435_.
+
+  The :doc:`../features/servicefabric` provider and path formatter remain part of Ocelot core, but service discovery configuration with ``"Type": "ServiceFabric"`` no longer enables the integration implicitly, and it now requires ``AddServiceFabric()`` after ``AddOcelot()``.
+  Previously, routing support was partial for :doc:`../features/servicefabric` requests: conditional logic in :class:`DownstreamUrlCreatorMiddleware` could bypass normal routing behavior, especially :ref:`routing-query-placeholders`.
+  This pull request refactors downstream URL formatting and adds acceptance coverage for :doc:`../features/servicefabric` routing.
+  :ref:`routing-placeholders`, Query Placeholders, upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot :doc:`../features/routing` pipeline.
+  This support should currently be considered pilot functionality.
+  Users relying on :doc:`../features/servicefabric` routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
+  This begins the :doc:`../features/servicefabric` provider upgrade tracked by epic 2434_;
+  applications that rely on :doc:`../features/servicefabric` should expect additional :ref:`breaking-changes` as that work continues.
+
 📦 Patches Included
 ---------------------
 .. _1687: https://github.com/ThreeMammals/Ocelot/issues/1687
@@ -258,6 +271,8 @@ To be added...
   Ocelot now skips authentication and authorization for :ref:`OPTIONS requests <authentication-options-requests>` only when the request is forwarded downstream as ``OPTIONS``.
   If :doc:`../features/methodtransformation` sends the request with another ``DownstreamHttpMethod``, Ocelot authenticates and authorizes it like any other request.
   The patch is scheduled for the `26.0`_ release.
+
+.. _breaking-changes:
 
 ⚠️ Breaking Changes
 ------------------------
@@ -325,6 +340,43 @@ To be added...
 
 * (IBC) :class:`IOcelotBuilder` gained ``AddLoadBalancerStickySessionStorage<T>()`` and ``AddStickySessionStorage<T>()``.
   Third-party :class:`IOcelotBuilder` implementations must implement the new members.
+
+5. Introduced in pull request 2435_:
+
+* Service Fabric service discovery is now opt-in.
+  Applications using ``"Type": "ServiceFabric"`` must call ``AddServiceFabric()`` after ``AddOcelot()``;
+  configuration alone no longer activates the provider or its path formatting.
+
+* Service Fabric types moved to the ``Ocelot.ServiceFabric`` namespace.
+  :class:`ServiceFabricServiceDiscoveryProvider` and :class:`ServiceFabricConfiguration` users must update their imports from the former service-discovery namespaces.
+
+* (IBC) :class:`IServiceDiscoveryProvider` now requires a ``Name`` property, and provider-finder results are matched against that property
+  instead of the provider implementation's class name.
+  Custom providers must expose their configured type through ``Name``.
+
+* (IBC) :meth:`IServiceDiscoveryProvider.GetAsync` now has the signature
+  ``Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)``.
+  Custom providers must return ``IEnumerable<Service>`` and accept the cancellation token;
+  load balancers pass the HTTP request cancellation token to discovery.
+
+* (IBC) :class:`IDownstreamPathFormatter` now also exposes ``Replace(string, IReadOnlyList<PlaceholderNameAndValue>)``.
+  :class:`IDownstreamPathPlaceholderReplacer` and :class:`DownstreamPathPlaceholderReplacer` were removed.
+  Custom implementations must merge placeholder replacement into their formatter and remove the old constructor dependency.
+
+* (IBC) :class:`DownstreamUrlCreatorMiddleware` now receives only :class:`IDownstreamPathFormatter`
+  for both placeholder replacement and downstream URL formatting.
+  Direct construction and derived classes must supply the combined formatter;
+  the default core registration uses :class:`DefaultDownstreamPathFormatter`.
+
+* (IBC) :meth:`IDownstreamPathFormatter.Format` now always executes and returns ``void``;
+  it replaces the optional Boolean ``TryFormat`` contract.
+  :class:`DefaultDownstreamPathFormatter` owns standard placeholder and query-string processing,
+  while feature-specific formatters extend that behavior.
+  Service Fabric requests now support path/query placeholders, catch-all query strings, and query merging without bypassing default routing behavior.
+
+* The :class:`IServiceDiscoveryProvider` and :class:`ConfigurationServiceProvider` namespaces were shortened from
+  ``Ocelot.ServiceDiscovery.Providers`` to ``Ocelot.ServiceDiscovery``.
+  Consumers must update their imports.
 
 🧑‍💻 Contributing
 ------------------

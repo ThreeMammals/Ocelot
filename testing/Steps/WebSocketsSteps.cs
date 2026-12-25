@@ -17,6 +17,8 @@ namespace Ocelot.Testing.Steps;
 
 public class WebSocketsSteps : AcceptanceSteps
 {
+    private const int MessageCount = 10;
+    private static readonly TimeSpan ResponseTimeout = TimeSpan.FromSeconds(10);
     private readonly WebSocketsFactory _factory = new();
     private readonly List<string> _secondRecieved = new();
     protected readonly List<string> _firstRecieved = new();
@@ -43,9 +45,9 @@ public class WebSocketsSteps : AcceptanceSteps
 
     protected void ThenBothDownstreamServicesAreCalled()
     {
-        _firstRecieved.Count.ShouldBe(10);
+        _firstRecieved.Count.ShouldBe(MessageCount);
         _firstRecieved.ForEach(x => x.ShouldBe("test"));
-        _secondRecieved.Count.ShouldBe(10);
+        _secondRecieved.Count.ShouldBe(MessageCount);
         _secondRecieved.ForEach(x => x.ShouldBe("chocolate"));
     }
 
@@ -137,18 +139,23 @@ public class WebSocketsSteps : AcceptanceSteps
         }
     }
 
-    protected virtual async Task Sending(IClientWebSocket client, CancellationToken token)
+    protected virtual async Task Sending(IClientWebSocket client, Task responsesReceived, CancellationToken token)
     {
         var line = "test";
-        for (var i = 0; i < 10; i++)
+        for (var i = 0; i < MessageCount; i++)
         {
             var bytes = Encoding.UTF8.GetBytes(line);
             await client.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token);
             await Task.Delay(10, token);
         }
+        await responsesReceived.WaitAsync(ResponseTimeout, token);
         await client.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, string.Empty, token);
     }
-    protected virtual async Task Receiving(IClientWebSocket client, List<string> recieved,  CancellationToken token)
+    protected virtual async Task Receiving(
+        IClientWebSocket client,
+        List<string> received,
+        TaskCompletionSource responsesReceived,
+        CancellationToken token)
     {
         var buffer = new byte[1024 * 4];
         while (true)
@@ -156,7 +163,11 @@ public class WebSocketsSteps : AcceptanceSteps
             var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), token);
             if (result.MessageType == WebSocketMessageType.Text)
             {
-                recieved.Add(Encoding.UTF8.GetString(buffer, 0, result.Count));
+                received.Add(Encoding.UTF8.GetString(buffer, 0, result.Count));
+                if (received.Count == MessageCount)
+                {
+                    responsesReceived.TrySetResult();
+                }
             }
             else if (result.MessageType == WebSocketMessageType.Close)
             {
@@ -176,8 +187,9 @@ public class WebSocketsSteps : AcceptanceSteps
         var client = _factory.CreateClient();
         await client.ConnectAsync(url, token);
 
-        var sending = Sending(client, token);
-        var receiving = Receiving(client, _firstRecieved, token);
+        var responsesReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receiving = Receiving(client, _firstRecieved, responsesReceived, token);
+        var sending = Sending(client, responsesReceived.Task, token);
         await Task.WhenAll(sending, receiving);
     }
 
@@ -187,8 +199,9 @@ public class WebSocketsSteps : AcceptanceSteps
         var client = _factory.CreateClient();
         await client.ConnectAsync(url, token);
 
-        var sending = Sending(client, token);
-        var receiving = Receiving(client, _secondRecieved, token);
+        var responsesReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receiving = Receiving(client, _secondRecieved, responsesReceived, token);
+        var sending = Sending(client, responsesReceived.Task, token);
         await Task.WhenAll(sending, receiving);
     }
 

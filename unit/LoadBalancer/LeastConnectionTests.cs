@@ -30,7 +30,7 @@ public class LeastConnectionTests : UnitTest
             new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
             new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         var tasks = new Task[100];
         for (var i = 0; i < tasks.Length; i++)
@@ -54,7 +54,7 @@ public class LeastConnectionTests : UnitTest
             new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
 
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         var hostAndPortOne = await _leastConnection.LeaseAsync(_httpContext);
         Assert.Equal("127.0.0.1", hostAndPortOne.Data.DownstreamHost);
@@ -108,7 +108,7 @@ public class LeastConnectionTests : UnitTest
         {
             new(ServiceName, hostAndPort, string.Empty, string.Empty, Array.Empty<string>()),
         };
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         // Act
         var result = await _leastConnection.LeaseAsync(_httpContext);
@@ -131,7 +131,7 @@ public class LeastConnectionTests : UnitTest
             new(ServiceName, new ServiceHostAndPort("127.0.0.3", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
 
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
@@ -158,7 +158,7 @@ public class LeastConnectionTests : UnitTest
             new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
 
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
@@ -189,7 +189,7 @@ public class LeastConnectionTests : UnitTest
             new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
 
-        _leastConnection = new LeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         var response = await _leastConnection.LeaseAsync(_httpContext);
 
@@ -223,7 +223,7 @@ public class LeastConnectionTests : UnitTest
         // Arrange
         const string ServiceName = "products";
         var hostAndPort = new ServiceHostAndPort("localhost", 80);
-        _leastConnection = new LeastConnection(() => Task.FromResult((List<Service>)null), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult((IEnumerable<Service>)null), ServiceName);
 
         // Act
         var result = await _leastConnection.LeaseAsync(_httpContext);
@@ -240,7 +240,7 @@ public class LeastConnectionTests : UnitTest
     {
         // Arrange
         const string ServiceName = "products";
-        _leastConnection = new LeastConnection(() => Task.FromResult(new List<Service>()), ServiceName);
+        _leastConnection = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(new List<Service>()), ServiceName);
 
         // Act
         var result = await _leastConnection.LeaseAsync(_httpContext);
@@ -261,7 +261,7 @@ public class LeastConnectionTests : UnitTest
         {
             new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
-        var leastConnection = new TestLeastConnection(() => Task.FromResult(availableServices), ServiceName);
+        var leastConnection = new TestLeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         // Act
         var result = await leastConnection.LeaseAsync(_httpContext);
@@ -276,7 +276,7 @@ public class LeastConnectionTests : UnitTest
 internal sealed class TestLeastConnection : LeastConnection, ILoadBalancer
 {
     public readonly List<LeaseEventArgs> Events = new();
-    public TestLeastConnection(Func<Task<List<Service>>> services, string serviceName)
+    public TestLeastConnection(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
         : base(services, serviceName) => Leased += Me_Leased;
     private void Me_Leased(object sender, LeaseEventArgs args) => Events.Add(args);
 }

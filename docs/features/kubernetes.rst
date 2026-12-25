@@ -17,15 +17,15 @@
 .. _Ocelot.Discovery.KubeClient: https://www.nuget.org/packages/Ocelot.Discovery.KubeClient
 .. _NuGet package: https://www.nuget.org/packages/Ocelot.Discovery.KubeClient
 
-|K8sLogo| Kubernetes (K8s) [#f1]_
-=================================
+|K8sLogo| Kubernetes [#f1]_
+===========================
 .. contents:: Table of Contents
    :depth: 2
    :local:
 .. _break: http://break.do
 
   | Label: |K8s_label|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/labels/Kubernetes}{Kubernetes}`
-  | Feature of: :doc:`../features/servicediscovery`
+  | Part of: :doc:`../features/servicediscovery`
   | Quick Links: `K8s Website <https://kubernetes.io/>`_ | `K8s Documentation <https://kubernetes.io/docs/>`_ | `K8s GitHub <https://github.com/kubernetes/kubernetes>`_
 
 Ocelot will call the `K8s <https://kubernetes.io/>`_ endpoints API in a given namespace to get all of the endpoints for a pod and then load balance across them.

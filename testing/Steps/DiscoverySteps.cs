@@ -6,7 +6,6 @@ using Ocelot.Infrastructure.Extensions;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.Metadata;
 using Ocelot.ServiceDiscovery;
-using Ocelot.ServiceDiscovery.Providers;
 using Ocelot.Values;
 using System.Runtime.CompilerServices;
 
@@ -88,11 +87,14 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
         _downstreamRoute = downstreamRoute;
     }
 
-    public Task<List<Service>> GetAsync()
+    public string Name => _config.Type;
+
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_downstreamRoute.MetadataOptions.Metadata.TryGetValue(_downstreamRoute.ServiceName, out var data)
             || data.IsEmpty())
-            return Task.FromResult<List<Service>>(new());
+            return Task.FromResult(Enumerable.Empty<Service>());
 
         var urls = _downstreamRoute
             .GetMetadata<string[]>(_downstreamRoute.ServiceName)
@@ -104,8 +106,8 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
                 hostAndPort: new(url.Host, url.Port, url.Scheme.IfEmpty(_downstreamRoute.DownstreamScheme)),
                 id: $"{_downstreamRoute.ServiceNamespace}.{_downstreamRoute.ServiceName}",
                 version: DateTime.UtcNow.ToString("O"),
-                tags: Enumerable.Empty<string>()))
+                tags: []))
             .ToList();
-        return Task.FromResult(services);
+        return Task.FromResult<IEnumerable<Service>>(services);
     }
 }

@@ -10,7 +10,6 @@ using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
 using Ocelot.Security;
 using Ocelot.ServiceDiscovery;
-using Ocelot.ServiceDiscovery.Providers;
 
 namespace Ocelot.DependencyInjection;
 

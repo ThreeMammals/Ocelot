@@ -130,7 +130,7 @@ public class RoundRobinTests : UnitTest
         {
             new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
-        var roundRobin = new TestRoundRobin(() => Task.FromResult(availableServices), ServiceName);
+        var roundRobin = new TestRoundRobin(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
 
         // Act
         var result = await roundRobin.LeaseAsync(_httpContext);
@@ -174,7 +174,7 @@ public class RoundRobinTests : UnitTest
         {
             new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
         };
-        var roundRobin = new RoundRobin(() => Task.FromResult(availableServices), ServiceName);
+        var roundRobin = new RoundRobin(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
         var response = await roundRobin.LeaseAsync(_httpContext);
 
         // Act
@@ -282,11 +282,11 @@ public class RoundRobinTests : UnitTest
     private static RoundRobin GivenLoadBalancer(List<Service> services, bool immediately = true, [CallerMemberName] string serviceName = null)
     {
         return new(
-            () =>
+            _ =>
             {
                 int leasingDelay = immediately ? 0 : Random.Shared.Next(5, 15);
                 Thread.Sleep(leasingDelay);
-                return Task.FromResult(services);
+                return Task.FromResult<IEnumerable<Service>>(services);
             },
             serviceName);
     }
@@ -295,7 +295,7 @@ public class RoundRobinTests : UnitTest
 internal sealed class TestRoundRobin : RoundRobin, ILoadBalancer
 {
     public readonly List<LeaseEventArgs> Events = new();
-    public TestRoundRobin(Func<Task<List<Service>>> services, string serviceName)
+    public TestRoundRobin(Func<CancellationToken, Task<IEnumerable<Service>>> services, string serviceName)
         : base(services, serviceName) => Leased += Me_Leased;
     private void Me_Leased(object sender, LeaseEventArgs args) => Events.Add(args);
 }

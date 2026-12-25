@@ -32,7 +32,6 @@ using Ocelot.Requester;
 using Ocelot.Responses;
 using Ocelot.Security;
 using Ocelot.ServiceDiscovery;
-using Ocelot.ServiceDiscovery.Providers;
 using Ocelot.UnitTests.Multiplexer;
 using Ocelot.UnitTests.Requester;
 using Ocelot.Values;

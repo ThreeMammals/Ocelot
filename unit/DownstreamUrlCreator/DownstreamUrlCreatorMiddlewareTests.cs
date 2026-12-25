@@ -6,16 +6,14 @@ using Ocelot.DownstreamUrlCreator;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
-using Ocelot.ServiceDiscovery.Providers;
+using Ocelot.ServiceFabric;
 using Ocelot.Values;
 
 namespace Ocelot.UnitTests.DownstreamUrlCreator;
 
 public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
 {
-    // TODO: Convert to integration tests to use real IDownstreamPathPlaceholderReplacer service (no mocking). There are a lot of failings
-    // private readonly IDownstreamPathPlaceholderReplacer _replacer;
-    private readonly Mock<IDownstreamPathPlaceholderReplacer> _replacer;
+    private readonly Mock<IDownstreamPathFormatter> _replacer;
 
     private DownstreamPath _downstreamPath;
     private readonly Mock<IOcelotLoggerFactory> _loggerFactory;
@@ -31,12 +29,34 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         _loggerFactory = new Mock<IOcelotLoggerFactory>();
         _logger = new Mock<IOcelotLogger>();
         _loggerFactory.Setup(x => x.CreateLogger<DownstreamUrlCreatorMiddleware>()).Returns(_logger.Object);
-        _replacer = new Mock<IDownstreamPathPlaceholderReplacer>();
+        _replacer = new Mock<IDownstreamPathFormatter>();
         _request = new HttpRequestMessage(HttpMethod.Get, "https://my.url/abc/?q=123");
         _next = context => Task.CompletedTask;
-        _middleware = new DownstreamUrlCreatorMiddleware(_next, _loggerFactory.Object, _replacer.Object);
+        _middleware = new DownstreamUrlCreatorMiddleware(
+            _next,
+            _loggerFactory.Object,
+            _replacer.Object);
+        _replacer.Setup(x => x.Format(
+                It.IsAny<DownstreamRequest>(),
+                It.IsAny<DownstreamRoute>(),
+                It.IsAny<IInternalConfiguration>(),
+                It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>(),
+                It.IsAny<DownstreamPath>()))
+            .Callback<DownstreamRequest, DownstreamRoute, IInternalConfiguration, IReadOnlyList<PlaceholderNameAndValue>, DownstreamPath>(
+                (request, route, configuration, placeholders, path) =>
+                {
+                    var defaultFormatter = new DefaultDownstreamPathFormatter();
+                    defaultFormatter.Format(request, route, configuration, placeholders, path);
+                    if (ServiceFabricServiceDiscoveryProvider.Type.Equals(
+                            configuration.ServiceProviderConfiguration.Type,
+                            StringComparison.OrdinalIgnoreCase)
+                        && route.UseServiceDiscovery)
+                    {
+                        var serviceName = defaultFormatter.Replace(route.ServiceName, placeholders);
+                        request.AbsolutePath = $"/{serviceName.Value}{request.AbsolutePath}";
+                    }
+                });
     }
-
     [Fact]
     public async Task Should_replace_scheme_and_path()
     {
@@ -60,7 +80,6 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         ThenTheDownstreamRequestUriIs("https://my.url:80/api/products/1?q=123");
         ThenTheQueryStringIs("?q=123");
     }
-
     [Fact]
     [Trait("PR", "1198")]
     public async Task Should_use_downstream_route_template_when_route_is_not_available()
@@ -100,12 +119,12 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         GivenTheUrlReplacerWillReturn("/api/products/1");
         _downstreamPath = new DownstreamPath(string.Empty);
         _replacer
-            .Setup(x => x.Replace(It.IsAny<string>(), It.IsAny<List<PlaceholderNameAndValue>>()))
+            .Setup(x => x.Replace(It.IsAny<string>(), It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>()))
             .Returns(_downstreamPath);
 
         // Act, Assert
         var ex = await Assert.ThrowsAsync<NotSupportedException>(() => _middleware.Invoke(_httpContext));
-        Assert.Equal("IDownstreamPathPlaceholderReplacerProxy returned an empty DownstreamPath for the route /ShouldThrowNotSupportedException_WhenReplacerReturnedEmpty.", ex.Message);
+        Assert.Equal("IDownstreamPathFormatterProxy returned an empty DownstreamPath for the route /ShouldThrowNotSupportedException_WhenReplacerReturnedEmpty.", ex.Message);
     }
 
     [Fact]
@@ -703,7 +722,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     private static ReadOnlySpan<char> GetPath(string downstreamPath)
-        => DownstreamUrlCreatorMiddlewareTestWrapper.GetPath(downstreamPath);
+        => DefaultDownstreamPathFormatterTestWrapper.Path(downstreamPath);
 
     [Theory]
     [InlineData("/api/resource?param=value", "/api/resource")]
@@ -740,7 +759,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 
     private static ReadOnlySpan<char> GetQueryString(string downstreamPath)
-        => DownstreamUrlCreatorMiddlewareTestWrapper.GetQueryString(downstreamPath);
+        => DefaultDownstreamPathFormatterTestWrapper.Query(downstreamPath);
 
     [Theory]
     [InlineData("/api/resource?param=value", "?param=value")]
@@ -810,13 +829,69 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
         _httpContext.Request.Path = upstreamPath;
         GivenTheDownstreamRequestUriIs("http://localhost:5000" + upstreamPath + query);
         GivenTheServiceProviderConfigIs(new ServiceProviderConfigurationBuilder().Build());
-        GivenTheUrlReplacerWillReturn(downstreamPath);
+        _replacer.Setup(x => x.Replace(It.IsAny<string>(), It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>()))
+            .Returns((string template, IReadOnlyList<PlaceholderNameAndValue> placeholders) => new DownstreamPath(template));
 
         // Act
         await _middleware.Invoke(_httpContext);
 
         // Assert
         ThenTheDownstreamRequestUriIs(expectedUri);
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public async Task Should_use_downstream_query_when_request_has_no_query()
+    {
+        // Arrange
+        var downstreamRoute = new DownstreamRouteBuilder()
+            .WithDownstreamPathTemplate("/api/products")
+            .WithUpstreamHttpMethod(["Get"])
+            .WithDownstreamScheme(Uri.UriSchemeHttp)
+            .Build();
+        GivenTheDownStreamRouteIs(new(downstreamRoute));
+        GivenTheDownstreamRequestUriIs("http://localhost:5000/products");
+        GivenTheServiceProviderConfigIs(new ServiceProviderConfigurationBuilder().Build());
+        GivenTheUrlReplacerWillReturn("/api/products?source=route");
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenTheDownstreamRequestUriIs("http://localhost:5000/api/products?source=route");
+        ThenTheQueryStringIs("?source=route");
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public void Should_preserve_query_when_no_template_placeholders_match()
+    {
+        // Arrange
+        var request = new DownstreamRequest(new HttpRequestMessage(HttpMethod.Get, "http://localhost:5000/products?source=client"));
+        var placeholders = new List<PlaceholderNameAndValue> { new("{unused}", "value") };
+        // Act
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
+
+        // Assert
+        result.ShouldBe("?source=client");
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public void Should_remove_query_when_template_placeholder_matches()
+    {
+        // Arrange
+        var request = new DownstreamRequest(new HttpRequestMessage(HttpMethod.Get, "http://localhost:5000/products?source=client"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{source}", "client"),
+            new("{unused}", "value"),
+        };
+        // Act
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(request, placeholders);
+
+        // Assert
+        result.ShouldBe(string.Empty);
     }
 
     private static HashSet<HttpMethod> AsHashSet(IEnumerable<string> collection) => collection.Select(AsHttpMethod).ToHashSet();
@@ -847,7 +922,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     private void GivenTheUrlReplacerWillReturnSequence(params string[] paths)
     {
         var setup = _replacer
-            .SetupSequence(x => x.Replace(It.IsAny<string>(), It.IsAny<List<PlaceholderNameAndValue>>()));
+            .SetupSequence(x => x.Replace(It.IsAny<string>(), It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>()));
         foreach (var path in paths)
         {
             setup.Returns(new DownstreamPath(path));
@@ -858,7 +933,7 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     {
         _downstreamPath = new DownstreamPath(path);
         _replacer
-            .Setup(x => x.Replace(It.IsAny<string>(), It.IsAny<List<PlaceholderNameAndValue>>()))
+            .Setup(x => x.Replace(It.IsAny<string>(), It.IsAny<IReadOnlyList<PlaceholderNameAndValue>>()))
             .Returns(_downstreamPath);
     }
 
@@ -873,14 +948,3 @@ public sealed class DownstreamUrlCreatorMiddlewareTests : UnitTest
     }
 }
 
-internal class DownstreamUrlCreatorMiddlewareTestWrapper : DownstreamUrlCreatorMiddleware
-{
-    public DownstreamUrlCreatorMiddlewareTestWrapper(RequestDelegate next, IOcelotLoggerFactory loggerFactory, IDownstreamPathPlaceholderReplacer replacer)
-        : base(next, loggerFactory, replacer) { }
-
-    public static new ReadOnlySpan<char> GetPath(ReadOnlySpan<char> downstreamPath)
-        => DownstreamUrlCreatorMiddleware.GetPath(downstreamPath);
-
-    public static new ReadOnlySpan<char> GetQueryString(ReadOnlySpan<char> downstreamPath)
-        => DownstreamUrlCreatorMiddleware.GetQueryString(downstreamPath);
-}

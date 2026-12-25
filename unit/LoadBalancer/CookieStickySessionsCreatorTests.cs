@@ -7,7 +7,7 @@ using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Creators;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
-using Ocelot.ServiceDiscovery.Providers;
+using Ocelot.ServiceDiscovery;
 using Ocelot.Values;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -64,7 +64,7 @@ public class CookieStickySessionsCreatorTests : UnitTest
             .Build();
         var context = new DefaultHttpContext();
         context.Items.UpsertDownstreamRoute(route);
-        _serviceProvider.Setup(x => x.GetAsync()).ReturnsAsync(new List<Service>
+        _serviceProvider.Setup(x => x.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new List<Service>
         {
             new("service", new ServiceHostAndPort("host", 80), string.Empty, string.Empty, Array.Empty<string>()),
         });
