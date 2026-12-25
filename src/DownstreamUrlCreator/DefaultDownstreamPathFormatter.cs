@@ -86,9 +86,12 @@ public class DefaultDownstreamPathFormatter : IDownstreamPathFormatter
         }
 
         var query = QueryHelpers.ParseQuery(request.Query);
-        foreach (var placeholder in templatePlaceholders.Where(p => query.ContainsKey(p.Key)))
+        foreach (var placeholder in templatePlaceholders)
         {
-            query.Remove(placeholder.Key);
+            if (query.ContainsKey(placeholder.Key))
+            {
+                query.Remove(placeholder.Key);
+            }
         }
 
         return QueryHelpers.AddQueryString(string.Empty, query);

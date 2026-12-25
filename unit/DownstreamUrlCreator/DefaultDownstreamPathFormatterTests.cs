@@ -120,6 +120,101 @@ public class DefaultDownstreamPathFormatterTests : UnitTest
         downstreamRequest.AbsolutePath.ShouldBe("/api/products");
         downstreamRequest.Query.ShouldBe("?source=route");
     }
+
+    [Fact]
+    public void RemoveConsumedQuery_should_return_request_query_when_placeholders_are_empty()
+    {
+        var request = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/products?source=client"));
+
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
+            request,
+            Array.Empty<PlaceholderNameAndValue>());
+
+        result.ShouldBe("?source=client");
+    }
+
+    [Fact]
+    public void RemoveConsumedQuery_should_return_empty_query_when_request_has_no_query()
+    {
+        var request = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/products"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{source}", "client"),
+        };
+
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
+            request,
+            placeholders);
+
+        result.ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public void RemoveConsumedQuery_should_preserve_nonmatching_placeholder_query()
+    {
+        var request = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/products?source=client"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{unused}", "value"),
+        };
+
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
+            request,
+            placeholders);
+
+        result.ShouldBe("?source=client");
+    }
+
+    [Fact]
+    public void RemoveConsumedQuery_should_remove_matching_placeholder_query()
+    {
+        var request = new DownstreamRequest(new HttpRequestMessage(
+            HttpMethod.Get,
+            "http://localhost/products?source=client"));
+        var placeholders = new List<PlaceholderNameAndValue>
+        {
+            new("{source}", "client"),
+        };
+
+        var result = DefaultDownstreamPathFormatterTestWrapper.RemoveConsumedQuery(
+            request,
+            placeholders);
+
+        result.ShouldBe(string.Empty);
+    }
+
+    [Theory]
+    [InlineData("/api/resource?param=value", "/api/resource")]
+    [InlineData("/api/resource", "/api/resource")]
+    [InlineData("", "")]
+    public void GetPath_should_cover_question_mark_branches(
+        string input,
+        string expected)
+    {
+        var result = DefaultDownstreamPathFormatterTestWrapper.Path(input);
+
+        result.ToString().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("/api/resource?param=value", "?param=value")]
+    [InlineData("/api/resource", "")]
+    [InlineData("", "")]
+    [InlineData("?", "?")]
+    public void GetQueryString_should_cover_question_mark_branches(
+        string input,
+        string expected)
+    {
+        var result = DefaultDownstreamPathFormatterTestWrapper.Query(input);
+
+        result.ToString().ShouldBe(expected);
+    }
 }
 
 internal class DefaultDownstreamPathFormatterTestWrapper : DefaultDownstreamPathFormatter
