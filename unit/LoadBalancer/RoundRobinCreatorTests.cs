@@ -1,7 +1,7 @@
-﻿using Ocelot.Configuration.Builder;
+using Ocelot.Configuration.Builder;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Creators;
-using Ocelot.ServiceDiscovery.Providers;
+using Ocelot.ServiceDiscovery;
 using System.Reflection;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -20,6 +20,8 @@ public class RoundRobinCreatorTests : UnitTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_instance_of_expected_load_balancer_type(bool isNullServiceName)
     {
         // Arrange
@@ -32,17 +34,19 @@ public class RoundRobinCreatorTests : UnitTest
         var loadBalancer = _creator.Create(route, _serviceProvider.Object);
 
         // Assert
-        loadBalancer.Data.ShouldBeOfType<RoundRobin>();
+        Assert.IsType<RoundRobin>(loadBalancer.Data);
         var balancer = loadBalancer.Data as RoundRobin;
         var field = balancer.GetType().GetField("_serviceName", BindingFlags.Instance | BindingFlags.NonPublic);
         var serviceName = field.GetValue(balancer) as string;
-        serviceName.ShouldBe(isNullServiceName ? "key" : "myService");
+        Assert.Equal(isNullServiceName ? "key" : "myService", serviceName);
     }
 
     [Fact]
+    [Trait("PR", "1155")]
+    [Trait("Feat", "961")]
     public void Should_return_expected_name()
     {
         // Arrange, Act, Assert
-        _creator.Type.ShouldBe(nameof(RoundRobin));
+        Assert.Equal(nameof(RoundRobin), _creator.Type);
     }
 }

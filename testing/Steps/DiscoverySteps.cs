@@ -6,7 +6,6 @@ using Ocelot.Infrastructure.Extensions;
 using Ocelot.LoadBalancer.Balancers;
 using Ocelot.Metadata;
 using Ocelot.ServiceDiscovery;
-using Ocelot.ServiceDiscovery.Providers;
 using Ocelot.Values;
 using System.Runtime.CompilerServices;
 
@@ -16,7 +15,12 @@ public class DiscoverySteps : ConcurrentSteps
 {
     public virtual string ServiceName([CallerMemberName] string? serviceName = null)
         => serviceName ?? GetType().Name;
-    public virtual string ServiceNamespace() => GetType().Namespace ?? string.Empty;
+    public virtual string ServiceNamespace()
+        => GetType().Namespace?.Replace(UrlPathDynamicRouter.Dot, '_') ?? string.Empty;
+
+    /// <summary>Dynamic Routing upstream path.</summary>
+    public virtual string UpstreamPath(string path = "/", [CallerMemberName] string? serviceName = null, string? serviceNamespace = null)
+        => UrlPathDynamicRouter.UpstreamPath(path, serviceName, serviceNamespace);
 
     public FileConfiguration GivenStaticRouting(Dictionary<string, IEnumerable<string>> services, params FileRoute[] routes)
     {
@@ -63,7 +67,9 @@ public class DiscoverySteps : ConcurrentSteps
 
     protected static readonly ServiceDiscoveryFinderDelegate DynamicRoutingDiscoveryFinder = (services, config, route)
         => new DynamicRoutingDiscoveryProvider(services, config, route);
-    public virtual void WithDiscovery(IServiceCollection services) => services
+    public virtual void WithDiscovery(IServiceCollection services)
+        => WithDiscoveryBuilder(services);
+    public virtual IOcelotBuilder WithDiscoveryBuilder(IServiceCollection services) => services
         .AddSingleton(DynamicRoutingDiscoveryFinder)
         .AddOcelot();
 }
@@ -81,11 +87,14 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
         _downstreamRoute = downstreamRoute;
     }
 
-    public Task<List<Service>> GetAsync()
+    public string Name => _config.Type;
+
+    public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_downstreamRoute.MetadataOptions.Metadata.TryGetValue(_downstreamRoute.ServiceName, out var data)
             || data.IsEmpty())
-            return Task.FromResult<List<Service>>(new());
+            return Task.FromResult(Enumerable.Empty<Service>());
 
         var urls = _downstreamRoute
             .GetMetadata<string[]>(_downstreamRoute.ServiceName)
@@ -97,8 +106,8 @@ public class DynamicRoutingDiscoveryProvider : IServiceDiscoveryProvider
                 hostAndPort: new(url.Host, url.Port, url.Scheme.IfEmpty(_downstreamRoute.DownstreamScheme)),
                 id: $"{_downstreamRoute.ServiceNamespace}.{_downstreamRoute.ServiceName}",
                 version: DateTime.UtcNow.ToString("O"),
-                tags: Enumerable.Empty<string>()))
+                tags: []))
             .ToList();
-        return Task.FromResult(services);
+        return Task.FromResult<IEnumerable<Service>>(services);
     }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.LoadBalancer;
@@ -31,6 +31,8 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_store_load_balancer_on_first_request()
     {
         // Arrange
@@ -43,14 +45,16 @@ public class LoadBalancerHouseTests : UnitTest
         // Act
         var result = _house.Get(route, _serviceProviderConfig);
 
-        // Assert: Then It Is Added
-        result.IsError.ShouldBe(false);
-        result.ShouldBeOfType<OkResponse<ILoadBalancer>>();
-        result.Data.ShouldBe(loadBalancer);
+        // Assert
+        Assert.Equal(false, result.IsError);
+        Assert.IsType<OkResponse<ILoadBalancer>>(result);
+        Assert.Equal(loadBalancer, result.Data);
         _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_not_store_load_balancer_on_second_request()
     {
         // Arrange
@@ -65,11 +69,13 @@ public class LoadBalancerHouseTests : UnitTest
         var result = _house.Get(route, _serviceProviderConfig);
 
         // Assert
-        result.Data.ShouldBe(loadBalancer);
+        Assert.Equal(loadBalancer, result.Data);
         _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_store_load_balancers_by_key()
     {
         // Arrange
@@ -86,16 +92,18 @@ public class LoadBalancerHouseTests : UnitTest
         _factory.Setup(x => x.Get(route, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer));
         _factory.Setup(x => x.Get(route2, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer2));
 
-        // Act, Assert
+        // Act
         var result = _house.Get(route, _serviceProviderConfig);
-        result.Data.ShouldBeOfType<FakeLoadBalancer>();
+        Assert.IsType<FakeLoadBalancer>(result.Data);
 
-        // Act, Assert
+        // Act
         result = _house.Get(route2, _serviceProviderConfig);
-        result.Data.ShouldBeOfType<FakeRoundRobinLoadBalancer>();
+        Assert.IsType<FakeRoundRobinLoadBalancer>(result.Data);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_return_error_if_exception()
     {
         // Arrange
@@ -105,11 +113,13 @@ public class LoadBalancerHouseTests : UnitTest
         var result = _house.Get(route, _serviceProviderConfig);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.Errors[0].ShouldBeOfType<UnableToFindLoadBalancerError>();
+        Assert.True(result.IsError);
+        Assert.IsType<UnableToFindLoadBalancerError>(result.Errors[0]);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void Should_get_new_load_balancer_if_route_load_balancer_has_changed()
     {
         // Arrange
@@ -124,17 +134,19 @@ public class LoadBalancerHouseTests : UnitTest
         var loadBalancer = new FakeLoadBalancer();
         _factory.Setup(x => x.Get(route, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer));
 
-        // Act, Assert
+        // Act
         var result = _house.Get(route, _serviceProviderConfig);
-        result.Data.ShouldBeOfType<FakeLoadBalancer>();
+        Assert.IsType<FakeLoadBalancer>(result.Data);
         _factory.Setup(x => x.Get(route2, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(new LeastConnection(null, null)));
 
-        // Act, Assert
+        // Act
         result = _house.Get(route2, _serviceProviderConfig);
-        result.Data.ShouldBeOfType<LeastConnection>();
+        Assert.IsType<LeastConnection>(result.Data);
     }
 
     [Fact]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void GetResponse_IsError()
     {
         // Arrange
@@ -149,14 +161,16 @@ public class LoadBalancerHouseTests : UnitTest
         var result = _house.Get(route, _serviceProviderConfig);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.ShouldBeOfType<ErrorResponse<ILoadBalancer>>();
-        result.Data.ShouldBeNull();
+        Assert.True(result.IsError);
+        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
+        Assert.Null(result.Data);
         _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
-        result.Errors.Single().ShouldBeOfType<CouldNotFindLoadBalancerCreatorError>();
+        Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public void TypesMismatched_ShouldReturnError()
     {
         // Arrange
@@ -177,13 +191,13 @@ public class LoadBalancerHouseTests : UnitTest
         // Act
         var result = _house.Get(route2, _serviceProviderConfig);
 
-        // Assert: Then It Is Added
-        result.IsError.ShouldBeTrue();
-        result.ShouldBeOfType<ErrorResponse<ILoadBalancer>>();
-        result.Data.ShouldBeNull();
+        // Assert
+        Assert.True(result.IsError);
+        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
+        Assert.Null(result.Data);
         _factory.Verify(x => x.Get(route2, _serviceProviderConfig), Times.Once);
-        result.Errors.Single().ShouldBeOfType<CouldNotFindLoadBalancerCreatorError>()
-            .Message.ShouldBe("Could not find load balancer creator for Type: bla-bla, please check your config specified the correct load balancer and that you have registered a class with the same name.");
+        var error = Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
+        Assert.Equal("Could not find load balancer creator for Type: bla-bla, please check your config specified the correct load balancer and that you have registered a class with the same name.", error.Message);
     }
 
     private class FakeLoadBalancer : ILoadBalancer

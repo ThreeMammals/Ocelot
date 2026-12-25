@@ -1,4 +1,4 @@
-﻿using Ocelot.LoadBalancer;
+using Ocelot.LoadBalancer;
 using Ocelot.Values;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -6,6 +6,8 @@ namespace Ocelot.UnitTests.LoadBalancer;
 public class LeaseEventArgsTests
 {
     [Fact]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
     public void Ctor()
     {
         // Arrange

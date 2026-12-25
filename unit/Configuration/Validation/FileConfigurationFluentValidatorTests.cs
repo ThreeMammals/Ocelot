@@ -10,7 +10,6 @@ using Ocelot.Logging;
 using Ocelot.QualityOfService;
 using Ocelot.Responses;
 using Ocelot.ServiceDiscovery;
-using Ocelot.ServiceDiscovery.Providers;
 using Ocelot.UnitTests.Requester;
 using Ocelot.Values;
 using System.Security.Claims;
@@ -20,6 +19,8 @@ namespace Ocelot.UnitTests.Configuration.Validation;
 
 public class FileConfigurationFluentValidatorTests : UnitTest
 {
+    private const string MissingServiceDiscoveryProviderMessage = "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no matching ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul(), or the package and registration for your configured service discovery provider?";
+
     private FileConfigurationFluentValidator _configurationValidator;
     private FileConfiguration _fileConfiguration;
     private Response<ConfigurationValidationResult> _result;
@@ -43,7 +44,82 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     }
 
     [Fact]
-    public async Task Configuration_is_valid_if_service_discovery_options_specified_and_has_service_fabric_as_option()
+    public async Task Configuration_is_valid_with_registered_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new(nameof(MultipleSegmentUrlPathDynamicRouter)),
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsValid();
+    }
+
+    [Fact]
+    public async Task Configuration_is_valid_with_fully_qualified_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new(typeof(MultipleSegmentUrlPathDynamicRouter).FullName),
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsValid();
+    }
+
+    [Theory]
+    [InlineData("MissingDynamicRouter")]
+    [InlineData(nameof(IUrlPathDynamicRouting))]
+    [InlineData(nameof(DynamicRouterDispatcher))]
+    public async Task Configuration_is_invalid_with_unknown_dynamic_routing_type(string router)
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new(router),
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0,
+            $"DynamicRouting.Router '{router}' must be a concrete IDynamicRouting type name in Ocelot.ServiceDiscovery or a fully qualified type name.");
+    }
+
+    [Fact]
+    public async Task Configuration_is_invalid_without_dynamic_routing_type()
+    {
+        var configuration = new FileConfiguration
+        {
+            GlobalConfiguration = new()
+            {
+                DynamicRouting = new(),
+            },
+        };
+        GivenAConfiguration(configuration);
+
+        await WhenIValidateTheConfiguration();
+
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0,
+            "DynamicRouting.Router is required when DynamicRouting is configured.");
+    }
+
+    [Fact]
+    public async Task Configuration_is_invalid_if_service_fabric_is_used_without_a_registered_feature()
     {
         // Arrange
         var route = GivenServiceDiscoveryRoute();
@@ -55,7 +131,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         await WhenIValidateTheConfiguration();
 
         // Assert
-        ThenTheResultIsValid();
+        ThenTheResultIsNotValid();
     }
 
     [Fact]
@@ -109,7 +185,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul() or Ocelot.Discovery.Eureka and services.AddEureka()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -127,7 +203,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul() or Ocelot.Discovery.Eureka and services.AddEureka()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -147,7 +223,26 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Assert
         ThenTheResultIsNotValid();
         ThenTheErrorIs<FileValidationFailedError>();
-        ThenTheErrorMessageAtPositionIs(0, "Unable to start Ocelot, errors are: Unable to start Ocelot because either a Route or GlobalConfiguration are using ServiceDiscoveryOptions but no ServiceDiscoveryFinderDelegate has been registered in dependency injection container. Are you missing a package like Ocelot.Discovery.Consul and services.AddConsul() or Ocelot.Discovery.Eureka and services.AddEureka()?");
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
+    }
+
+    [Fact]
+    [Trait("PR", "2435")] // https://github.com/ThreeMammals/Ocelot/pull/2435
+    public async Task Configuration_is_invalid_if_registered_service_discovery_handler_has_different_name()
+    {
+        // Arrange
+        var route = GivenServiceDiscoveryRoute();
+        var configuration = GivenAConfiguration(route);
+        configuration.GlobalConfiguration.ServiceDiscoveryProvider = GivenDefaultServiceDiscoveryProvider();
+        GivenAConfiguration(configuration);
+        GivenAServiceDiscoveryHandler("Consul");
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessageAtPositionIs(0, MissingServiceDiscoveryProviderMessage);
     }
 
     [Fact]
@@ -671,19 +766,19 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     }
 
     [Fact]
-    public async Task Configuration_is_valid_with_using_service_discovery_and_service_name()
+    public async Task Configuration_is_invalid_with_using_service_discovery_without_a_registered_provider()
     {
         // Arrange
         var route = GivenServiceDiscoveryRoute();
         var config = GivenAConfiguration(route);
-        config.GlobalConfiguration.ServiceDiscoveryProvider = GivenDefaultServiceDiscoveryProvider();
+        config.GlobalConfiguration.ServiceDiscoveryProvider = null;
         GivenAConfiguration(config);
 
         // Act
         await WhenIValidateTheConfiguration();
 
         // Assert
-        ThenTheResultIsValid();
+        ThenTheResultIsNotValid();
     }
 
     private const string Empty = "";
@@ -730,7 +825,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     [InlineData(false, null, false)]
     [InlineData(true, null, false)]
     [InlineData(true, "type", false)]
-    [InlineData(true, "servicefabric", true)]
+    [InlineData(true, "servicefabric", false)]
     public async Task HaveServiceDiscoveryProviderRegistered_ServiceDiscoveryProvider_Validated(bool create, string type, bool valid)
     {
         // Arrange
@@ -1172,9 +1267,10 @@ public class FileConfigurationFluentValidatorTests : UnitTest
             new(new(_provider), _fileAuthOptsValidator));
     }
 
-    private void GivenAServiceDiscoveryHandler()
+    private void GivenAServiceDiscoveryHandler(string providerName = null)
     {
-        static IServiceDiscoveryProvider del(IServiceProvider a, ServiceProviderConfiguration b, DownstreamRoute c) => new FakeServiceDiscoveryProvider();
+        IServiceDiscoveryProvider del(IServiceProvider a, ServiceProviderConfiguration b, DownstreamRoute c)
+            => new FakeServiceDiscoveryProvider(providerName ?? b.Type);
         _services.AddSingleton((ServiceDiscoveryFinderDelegate)del);
         _provider = _services.BuildServiceProvider(true);
         _configurationValidator = new FileConfigurationFluentValidator(
@@ -1185,7 +1281,12 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
     private class FakeServiceDiscoveryProvider : IServiceDiscoveryProvider
     {
-        public Task<List<Service>> GetAsync() => Task.FromResult<List<Service>>(new());
+        public FakeServiceDiscoveryProvider(string name) => Name = name;
+
+        public string Name { get; }
+
+        public Task<IEnumerable<Service>> GetAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<Service>>(new List<Service>());
     }
 
     private class TestOptions : AuthenticationSchemeOptions { }

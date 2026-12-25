@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
-using Ocelot.Infrastructure;
+using Ocelot.Configuration;
+using Ocelot.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
 using Ocelot.Responses;
@@ -22,87 +23,87 @@ public class CookieStickySessions : ILoadBalancer
 
     static CookieStickySessions()
     {
-#if NET9_0_OR_GREATER
         DefSessionExpiryMilliseconds = DefSessionExpiryMinutes * (int)TimeSpan.MillisecondsPerMinute;
-#else
-        // TODO Migrate to TimeSpan.MillisecondsPerMinute after net8.0 deprecation
-        DefSessionExpiryMilliseconds = (int)TimeSpan.FromMinutes(DefSessionExpiryMinutes).TotalMilliseconds;
-#endif
     }
 
-    private readonly int _keyExpiryInMs;
-    private readonly string _cookieName;
+    private readonly LoadBalancerOptions _options;
     private readonly ILoadBalancer _loadBalancer;
-    private readonly IBus<StickySession> _bus;
 
-#if NET9_0_OR_GREATER
-    private static readonly Lock Locker = new();
-#else
-    private static readonly object Locker = new();
-#endif
-    private static readonly Dictionary<string, StickySession> Stored = new(); // TODO Inject instead of static sharing
+    private static readonly SemaphoreSlim Locker = new(1, 1);
+    private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(1);
+    private readonly ILoadBalancerStickySessionStorage _storage;
 
     public string Type => nameof(CookieStickySessions);
 
-    public CookieStickySessions(ILoadBalancer loadBalancer, string cookieName, int keyExpiryInMs, IBus<StickySession> bus)
+    public CookieStickySessions(ILoadBalancer loadBalancer, LoadBalancerOptions options, ILoadBalancerStickySessionStorage storage)
     {
-        _bus = bus;
-        _cookieName = cookieName;
-        _keyExpiryInMs = keyExpiryInMs;
+        _options = options;
         _loadBalancer = loadBalancer;
-        _bus.Subscribe(CheckExpiry);
+        _storage = storage;
     }
 
-    private void CheckExpiry(StickySession sticky)
+    public async Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext context)
     {
-        // TODO Get test coverage for this
-        lock (Locker)
-        {
-            if (!Stored.TryGetValue(sticky.Key, out var session) || session.Expiry >= DateTime.UtcNow)
-            {
-                return;
-            }
-
-            Stored.Remove(session.Key);
-            _loadBalancer.Release(session.HostAndPort);
-        }
-    }
-
-    public Task<Response<ServiceHostAndPort>> LeaseAsync(HttpContext httpContext)
-    {
-        var route = httpContext.Items.DownstreamRoute();
+        var route = context.Items.DownstreamRoute();
         var serviceName = route.LoadBalancerKey;
-        var cookie = httpContext.Request.Cookies[_cookieName];
-        var key = $"{serviceName}:{cookie}"; // strong key name because of static store
-        lock (Locker)
+        var cookie = context.Request.Cookies[_options.Key];
+        var key = $"{serviceName}:{cookie}";
+        var cancellationToken = context.RequestAborted;
+        if (!await Locker.WaitAsync(LockTimeout, cancellationToken))
         {
-            if (Stored.TryGetValue(key, out StickySession cached))
+            var error = new RequestTimedOutError(new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock."));
+            return new ErrorResponse<ServiceHostAndPort>(error);
+        }
+
+        try
+        {
+            var cached = await _storage.GetAsync(key, cancellationToken);
+            if (cached != null)
             {
-                var updated = new StickySession(cached.HostAndPort, DateTime.UtcNow.AddMilliseconds(_keyExpiryInMs), key);
-                Update(key, updated);
-                return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(updated.HostAndPort));
+                var now = DateTime.UtcNow;
+                if (cached.Expiry > now)
+                {
+                    var updated = new StickySession(cached.HostAndPort, now.AddMilliseconds(_options.ExpiryInMs), key);
+                    await UpdateLockedAsync(key, updated, cancellationToken);
+                    return new OkResponse<ServiceHostAndPort>(updated.HostAndPort);
+                }
+
+                await _storage.RemoveAsync(key, cancellationToken);
             }
 
             // There is no value in the store, so lease it now!
-            var next = _loadBalancer.LeaseAsync(httpContext).GetAwaiter().GetResult(); // unfortunately the operation must be synchronous
+            var next = await _loadBalancer.LeaseAsync(context);
             if (next.IsError)
-            {
-                return Task.FromResult<Response<ServiceHostAndPort>>(new ErrorResponse<ServiceHostAndPort>(next.Errors));
-            }
+                return new ErrorResponse<ServiceHostAndPort>(next.Errors);
 
-            var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_keyExpiryInMs), key);
-            Update(key, ss);
-            return Task.FromResult<Response<ServiceHostAndPort>>(new OkResponse<ServiceHostAndPort>(next.Data));
+            var ss = new StickySession(next.Data, DateTime.UtcNow.AddMilliseconds(_options.ExpiryInMs), key);
+            await UpdateLockedAsync(key, ss, cancellationToken);
+            return new OkResponse<ServiceHostAndPort>(next.Data);
+        }
+        finally
+        {
+            Locker.Release();
         }
     }
 
-    protected void Update(string key, StickySession value)
+    protected async Task UpdateAsync(string key, StickySession value, CancellationToken cancellationToken = default)
     {
-        lock (Locker)
+        if (!await Locker.WaitAsync(LockTimeout, cancellationToken))
+            throw new TimeoutException($"Unable to acquire {nameof(CookieStickySessions)} storage lock.");
+
+        try
         {
-            Stored[key] = value;
-            _bus.Publish(value, _keyExpiryInMs);
+            await UpdateLockedAsync(key, value, cancellationToken);
         }
+        finally
+        {
+            Locker.Release();
+        }
+    }
+
+    private Task UpdateLockedAsync(string key, StickySession value, CancellationToken cancellationToken)
+    {
+        return _storage.SetAsync(key, value, TimeSpan.FromMilliseconds(_options.ExpiryInMs), cancellationToken);
     }
 
     public void Release(ServiceHostAndPort hostAndPort)

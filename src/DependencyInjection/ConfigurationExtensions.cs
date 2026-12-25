@@ -122,15 +122,15 @@ public static class ConfigurationExtensions
     /// <param name="configuration">The configuration instance to inspect.</param>
     /// <param name="sectionName">The section name to locate.</param>
     /// <param name="current">The section to search first. If <see langword="null"/>, the routes section is used.</param>
-    /// <returns>
-    /// The matching section, or <see langword="null"/> if no section is found.
-    /// </returns>
+    /// <remarks>This method will never return <c>null</c>.
+    /// If no matching sub-section is found with the specified key, an empty <see cref="IConfigurationSection"/> will be returned.</remarks>
+    /// <returns>The matching section, or <see langword="null"/> if no section is found.</returns>
     public static IConfigurationSection OcelotSection(this IConfiguration configuration, string sectionName, IConfigurationSection current = null)
     {
         current ??= OcelotRoutes(configuration);
-        var property = current.GetChildren().FirstOrDefault(p => p.Key == sectionName);
-        property ??= OcelotGlobalSection(configuration, sectionName);
-        return property;
+        var property = current.GetSection(sectionName);
+        return property.Exists() ? property
+            : OcelotGlobalSection(configuration, sectionName);
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public static class ConfigurationExtensions
     {
         current ??= OcelotRoutes(configuration);
         var property = OcelotSection(configuration, propertyName, current);
-        return property is not null ? property.Get<T>() : default;
+        return property.Get<T>();
     }
 
     /// <summary>
@@ -155,13 +155,13 @@ public static class ConfigurationExtensions
     /// </summary>
     /// <param name="configuration">The configuration instance to inspect.</param>
     /// <param name="sectionName">The section name to locate.</param>
-    /// <returns>
-    /// The matching global section, or <see langword="null"/> if no section is found.
-    /// </returns>
+    /// <remarks>This method will never return <c>null</c>.
+    /// If no matching sub-section is found with the specified key, an empty <see cref="IConfigurationSection"/> will be returned.</remarks>
+    /// <returns>The matching global section, or empty section if no section is found.</returns>
     public static IConfigurationSection OcelotGlobalSection(this IConfiguration configuration, string sectionName)
     {
         var global = OcelotGlobalConfiguration(configuration);
-        return global.GetChildren().FirstOrDefault(p => p.Key == sectionName);
+        return global.GetSection(sectionName);
     }
 
     /// <summary>

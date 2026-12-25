@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Ocelot.Configuration.Creator;
 using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
@@ -17,15 +19,21 @@ public class FileAndInternalConfigurationSetter : IFileConfigurationSetter
     private readonly IInternalConfigurationRepository _internalConfigRepo;
     private readonly IInternalConfigurationCreator _configCreator;
     private readonly IFileConfigurationRepository _repo;
+    private readonly IConfigurationRoot _configuration;
+    private readonly IOptionsMonitorCache<FileGlobalConfiguration> _globalOptionsCache;
 
     public FileAndInternalConfigurationSetter(
         IInternalConfigurationRepository configRepo,
         IInternalConfigurationCreator configCreator,
-        IFileConfigurationRepository repo)
+        IFileConfigurationRepository repo,
+        IConfiguration configuration = null,
+        IOptionsMonitorCache<FileGlobalConfiguration> globalOptionsCache = null)
     {
         _internalConfigRepo = configRepo;
         _configCreator = configCreator;
         _repo = repo;
+        _configuration = configuration as IConfigurationRoot;
+        _globalOptionsCache = globalOptionsCache;
     }
 
     public async Task SetAsync(FileConfiguration configuration, CancellationToken cancellationToken = default)
@@ -37,5 +45,8 @@ public class FileAndInternalConfigurationSetter : IFileConfigurationSetter
             throw new ConfigurationRepositoryException(config.Errors);
 
         _internalConfigRepo.AddOrReplace(config.Data);
+        _configuration?.Reload();
+        _globalOptionsCache?.TryRemove(Options.DefaultName);
+        _globalOptionsCache?.TryAdd(Options.DefaultName, configuration.GlobalConfiguration);
     }
 }

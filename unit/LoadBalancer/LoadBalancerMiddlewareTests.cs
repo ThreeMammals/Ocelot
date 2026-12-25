@@ -56,11 +56,13 @@ public class LoadBalancerMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_call_scoped_data_repository_correctly()
     {
         Arrange();
 
-        // Arrange: Given The Load Balancer Returns
+        // Arrange
         _hostAndPort = new ServiceHostAndPort("127.0.0.1", 80);
         _loadBalancer.Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
             .ReturnsAsync(new OkResponse<ServiceHostAndPort>(_hostAndPort));
@@ -70,15 +72,17 @@ public class LoadBalancerMiddlewareTests : UnitTest
         await _middleware.Invoke(_httpContext);
 
         // Assert
-        _httpContext.Items.DownstreamRequest().ToHttpRequestMessage().RequestUri.OriginalString.ShouldBe("http://127.0.0.1:80/abc?q=123");
+        Assert.Equal("http://127.0.0.1:80/abc?q=123", _httpContext.Items.DownstreamRequest().ToHttpRequestMessage().RequestUri.OriginalString);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_pipeline_error_if_cannot_get_load_balancer()
     {
         Arrange();
 
-        // Arrange: Given The Load Balancer House Returns An Error
+        // Arrange
         _getLoadBalancerHouseError = new ErrorResponse<ILoadBalancer>(new List<Error>
         {
             new UnableToFindLoadBalancerError("unabe to find load balancer for bah"),
@@ -91,16 +95,18 @@ public class LoadBalancerMiddlewareTests : UnitTest
         await _middleware.Invoke(_httpContext);
 
         // Assert
-        _httpContext.Items.Errors().Count.ShouldBeGreaterThan(0);
-        _httpContext.Items.Errors().ShouldBe(_getLoadBalancerHouseError.Errors);
+        Assert.True(_httpContext.Items.Errors().Count > 0);
+        Assert.Equal(_getLoadBalancerHouseError.Errors, _httpContext.Items.Errors());
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_pipeline_error_if_cannot_get_least()
     {
         Arrange();
 
-        // Arrange: Given The Load Balancer Returns An Error
+        // Arrange An Error
         _getHostAndPortError = new ErrorResponse<ServiceHostAndPort>(new List<Error> { new ServicesAreNullError("services were null for bah") });
         _loadBalancer.Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
            .ReturnsAsync(_getHostAndPortError);
@@ -110,16 +116,18 @@ public class LoadBalancerMiddlewareTests : UnitTest
         await _middleware.Invoke(_httpContext);
 
         // Assert
-        _httpContext.Items.Errors().Count.ShouldBeGreaterThan(0);
-        _httpContext.Items.Errors().ShouldBe(_getHostAndPortError.Errors);
+        Assert.True(_httpContext.Items.Errors().Count > 0);
+        Assert.Equal(_getHostAndPortError.Errors, _httpContext.Items.Errors());
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task Should_set_scheme()
     {
         Arrange();
 
-        // Arrange: Given The Load Balancer Returns Ok
+        // Arrange Ok
         _loadBalancer.Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
             .ReturnsAsync(new OkResponse<ServiceHostAndPort>(new ServiceHostAndPort("abc", 123, "https")));
 
@@ -128,18 +136,20 @@ public class LoadBalancerMiddlewareTests : UnitTest
         await _middleware.Invoke(_httpContext);
 
         // Assert
-        _httpContext.Items.DownstreamRequest().Host.ShouldBeEquivalentTo("abc");
-        _httpContext.Items.DownstreamRequest().Port.ShouldBeEquivalentTo(123);
-        _httpContext.Items.DownstreamRequest().Scheme.ShouldBeEquivalentTo("https");
+        Assert.Equal("abc", _httpContext.Items.DownstreamRequest().Host);
+        Assert.Equal(123, _httpContext.Items.DownstreamRequest().Port);
+        Assert.Equal("https", _httpContext.Items.DownstreamRequest().Scheme);
     }
 
     [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
     public async Task ShouldNot_LogDebug_WhenNextMiddlewareThrownException()
     {
         Arrange();
         _next = (context) => throw new NotImplementedException("NextMiddleware");
 
-        // Arrange: Given The Load Balancer Returns Ok
+        // Arrange Ok
         _loadBalancer.Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
             .ReturnsAsync(new OkResponse<ServiceHostAndPort>(new ServiceHostAndPort("abc", 123, "https")));
         _logger.Setup(x => x.LogDebug(It.IsAny<string>())).Verifiable();
@@ -147,8 +157,8 @@ public class LoadBalancerMiddlewareTests : UnitTest
         // Act
         _middleware = new LoadBalancingMiddleware(_next, _loggerFactory.Object, _loadBalancerHouse.Object);
         var action = () => _middleware.Invoke(_httpContext);
-        var ex = await action.ShouldThrowAsync<NotImplementedException>();
-        ex.Message.ShouldBe("NextMiddleware");
+        var ex = await Assert.ThrowsAsync<NotImplementedException>(action);
+        Assert.Equal("NextMiddleware", ex.Message);
         _logger.Verify(x => x.LogDebug(It.IsAny<string>()), Times.Never);
     }
 

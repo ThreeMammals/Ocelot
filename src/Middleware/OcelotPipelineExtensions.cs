@@ -4,8 +4,8 @@ using Ocelot.Authentication;
 using Ocelot.Authorization;
 using Ocelot.Cache;
 using Ocelot.Claims.Middleware;
-using Ocelot.DownstreamPathManipulation.Middleware;
-using Ocelot.DownstreamRouteFinder.Middleware;
+using Ocelot.DownstreamPathManipulation;
+using Ocelot.DownstreamRouteFinder;
 using Ocelot.DownstreamUrlCreator;
 using Ocelot.Errors;
 using Ocelot.Headers.Middleware;
@@ -106,9 +106,9 @@ public static class OcelotPipelineExtensions
         // This takes the downstream route we retrieved earlier and replaces any placeholders with the variables that should be used
         app.UseMiddleware<DownstreamUrlCreatorMiddleware>();
 
-        // Not sure if this is the best place for this but we use the downstream url
-        // as the basis for our cache key.
-        app.UseMiddleware<OutputCacheMiddleware>();
+        // Not sure if this is the best place for this but we use the downstream url as the basis for our cache key.
+        app.UseIfNotNull<OutputCacheMiddleware>(configuration.OutputCacheMiddlewareType)
+           .UseIfNotNull<OutputCacheMiddleware>(configuration.OutputCacheMiddleware, configuration.OutputCacheMiddlewareType is null);
 
         //We fire off the request and set the response on the scoped data repo
         app.UseMiddleware<HttpRequesterMiddleware>();

@@ -8,8 +8,9 @@ using Ocelot.Authorization;
 using Ocelot.Cache;
 using Ocelot.Claims;
 using Ocelot.Configuration.Repository;
+using Ocelot.DownstreamPathManipulation;
+using Ocelot.DownstreamRouteFinder;
 using Ocelot.DownstreamRouteFinder.Finder;
-using Ocelot.DownstreamRouteFinder.Middleware;
 using Ocelot.DownstreamUrlCreator;
 using Ocelot.Headers;
 using Ocelot.Infrastructure.RequestData;
@@ -17,7 +18,6 @@ using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Multiplexer;
-using Ocelot.PathManipulation;
 using Ocelot.QueryStrings;
 using Ocelot.RateLimiting;
 using Ocelot.Request.Creator;
@@ -361,7 +361,7 @@ public class OcelotPipelineExtensionsTests : UnitTest
         services.AddSingleton(Mock.Of<IRequestMapper>()); // for DownstreamRequestInitialiserMiddleware
         services.AddSingleton(Mock.Of<IDownstreamRequestCreator>()); // for DownstreamRequestInitialiserMiddleware
         services.AddSingleton(Mock.Of<ILoadBalancerHouse>()); // for LoadBalancingMiddleware
-        services.AddSingleton(Mock.Of<IDownstreamPathPlaceholderReplacer>()); // for DownstreamUrlCreatorMiddleware
+        services.AddSingleton<IDownstreamPathFormatter, DefaultDownstreamPathFormatter>();
         services.AddSingleton(Mock.Of<IWebSocketsFactory>()); // for WebSocketsProxyMiddleware
         services.AddSingleton<IOptions<WebSocketOptions>>(Options.Create(new WebSocketOptions())); // for WebSocketMiddleware
 

@@ -21,6 +21,7 @@ using Ocelot.Configuration.File;
 using Ocelot.Configuration.Repository;
 using Ocelot.DependencyInjection;
 using Ocelot.Infrastructure;
+using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Creators;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
@@ -29,13 +30,14 @@ using Ocelot.Multiplexer;
 using Ocelot.QualityOfService;
 using Ocelot.Requester;
 using Ocelot.Responses;
-using Ocelot.ServiceDiscovery.Providers;
+using Ocelot.Security;
+using Ocelot.ServiceDiscovery;
+using Ocelot.UnitTests.Multiplexer;
 using Ocelot.UnitTests.Requester;
 using Ocelot.Values;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using static Ocelot.UnitTests.Multiplexing.UserDefinedResponseAggregatorTests;
 
 namespace Ocelot.UnitTests.DependencyInjection;
 
@@ -186,6 +188,105 @@ public class OcelotBuilderTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1198")]
+    public void AddDynamicRouting_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        _ocelotBuilder.AddDynamicRouting<FakeDynamicRouting>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.IsType<FakeDynamicRouting>(_serviceProvider.GetRequiredService<IDynamicRouting>());
+    }
+
+    [Fact]
+    public void AddOcelot_RegistersConfiguredDynamicRouter()
+    {
+        // Arrange
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string>
+            {
+                ["GlobalConfiguration:DynamicRouting:Router"] = nameof(MultipleSegmentUrlPathDynamicRouter),
+                ["GlobalConfiguration:DynamicRouting:UrlPath:Delimiter"] = ":",
+                ["GlobalConfiguration:DynamicRouting:UrlPath:Segments"] = "2",
+            })
+            .Build();
+        _services.AddSingleton<IConfiguration>(configuration);
+
+        // Act
+        _services.AddOcelot(configuration);
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        var router = Assert.IsType<MultipleSegmentUrlPathDynamicRouter>(
+            _serviceProvider.GetRequiredService<IDynamicRouting>());
+        Assert.IsAssignableFrom<IUrlPathDynamicRouting>(router);
+        Assert.Equal("authorization/api", router.GetServiceName("/authorization/api/path").Name);
+        var options = _serviceProvider.GetRequiredService<IOptions<FileGlobalConfiguration>>().Value;
+        Assert.Equal(':', options.DynamicRouting.UrlPath.Delimiter);
+        Assert.Equal(2, options.DynamicRouting.UrlPath.Segments);
+    }
+
+    [Fact]
+    [Trait("PR", "1198")]
+    public void AddDynamicRouting_RegistersConfiguredOptions()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        _ocelotBuilder.AddDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(
+            options => options.Delimiter = '#');
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        var router = _serviceProvider.GetRequiredService<IDynamicRouting>() as IUrlPathDynamicRouting;
+        Assert.NotNull(router);
+        var actual = router.GetServiceName("/authorization/api#details");
+        Assert.Equal("authorization/api", actual.Name);
+        Assert.Equal('#', _serviceProvider
+            .GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>()
+            .Value.Delimiter);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AddDynamicRouting_ConfiguresHeaderManagement(bool isHeaderManagement)
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        _ocelotBuilder.AddDynamicRouting<MultipleSegmentUrlPathDynamicRouter>(isHeaderManagement);
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.IsType<MultipleSegmentUrlPathDynamicRouter>(_serviceProvider.GetRequiredService<IDynamicRouting>());
+        Assert.Equal(isHeaderManagement, _serviceProvider.GetRequiredService<IOptions<MultipleSegmentUrlPathDynamicRouterOptions>>().Value.Headers);
+    }
+
+    [Fact]
+    [Trait("PR", "1221")]
+    public void AddSecurity_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddSecurity<FakeSecurityPolicy>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeSecurityPolicy>(_serviceProvider.GetRequiredService<ISecurityPolicy>());
+        Assert.Single(_serviceProvider.GetServices<ISecurityPolicy>());
+    }
+
+    [Fact]
     public void Should_add_singleton_defined_aggregators()
     {
         // Arrange
@@ -204,6 +305,21 @@ public class OcelotBuilderTests : UnitTest
         aggregators = _serviceProvider.GetServices<IDefinedAggregator>().ToList();
         var second = aggregators[0];
         first.ShouldBe(second);
+    }
+
+    private sealed class FakeSecurityPolicy : ISecurityPolicy
+    {
+        public Response Security(DownstreamRoute downstreamRoute, HttpContext context) => new OkResponse();
+        public Task<Response> SecurityAsync(DownstreamRoute downstreamRoute, HttpContext context) => Task.FromResult<Response>(new OkResponse());
+    }
+
+    private sealed class FakeDynamicRouting : IDynamicRouting
+    {
+        public HttpRequest Request => null;
+        public string GetDownstreamPath() => string.Empty;
+        public ServiceInfo GetServiceName() => new(string.Empty);
+        public ServiceInfo GetServiceName(string upstreamUrlPath) => new(string.Empty);
+        public object SetServiceName(object state, ServiceInfo service) => state;
     }
 
     [Fact]
@@ -555,6 +671,7 @@ public class OcelotBuilderTests : UnitTest
         creators.Count(c => c.GetType() == typeof(CookieStickySessionsCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(LeastConnectionCreator)).ShouldBe(1);
         creators.Count(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>)).ShouldBe(1);
+        _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>().ShouldBeOfType<MemoryCacheStickySessionStorage>();
 
         // Call Create
         var creator = creators.Single(c => c.GetType() == typeof(DelegateInvokingLoadBalancerCreator<FakeCustomLoadBalancer>));
@@ -717,7 +834,7 @@ public class OcelotBuilderTests : UnitTest
     [Fact]
     [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
     [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public void AddOcelot_RouteClaimsRequirementWithUrlShapedKey_IsPreservedThroughRealPipeline()
     {
         // Arrange
@@ -756,5 +873,57 @@ public class OcelotBuilderTests : UnitTest
         public Task<FileConfiguration> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(new FileConfiguration());
         public void Set(FileConfiguration configuration) { }
         public Task SetAsync(FileConfiguration configuration, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public void AddLoadBalancerStickySessionStorage_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddLoadBalancerStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public void AddStickySessionStorage_RegistersCustomImplementation()
+    {
+        // Arrange
+        _ocelotBuilder = _services.AddOcelot(_configRoot);
+
+        // Act
+        var actual = _ocelotBuilder.AddStickySessionStorage<FakeStickySessionStorage>();
+        _serviceProvider = _services.BuildServiceProvider(true);
+
+        // Assert
+        Assert.Same(_ocelotBuilder, actual);
+        Assert.IsType<FakeStickySessionStorage>(
+            _serviceProvider.GetRequiredService<ILoadBalancerStickySessionStorage>());
+        Assert.Single(_serviceProvider.GetServices<ILoadBalancerStickySessionStorage>());
+    }
+
+    private sealed class FakeStickySessionStorage : ILoadBalancerStickySessionStorage
+    {
+        public Task<StickySession> GetAsync(string key, CancellationToken cancellationToken = default)
+            => Task.FromResult<StickySession>(null);
+
+        public Task SetAsync(string key, StickySession session, TimeSpan expiration, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 }

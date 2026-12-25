@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Ocelot.Configuration.File;
+using Ocelot.DependencyInjection;
+using Ocelot.LoadBalancer;
 using Ocelot.LoadBalancer.Balancers;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Ocelot.Acceptance.LoadBalancer;
@@ -9,11 +13,7 @@ namespace Ocelot.Acceptance.LoadBalancer;
 public sealed class CookieStickySessionsTests : Steps
 {
     private int[] _counters;
-#if NET9_0_OR_GREATER
     private static readonly Lock SyncLock = new();
-#else
-    private static readonly object SyncLock = new();
-#endif
 
     public CookieStickySessionsTests() : base()
     {
@@ -21,26 +21,24 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
-    public void ShouldUseSameDownstreamHost_ForSingleRouteWithHighLoad()
+    public async Task ShouldUseSameDownstreamHost_ForSingleRouteWithHighLoad()
     {
         var port1 = PortFinder.GetRandomPort();
         var port2 = PortFinder.GetRandomPort();
         var route = GivenStickySessionsRoute([port1, port2]);
         var cookieName = route.LoadBalancerOptions.Key;
         var configuration = GivenConfiguration(route);
-        this
-            .Given(x => x.GivenProductServiceIsRunning(0, port1))
-            .Given(x => x.GivenProductServiceIsRunning(1, port2))
-            .And(_ => GivenThereIsAConfiguration(configuration))
-            .And(_ => GivenOcelotIsRunning())
-            .When(x => x.WhenIGetUrlOnTheApiGatewayMultipleTimes("/", 10, cookieName, Guid.NewGuid().ToString()))
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(0, 10)) // RoundRobin should return first service with port1
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(1, 0))
-        .BDDfy();
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes("/", 10, cookieName, Guid.NewGuid().ToString());
+        ThenServiceShouldHaveBeenCalledTimes(0, 10); // RoundRobin should return first service with port1
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
     }
 
     [Fact]
-    public void ShouldUseDifferentDownstreamHost_ForDoubleRoutesWithDifferentCookies()
+    public async Task ShouldUseDifferentDownstreamHost_ForDoubleRoutesWithDifferentCookies()
     {
         var port1 = PortFinder.GetRandomPort();
         var port2 = PortFinder.GetRandomPort();
@@ -48,20 +46,18 @@ public sealed class CookieStickySessionsTests : Steps
         var cookieName = route1.LoadBalancerOptions.Key;
         var route2 = GivenStickySessionsRoute([port2, port1], "/test", cookieName + "bestid");
         var configuration = GivenConfiguration(route1, route2);
-        this
-            .Given(x => x.GivenProductServiceIsRunning(0, port1))
-            .Given(x => x.GivenProductServiceIsRunning(1, port2))
-            .And(_ => GivenThereIsAConfiguration(configuration))
-            .And(_ => GivenOcelotIsRunning())
-            .When(_ => WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123")) // both cookies should have different values
-            .When(_ => WhenIGetUrlOnTheApiGatewayWithCookie("/test", cookieName + "bestid", "123")) // stick by cookie value
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(0, 1))
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(1, 1))
-        .BDDfy();
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123"); // both cookies should have different values
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/test", cookieName + "bestid", "123"); // stick by cookie value
+        ThenServiceShouldHaveBeenCalledTimes(0, 1);
+        ThenServiceShouldHaveBeenCalledTimes(1, 1);
     }
 
     [Fact]
-    public void ShouldUseSameDownstreamHost_ForDifferentRoutesWithSameCookie()
+    public async Task ShouldUseSameDownstreamHost_ForDifferentRoutesWithSameCookie()
     {
         var port1 = PortFinder.GetRandomPort();
         var port2 = PortFinder.GetRandomPort();
@@ -69,23 +65,21 @@ public sealed class CookieStickySessionsTests : Steps
         var cookieName = route1.LoadBalancerOptions.Key;
         var route2 = GivenStickySessionsRoute([port2, port1], "/test", cookieName);
         var configuration = GivenConfiguration(route1, route2);
-        this
-            .Given(x => x.GivenProductServiceIsRunning(0, port1))
-            .Given(x => x.GivenProductServiceIsRunning(1, port2))
-            .And(_ => GivenThereIsAConfiguration(configuration))
-            .And(_ => GivenOcelotIsRunning())
-            .When(_ => WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123"))
-            .When(_ => WhenIGetUrlOnTheApiGatewayWithCookie("/test", cookieName, "123"))
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(0, 2))
-            .Then(x => x.ThenServiceShouldHaveBeenCalledTimes(1, 0))
-        .BDDfy();
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/test", cookieName, "123");
+        ThenServiceShouldHaveBeenCalledTimes(0, 2);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
     }
 
     [Fact]
     [Trait("Feat", "585")]
     [Trait("Feat", "2319")]
     [Trait("PR", "2324")] // https://github.com/ThreeMammals/Ocelot/pull/2324
-    public void ShouldUseGlobalOptions_ForStaticRoutes()
+    public async Task ShouldUseGlobalOptions_ForStaticRoutes()
     {
         _counters = new int[5];
         var ports = PortFinder.GetPorts(2);
@@ -106,24 +100,112 @@ public sealed class CookieStickySessionsTests : Steps
             Type = nameof(CookieStickySessions),
             Key = CookieName(), // !!!
         };
-        this
-            .Given(x => GivenProductServiceIsRunning(0, ports[0]))
-            .Given(x => GivenProductServiceIsRunning(1, ports[1]))
-            .Given(x => GivenProductServiceIsRunning(2, ports2[0]))
-            .Given(x => GivenProductServiceIsRunning(3, ports2[1]))
-            .Given(x => GivenProductServiceIsRunning(4, port5))
-            .And(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning())
-            .When(x => WhenIGetUrlOnTheApiGatewayWithCookie("/", CookieName(testName), "123"))
-            .And(x => WhenIGetUrlOnTheApiGatewayWithCookie("/test", CookieName(testName), "123"))
-            .And(x => WhenIGetUrlOnTheApiGatewayMultipleTimes("/nextSticky", 5, CookieName(testName) + "-nextSticky", "333"))
-            .And(x => WhenIGetUrlOnTheApiGatewayMultipleTimes("/noLoadBalancing", 7, "bla-bla-cookie", "bla-bla-value"))
-            .Then(x => ThenServiceShouldHaveBeenCalledTimes(0, 2))
-            .And(x => ThenServiceShouldHaveBeenCalledTimes(1, 0))
-            .And(x => ThenServiceShouldHaveBeenCalledTimes(2, 5))
-            .And(x => ThenServiceShouldHaveBeenCalledTimes(3, 0))
-            .And(x => ThenServiceShouldHaveBeenCalledTimes(4, 7))
-        .BDDfy();
+        GivenProductServiceIsRunning(0, ports[0]);
+        GivenProductServiceIsRunning(1, ports[1]);
+        GivenProductServiceIsRunning(2, ports2[0]);
+        GivenProductServiceIsRunning(3, ports2[1]);
+        GivenProductServiceIsRunning(4, port5);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", CookieName(testName), "123");
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/test", CookieName(testName), "123");
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes("/nextSticky", 5, CookieName(testName) + "-nextSticky", "333");
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes("/noLoadBalancing", 7, "bla-bla-cookie", "bla-bla-value");
+        ThenServiceShouldHaveBeenCalledTimes(0, 2);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
+        ThenServiceShouldHaveBeenCalledTimes(2, 5);
+        ThenServiceShouldHaveBeenCalledTimes(3, 0);
+        ThenServiceShouldHaveBeenCalledTimes(4, 7);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task ShouldSelectNewDownstreamHost_AfterSessionExpires()
+    {
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        route.LoadBalancerOptions.Expiry = 50;
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await Task.Delay(200, CancelMe);
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+        await WhenIGetUrlOnTheApiGatewayWithCookie("/", cookieName, "123");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, 1);
+        ThenServiceShouldHaveBeenCalledTimes(1, 2);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task ShouldProcessParallelRequestsAndRenewExpiredSessions_UnderHighLoad()
+    {
+        const int requestsPerSecond = 1_000;
+        const int expiryInMs = 500;
+        const int expirationDelayInMs = 600;
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        route.LoadBalancerOptions.Expiry = expiryInMs;
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        var firstPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        firstPort.ShouldBe(port1);
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
+
+        await Task.Delay(expirationDelayInMs, CancelMe);
+        var secondPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        secondPort.ShouldBe(port2);
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond);
+        ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
+
+        await Task.Delay(expirationDelayInMs, CancelMe);
+        var thirdPort = await WhenIGetUrlOnTheApiGatewayAtHighLoad("/", requestsPerSecond, cookieName, "123");
+        thirdPort.ShouldBe(port1);
+        ThenServiceShouldHaveBeenCalledTimes(0, requestsPerSecond * 2);
+        ThenServiceShouldHaveBeenCalledTimes(1, requestsPerSecond);
+    }
+
+    [Fact]
+    [Trait("PR", "1405")] // https://github.com/ThreeMammals/Ocelot/pull/1405
+    [Trait("Feat", "1408")] // https://github.com/ThreeMammals/Ocelot/issues/1408
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task ShouldUseDistributedCache_ForStickySessions()
+    {
+        const int requests = 100;
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(services => services
+            .AddDistributedMemoryCache()
+            .AddOcelot()
+            .AddStickySessionStorage<DistributedCacheStickySessionStorage>());
+
+        await WhenIGetUrlOnTheApiGatewayMultipleTimes("/", requests, cookieName, "distributed");
+
+        ThenServiceShouldHaveBeenCalledTimes(0, requests);
+        ThenServiceShouldHaveBeenCalledTimes(1, 0);
     }
 
     private static string CookieName([CallerMemberName] string cookieName = nameof(CookieStickySessionsTests)) => cookieName;
@@ -139,6 +221,20 @@ public sealed class CookieStickySessionsTests : Steps
             Expiry = 300_000,
         };
         return route;
+    }
+
+    private async Task<int> WhenIGetUrlOnTheApiGatewayAtHighLoad(string url, int times, string cookie, string value)
+    {
+        var watcher = Stopwatch.StartNew();
+        var tasks = Enumerable.Range(0, times)
+            .Select(_ => GetDownstreamPortTask(url, cookie, value))
+            .ToArray();
+        var ports = await Task.WhenAll(tasks);
+        watcher.Stop();
+
+        watcher.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2)); // 1 sec is not enough
+        ports.All(port => port == ports[0]).ShouldBeTrue();
+        return ports[0];
     }
 
     private Task WhenIGetUrlOnTheApiGatewayMultipleTimes(string url, int times, string cookie, string value)
@@ -160,6 +256,14 @@ public sealed class CookieStickySessionsTests : Steps
         count.ShouldBeGreaterThan(0);
     }
 
+    private async Task<int> GetDownstreamPortTask(string url, string cookie, string value)
+    {
+        var response = await WhenIGetUrlOnTheApiGateway(url, cookie, value);
+        response.EnsureSuccessStatusCode();
+        var port = int.Parse(response.Headers.GetValues("X-Downstream-Port").Single());
+        return port;
+    }
+
     private void ThenServiceShouldHaveBeenCalledTimes(int index, int times)
     {
         _counters[index].ShouldBe(times);
@@ -178,6 +282,7 @@ public sealed class CookieStickySessionsTests : Steps
                     response = _counters[index].ToString();
                 }
 
+                context.Response.Headers["X-Downstream-Port"] = port.ToString();
                 context.Response.StatusCode = (int)HttpStatusCode.OK;
                 await context.Response.WriteAsync(response);
             }

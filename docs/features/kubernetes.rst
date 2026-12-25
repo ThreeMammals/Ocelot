@@ -7,20 +7,25 @@
   :height: 50
   :class: img-valign-bottom
   :target: https://kubernetes.io
+.. |K8s_label| image:: https://img.shields.io/badge/-Kubernetes-D4C5F9.svg
+  :target: https://github.com/ThreeMammals/Ocelot/labels/Kubernetes
+  :alt: label Kubernetes
+  :class: img-valign-textbottom
 
 .. _KubeClient: https://www.nuget.org/packages/KubeClient
 .. _Ocelot.Provider.Kubernetes: https://www.nuget.org/packages/Ocelot.Provider.Kubernetes
 .. _Ocelot.Discovery.KubeClient: https://www.nuget.org/packages/Ocelot.Discovery.KubeClient
 .. _NuGet package: https://www.nuget.org/packages/Ocelot.Discovery.KubeClient
 
-|K8sLogo| Kubernetes (K8s) [#f1]_
-=================================
+|K8sLogo| Kubernetes [#f1]_
+===========================
 .. contents:: Table of Contents
    :depth: 2
    :local:
 .. _break: http://break.do
 
-  | Feature of: :doc:`../features/servicediscovery`
+  | Label: |K8s_label|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/labels/Kubernetes}{Kubernetes}`
+  | Part of: :doc:`../features/servicediscovery`
   | Quick Links: `K8s Website <https://kubernetes.io/>`_ | `K8s Documentation <https://kubernetes.io/docs/>`_ | `K8s GitHub <https://github.com/kubernetes/kubernetes>`_
 
 Ocelot will call the `K8s <https://kubernetes.io/>`_ endpoints API in a given namespace to get all of the endpoints for a pod and then load balance across them.
@@ -40,6 +45,9 @@ Install
   :height: 14
   :class: img-valign-middle
   :target: https://kubernetes.io
+.. _break2: http://break.do
+
+  Repository: `Ocelot.Discovery.KubeClient <https://github.com/ThreeMammals/Ocelot.Discovery.KubeClient>`__
 
 .. only:: html
 
