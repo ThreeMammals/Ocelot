@@ -3,7 +3,6 @@ using Ocelot.DownstreamRouteFinder.Finder;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Responder;
-using Ocelot.Responder.Middleware;
 
 namespace Ocelot.UnitTests.Responder;
 

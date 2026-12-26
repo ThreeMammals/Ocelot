@@ -16,7 +16,7 @@ using Ocelot.RateLimiting;
 using Ocelot.Request.Middleware;
 using Ocelot.Requester.Middleware;
 using Ocelot.RequestId.Middleware;
-using Ocelot.Responder.Middleware;
+using Ocelot.Responder;
 using Ocelot.Security;
 using Ocelot.WebSockets;
 

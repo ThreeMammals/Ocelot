@@ -43,11 +43,12 @@ public static class HttpItemsExtensions
         input.Upsert(nameof(Errors), errors);
     }
 
-    public static void SetAuthChallenge(this IDictionary<object, object> input, string challengeString) =>
-        input.Upsert("AuthChallenge", challengeString);
+    public static void SetAuthChallenge(this IDictionary<object, object> input, string challenge)
+        => input.Upsert(nameof(AuthChallenge), challenge);
 
-    public static string AuthChallenge(this IDictionary<object, object> input) =>
-        input.Get<string>("AuthChallenge");
+    public static string AuthChallenge(this IDictionary<object, object> input)
+        => input.Get<string>(nameof(AuthChallenge));
+
     public static void SetIInternalConfiguration(this IDictionary<object, object> input, IInternalConfiguration config)
     {
         input.Upsert(nameof(IInternalConfiguration), config);

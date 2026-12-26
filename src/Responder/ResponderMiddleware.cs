@@ -4,7 +4,7 @@ using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 
-namespace Ocelot.Responder.Middleware;
+namespace Ocelot.Responder;
 
 /// <summary>
 /// Completes and returns the request and request body, if any pipeline errors occured then sets the appropriate HTTP status code instead.
@@ -16,9 +16,7 @@ public class ResponderMiddleware : OcelotMiddleware
     private readonly IErrorsToHttpStatusCodeMapper _codeMapper;
 
     public ResponderMiddleware(RequestDelegate next,
-        IHttpResponder responder,
-        IOcelotLoggerFactory loggerFactory,
-        IErrorsToHttpStatusCodeMapper codeMapper)
+        IHttpResponder responder, IOcelotLoggerFactory loggerFactory, IErrorsToHttpStatusCodeMapper codeMapper)
         : base(loggerFactory.CreateLogger<ResponderMiddleware>())
     {
         _next = next;
@@ -59,17 +57,15 @@ public class ResponderMiddleware : OcelotMiddleware
 
         if (errors.Any(e => e.Code == OcelotErrorCode.QuotaExceededError))
         {
-            var downstreamResponse = context.Items.DownstreamResponse();
-            await _responder.SetErrorResponseOnContext(context, downstreamResponse);
+            var response = context.Items.DownstreamResponse();
+            await _responder.SetErrorResponseOnContext(context, response);
         }
 
         if (errors.Any(e => e.Code == OcelotErrorCode.UnauthenticatedError))
         {
-            var challenge = context.Items.AuthChallenge();
-            if (!string.IsNullOrEmpty(challenge))
-            {
+            var challenge = context.Items.AuthChallenge(); // TODO Read challenge value from error?
+            if (challenge.IsNotEmpty())
                 _responder.SetAuthChallengeOnContext(context, challenge);
-            }
         }
     }
 }

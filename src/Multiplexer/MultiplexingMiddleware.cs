@@ -79,7 +79,7 @@ public class MultiplexingMiddleware : OcelotMiddleware
     protected virtual Task ProcessSingleRouteAsync(HttpContext context, DownstreamRoute route)
     {
         context.Items.UpsertDownstreamRoute(route);
-        context.Items.SetAuthChallenge(/*finished*/context.Items.AuthChallenge());
+        context.Items.SetAuthChallenge(/*finished*/context.Items.AuthChallenge()); // TODO: What was meant? Reforward the downstream challenge back to upstream?
         return _next.Invoke(context);
     }
 

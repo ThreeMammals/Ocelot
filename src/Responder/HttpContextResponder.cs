@@ -83,7 +83,9 @@ public class HttpContextResponder : IHttpResponder
     }
 
     public void SetAuthChallengeOnContext(HttpContext context, string challenge)
-        => AddHeaderIfDoesntExist(context, new Header("WWW-Authenticate", new[] { challenge }));
+    {
+        context.Response.Headers.WWWAuthenticate = challenge;
+    }
 
     private static void SetStatusCode(HttpContext context, int statusCode)
     {

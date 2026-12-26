@@ -65,7 +65,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
     protected virtual async Task<AuthenticateResult> AuthenticateAsync(HttpContext context, DownstreamRoute route)
     {
         var notEmptySchemes = route.AuthenticationOptions.AuthenticationProviderKeys
-            .Where(s => !string.IsNullOrWhiteSpace(s));
+            .Where(s => s.IsNotEmpty());
         AuthenticateResult result = null;
         foreach (var scheme in notEmptySchemes)
         {
@@ -93,9 +93,9 @@ public class AuthenticationMiddleware : OcelotMiddleware
         await context.ChallengeAsync(route.AuthenticationOptions.AuthenticationProviderKeys[0]); // TODO Read failed scheme from auth result
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
-        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out StringValues authenticateHeader))
+        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
         {
-            context.Items.SetAuthChallenge(authenticateHeader);
+            context.Items.SetAuthChallenge(wwwAuthenticate);
         }
     }
 }
