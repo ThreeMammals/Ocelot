@@ -11,6 +11,10 @@ public class RoundRobin : ILoadBalancer
     private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _servicesDelegate;
     private readonly string _serviceName;
     private readonly List<Lease> _leasing;
+    private Dictionary<ServiceHostAndPort, long> _refusedAt;
+
+    internal int ConnectionRefusedCooldownInMs { get; init; }
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
     public string Type => nameof(RoundRobin);
 
@@ -39,6 +43,11 @@ public class RoundRobin : ILoadBalancer
 
         lock (SyncRoot)
         {
+            if (_refusedAt?.Count > 0)
+            {
+                RemoveExpiredCooldowns();
+            }
+
             var readMe = CaptureState(services, out int count);
             if (!TryScanNext(readMe, out Service next, out int index))
             {
@@ -51,6 +60,32 @@ public class RoundRobin : ILoadBalancer
     }
 
     public virtual void Release(ServiceHostAndPort hostAndPort) { }
+
+    internal void ReportConnectionRefused(ServiceHostAndPort endpoint)
+    {
+        lock (SyncRoot)
+        {
+            _refusedAt ??= new();
+            _refusedAt[endpoint] = Clock.GetTimestamp();
+        }
+    }
+
+    private void RemoveExpiredCooldowns()
+    {
+        var now = Clock.GetTimestamp();
+        foreach (var (endpoint, timestamp) in _refusedAt)
+        {
+            if (Clock.GetElapsedTime(timestamp, now).TotalMilliseconds >= ConnectionRefusedCooldownInMs)
+            {
+                _refusedAt.Remove(endpoint);
+            }
+        }
+
+        if (_refusedAt.Count == 0)
+        {
+            _refusedAt = null;
+        }
+    }
 
     /// <summary>Capture the count value because another thread might modify the list.</summary>
     /// <param name="services">Mutable collection of services.</param>
@@ -82,16 +117,39 @@ public class RoundRobin : ILoadBalancer
         next = null;
         index = last;
 
-        // Scan for the next service instance
-        // TODO Check real health status
-        while (next?.HostAndPort == null && stop-- > 0)
+        int firstRefused = -1;
+        while (stop-- > 0)
         {
             index = last;
-            next = readme[last];
-            LastIndices[_serviceName] = (++last < length) ? last : 0;
+            next = readme[index];
+            last = index + 1 < length ? index + 1 : 0;
+            if (next?.HostAndPort == null)
+            {
+                continue;
+            }
+
+            if (_refusedAt?.ContainsKey(next.HostAndPort) != true)
+            {
+                LastIndices[_serviceName] = last;
+                return true;
+            }
+
+            if (firstRefused < 0)
+            {
+                firstRefused = index;
+            }
         }
 
-        return next != null;
+        // If every endpoint refused connections, keep probing in normal rotation.
+        if (firstRefused < 0)
+        {
+            return false;
+        }
+
+        index = firstRefused;
+        next = readme[index];
+        LastIndices[_serviceName] = (index + 1) % length;
+        return true;
     }
 
     private void ProcessLeasing(Service[] readme, Service next, int index)

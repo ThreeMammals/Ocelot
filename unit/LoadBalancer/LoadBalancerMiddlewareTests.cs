@@ -4,13 +4,16 @@ using Ocelot.Configuration.Builder;
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Errors;
 using Ocelot.LoadBalancer;
+using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Request.Middleware;
+using Ocelot.Requester;
 using Ocelot.Responses;
 using Ocelot.Values;
+using System.Net.Sockets;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
@@ -160,6 +163,40 @@ public class LoadBalancerMiddlewareTests : UnitTest
         var ex = await Assert.ThrowsAsync<NotImplementedException>(action);
         Assert.Equal("NextMiddleware", ex.Message);
         _logger.Verify(x => x.LogDebug(It.IsAny<string>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(SocketError.ConnectionRefused, 60000, true)]
+    [InlineData(SocketError.ConnectionRefused, 0, false)]
+    [InlineData(SocketError.ConnectionReset, 60000, false)]
+    [Trait("Bug", "1041")]
+    public async Task Should_only_skip_refused_connections_when_enabled(SocketError error, int cooldown, bool skip)
+    {
+        Arrange();
+        var services = new Service[]
+        {
+            new("first", new("localhost", 5001), "", "", []),
+            new("second", new("localhost", 5002), "", "", []),
+        };
+        var balancer = new RoundRobin(_ => Task.FromResult<IEnumerable<Service>>(services), $"{error}-{cooldown}")
+        {
+            ConnectionRefusedCooldownInMs = cooldown,
+        };
+        _loadBalancerHouse.Setup(x => x.Get(It.IsAny<DownstreamRoute>(), It.IsAny<ServiceProviderConfiguration>()))
+            .Returns(new OkResponse<ILoadBalancer>(balancer));
+        _next = context =>
+        {
+            var exception = new HttpRequestException("Connection failed", new SocketException((int)error));
+            context.Items.SetError(new ConnectionToDownstreamServiceError(exception));
+            return Task.CompletedTask;
+        };
+        _middleware = new LoadBalancingMiddleware(_next, _loggerFactory.Object, _loadBalancerHouse.Object);
+
+        await _middleware.Invoke(_httpContext);
+
+        Assert.IsType<ConnectionToDownstreamServiceError>(Assert.Single(_httpContext.Items.Errors()));
+        Assert.Equal(services[1].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
+        Assert.Equal(services[skip ? 1 : 0].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
     }
 
     private void GivenTheConfigurationIs(ServiceProviderConfiguration config)

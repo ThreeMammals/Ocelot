@@ -42,6 +42,19 @@ public class RoundRobinCreatorTests : UnitTest
     }
 
     [Fact]
+    [Trait("Bug", "1041")]
+    public void Should_pass_connection_refused_cooldown_to_round_robin()
+    {
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new() { ConnectionRefusedCooldownInMs = 30000 })
+            .Build();
+
+        var result = _creator.Create(route, _serviceProvider.Object);
+
+        Assert.Equal(30000, Assert.IsType<RoundRobin>(result.Data).ConnectionRefusedCooldownInMs);
+    }
+
+    [Fact]
     [Trait("PR", "1155")]
     [Trait("Feat", "961")]
     public void Should_return_expected_name()

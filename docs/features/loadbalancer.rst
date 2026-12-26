@@ -25,7 +25,8 @@ Not all of these options need to be configured; however, the ``Type`` option is 
   "LoadBalancerOptions": {
     "Type": "",
     "Key": "", // CookieStickySessions balancer
-    "Expiry": 1 // ms, CookieStickySessions balancer
+    "Expiry": 1, // ms, CookieStickySessions balancer
+    "ConnectionRefusedCooldown": 0 // ms, RoundRobin balancer
   }
 
 .. list-table::
@@ -41,6 +42,8 @@ Not all of these options need to be configured; however, the ``Type`` option is 
   * - ``Expiry``
     - Expiration period specifies how long, in milliseconds, the session should remain sticky.
       This value refreshes with each request to mimic typical session behavior. Note: This option applies only to the :ref:`CookieStickySessions type <lb-cookiestickysessions-balancer>`.
+  * - ``ConnectionRefusedCooldown``
+    - How long the :ref:`RoundRobin balancer <lb-roundrobin-cooldown>` skips an endpoint that refused a connection, in milliseconds.
 
 The actual ``LoadBalancerOptions`` schema with all the properties can be found in the C# `FileLoadBalancerOptions`_ class.
 
@@ -181,6 +184,30 @@ The available types of built-in *load balancers* are:
     - This takes the first available service from :ref:`configuration <lb-configuration>` or :doc:`../features/servicediscovery` provider.
 
 You must choose which *load balancer* to use in your :ref:`configuration <lb-configuration>`.
+
+.. _lb-roundrobin-cooldown:
+
+RoundRobin connection cooldown
+------------------------------
+
+If one of several downstream instances stops accepting connections, you can temporarily skip it
+by setting ``ConnectionRefusedCooldown`` to a positive number of milliseconds in the route's ``LoadBalancerOptions``.
+For example, this configuration skips a stopped instance for 30 seconds.
+
+.. code-block:: json
+
+  {
+    "Type": "RoundRobin",
+    "ConnectionRefusedCooldown": 30000
+  }
+
+The request that encounters the refused connection still fails. Ocelot does not replay it.
+Subsequent requests rotate among the remaining instances.
+Once the interval expires, the endpoint is eligible again without a separate health probe.
+If all instances have refused connections, Ocelot continues to try them in rotation so it can detect recovery.
+
+Only a downstream connection refusal triggers the cooldown. HTTP error responses, timeouts and client cancellations do not.
+Each balancer keeps its own state in memory. Omitting the option or setting it to zero disables this behavior.
 
 .. _lb-cookiestickysessions-balancer:
 

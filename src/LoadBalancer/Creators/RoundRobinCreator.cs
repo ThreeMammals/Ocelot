@@ -14,7 +14,10 @@ public class RoundRobinCreator : ILoadBalancerCreator
             serviceProvider.GetAsync,
             !string.IsNullOrEmpty(route.ServiceName)
                 ? route.ServiceName
-                : route.LoadBalancerKey); // if service discovery mode then use service name; otherwise use balancer key
+                : route.LoadBalancerKey)
+        {
+            ConnectionRefusedCooldownInMs = route.LoadBalancerOptions?.ConnectionRefusedCooldownInMs ?? 0,
+        };
         return new OkResponse<ILoadBalancer>(loadBalancer);
     }
 
