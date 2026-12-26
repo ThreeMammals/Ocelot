@@ -13,7 +13,9 @@ public class LoadBalancerOptions
 
     public LoadBalancerOptions(FileLoadBalancerOptions options)
         : this(options?.Type, options?.Key, options?.Expiry)
-    { }
+    {
+        ConnectionRefusedCooldownInMs = options?.ConnectionRefusedCooldown ?? 0;
+    }
 
     public LoadBalancerOptions(string type, string key, int? expiryInMs)
     {
@@ -29,5 +31,6 @@ public class LoadBalancerOptions
 
     public string Type { get; init; }
     public string Key { get; init; }
+    public int ConnectionRefusedCooldownInMs { get; init; }
     public int ExpiryInMs { get; init; }
 }

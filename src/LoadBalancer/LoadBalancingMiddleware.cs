@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Ocelot.LoadBalancer.Balancers;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Logging;
 using Ocelot.Middleware;
+using Ocelot.Requester;
 
 namespace Ocelot.LoadBalancer;
 
@@ -59,6 +61,11 @@ public class LoadBalancingMiddleware : OcelotMiddleware
         {
             // If an exception occurs, the object will be handled by the global exception handler
             await _next.Invoke(httpContext);
+            if (loadBalancer.Data is RoundRobin { ConnectionRefusedCooldownInMs: > 0 } roundRobin &&
+                httpContext.Items.Errors().Any(error => error is ConnectionToDownstreamServiceError { IsConnectionRefused: true }))
+            {
+                roundRobin.ReportConnectionRefused(hostAndPort.Data);
+            }
         }
         finally
         {

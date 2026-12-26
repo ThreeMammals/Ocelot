@@ -11,6 +11,23 @@ public class LoadBalancerOptionsCreatorTests : UnitTest
     private readonly LoadBalancerOptionsCreator _creator = new();
 
     [Theory]
+    [InlineData(null, 5000)]
+    [InlineData(0, 0)]
+    [InlineData(1000, 1000)]
+    [Trait("Bug", "1041")]
+    public void ConnectionRefusedCooldown_UsesRouteOverrideOrGlobalDefault(int? cooldown, int expected)
+    {
+        var options = new FileLoadBalancerOptions(nameof(RoundRobin)) { ConnectionRefusedCooldown = cooldown };
+        var route = new FileRoute { LoadBalancerOptions = new FileLoadBalancerOptions(options) };
+        var global = new FileGlobalConfiguration
+        {
+            LoadBalancerOptions = new FileGlobalLoadBalancerOptions { ConnectionRefusedCooldown = 5000 },
+        };
+
+        Assert.Equal(expected, _creator.Create(route, global).ConnectionRefusedCooldownInMs);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     [Trait("PR", "2324")]

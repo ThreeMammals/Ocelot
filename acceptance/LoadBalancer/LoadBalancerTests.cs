@@ -16,6 +16,37 @@ namespace Ocelot.Acceptance.LoadBalancer;
 public sealed class LoadBalancerTests : ConcurrentSteps
 {
     [Theory]
+    [Trait("Bug", "1041")]
+    [InlineData(null, 3)]
+    [InlineData(60000, 1)]
+    public async Task RoundRobin_ShouldSkipRefusedEndpointDuringCooldown(int? cooldown, int expectedFailures)
+    {
+        var ports = PortFinder.GetPorts(2);
+        var route = GivenLbRoute(ports, nameof(RoundRobin));
+        route.LoadBalancerOptions.ConnectionRefusedCooldown = cooldown;
+        GivenMultipleServiceInstancesAreRunning([DownstreamUrl(ports[0])]);
+        GivenThereIsAConfiguration(GivenConfiguration(route));
+        GivenOcelotIsRunning(WithAddOcelot);
+
+        int failures = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            await WhenIGetUrlOnTheApiGateway("/");
+            if (response.StatusCode == System.Net.HttpStatusCode.BadGateway)
+            {
+                failures++;
+            }
+            else
+            {
+                ThenTheStatusCodeShouldBeOk();
+            }
+        }
+
+        Assert.Equal(expectedFailures, failures);
+        ThenServiceShouldHaveBeenCalledTimes(0, 6 - expectedFailures);
+    }
+
+    [Theory]
     [Trait("Feat", "211")] // https://github.com/ThreeMammals/Ocelot/pull/211
     [InlineData(false)] // original scenario, clean config
     [InlineData(true)] // extended scenario using analyzer

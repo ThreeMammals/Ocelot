@@ -58,6 +58,7 @@ public class LoadBalancerOptionsCreator : ILoadBalancerOptionsCreator
         ArgumentNullException.ThrowIfNull(globalOptions);
         options.Type = options.Type.IfEmpty(globalOptions.Type);
         options.Key = options.Key.IfEmpty(globalOptions.Key);
+        options.ConnectionRefusedCooldown ??= globalOptions.ConnectionRefusedCooldown;
         options.Expiry ??= globalOptions.Expiry;
         return new(options);
     }

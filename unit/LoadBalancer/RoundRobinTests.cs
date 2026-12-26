@@ -268,6 +268,63 @@ public class RoundRobinTests : UnitTest
         responses[threadIndex] = await roundRobin.LeaseAsync(_httpContext);
     }
 
+    [Fact]
+    [Trait("Bug", "1041")]
+    public async Task Lease_SkipsRefusedEndpointUntilCooldownExpires()
+    {
+        var services = GivenServices(2);
+        var clock = new Mock<TimeProvider>();
+        clock.SetupGet(c => c.TimestampFrequency).Returns(1000);
+        clock.SetupSequence(c => c.GetTimestamp()).Returns(10).Returns(1009).Returns(1010);
+        var balancer = new TestRoundRobin(_ => Task.FromResult<IEnumerable<Service>>(services), nameof(Lease_SkipsRefusedEndpointUntilCooldownExpires))
+        {
+            ConnectionRefusedCooldownInMs = 1000,
+            Clock = clock.Object,
+        };
+
+        balancer.ReportConnectionRefused(services[0].HostAndPort);
+        Assert.Equal(services[1].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
+        Assert.Equal(1, balancer.Events.Single().ServiceIndex);
+        Assert.Equal(services[0].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
+    }
+
+    [Fact]
+    [Trait("Bug", "1041")]
+    public async Task Lease_AllEndpointsRefused_KeepsRotating()
+    {
+        var services = GivenServices(2);
+        var balancer = new RoundRobin(_ => Task.FromResult<IEnumerable<Service>>(services), nameof(Lease_AllEndpointsRefused_KeepsRotating))
+        {
+            ConnectionRefusedCooldownInMs = 60000,
+        };
+        foreach (var service in services)
+        {
+            balancer.ReportConnectionRefused(service.HostAndPort);
+        }
+
+        Assert.Equal(services[0].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
+        Assert.Equal(services[1].HostAndPort, (await balancer.LeaseAsync(_httpContext)).Data);
+    }
+
+    [Fact]
+    [Trait("Bug", "1041")]
+    public async Task Lease_KeepsOriginalIndicesWhileRotatingAmongAvailableEndpoints()
+    {
+        var services = GivenServices(3);
+        var balancer = new TestRoundRobin(_ => Task.FromResult<IEnumerable<Service>>(services), nameof(Lease_KeepsOriginalIndicesWhileRotatingAmongAvailableEndpoints))
+        {
+            ConnectionRefusedCooldownInMs = 60000,
+        };
+        balancer.ReportConnectionRefused(services[1].HostAndPort);
+
+        for (int i = 0; i < 4; i++)
+        {
+            await balancer.LeaseAsync(_httpContext);
+        }
+
+        Assert.Equal([0, 2, 0, 2], balancer.Events.Select(e => e.ServiceIndex));
+    }
+
     private static List<Service> GivenServices(int total = 3, [CallerMemberName] string serviceName = null)
     {
         var list = new List<Service>(total);
