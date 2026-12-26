@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Testing.Platform.Extensions.Messages;
+using Microsoft.Net.Http.Headers;
 using Ocelot.DependencyInjection;
 
 namespace Ocelot.Acceptance.Authentication;
@@ -259,5 +259,21 @@ public sealed class AuthenticationTests : AuthSteps
         await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
         await WhenIOptionsUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(expected);
+    }
+
+    [Fact]
+    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    public async Task Should_return_401_Unauthorized_with_WWW_Authenticate_header()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        GivenIHaveAddedATokenToMyRequest(null); // no auth token
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer");
     }
 }
