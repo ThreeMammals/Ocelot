@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
@@ -91,7 +93,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         await context.ChallengeAsync(route.AuthenticationOptions.AuthenticationProviderKeys[0]); // TODO Read failed scheme from auth result
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
-        if (context.Response.Headers.TryGetValue("WWW-Authenticate", out var authenticateHeader))
+        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out StringValues authenticateHeader))
         {
             context.Items.SetAuthChallenge(authenticateHeader);
         }
