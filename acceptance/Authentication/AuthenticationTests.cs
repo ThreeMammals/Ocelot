@@ -263,18 +263,17 @@ public sealed class AuthenticationTests : AuthSteps
 
     [Fact]
     [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
-    public void Should_return_www_authenticate_header_on_401()
+    public async Task Should_return_www_authenticate_header_on_401()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port);
         var configuration = GivenConfiguration(route);
-        this.Given(x => GivenThereIsAConfiguration(configuration))
-            .And(x => GivenOcelotIsRunning(WithJwtBearerAuthentication))
-            .And(x => GivenIHaveNoTokenForMyRequest())
-            .When(x => WhenIGetUrlOnTheApiGateway("/"))
-            .Then(x => ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized))
-            .And(x => ThenTheResponseShouldContainAuthChallenge())
-        .BDDfy();
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        GivenIHaveNoTokenForMyRequest();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseShouldContainAuthChallenge();
     }
     private void GivenIHaveNoTokenForMyRequest() => ocelotClient.DefaultRequestHeaders.Authorization = null;
     private void ThenTheResponseShouldContainAuthChallenge()
