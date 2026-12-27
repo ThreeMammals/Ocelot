@@ -1186,7 +1186,8 @@ The following rules apply:
 * The reference must be the whole ``Host`` value.
   A value such as ``{OrderService}.internal`` is not a reference: it is used as written, and Ocelot logs a warning.
 * If the ``Port`` of the route is greater than zero, it is used instead of the ``Port`` of the alias.
-  If both ports are zero, the default port of the ``DownstreamScheme`` is used.
+  If both ports are zero, Ocelot does not set the port, and the downstream request keeps the port of the upstream request.
+  It is the same for a usual host without the ``Port``, so define the ``Port`` of the alias or of the route.
 * An alias has no scheme: it is defined by the ``DownstreamScheme`` option of the route.
 * Aliases and usual hosts can be mixed in the ``DownstreamHostAndPorts`` option of a route, and :doc:`../features/loadbalancer` works with the hosts of the aliases.
 * Aliases are available only for static routes.
