@@ -196,6 +196,7 @@ Here is the complete global configuration, also known as the *"global configurat
       "BaseUrl": "",
       "CacheOptions": {},
       "DownstreamHeaderTransform": {}, // dictionary
+      "DownstreamHosts": {}, // dictionary
       "DownstreamHttpVersion": "",
       "DownstreamHttpVersionPolicy": "",
       "DownstreamScheme": "",
@@ -229,6 +230,9 @@ The actual global configuration schema with all the properties can be found in t
 
   **Note 4**: The ``DynamicRouting`` options are described by the :ref:`dr-dynamic-routing-schema` (class :class:`FileDynamicRoutingOptions`) and configure the dynamic router selected for :doc:`service-discovery <../features/servicediscovery>` routes.
   They were introduced in version `26.0`_.
+
+  **Note 5**: The ``DownstreamHosts`` global option defines the aliases of downstream hosts, which are described in the :ref:`config-downstream-hosts` section.
+  It was introduced in version `26.0`_, and it is available only for static routes.
 
 .. _config-overview:
 
@@ -272,6 +276,8 @@ To configure the Ocelot Core and services, use the following abstract program-st
       await app.RunAsync();
 
 For comprehensive documentation of configuration DI-extensions, please refer to the :ref:`di-configuration-overview` section in the :doc:`../features/dependencyinjection` chapter.
+
+.. _config-multiple-environments:
 
 Multiple Environments
 ---------------------
@@ -1141,6 +1147,92 @@ assign the desired number of seconds to the ``DownstreamRoute`` `DefaultTimeoutS
 
 However, keep in mind that the absolute timeout has the lowest priority—therefore, route-level and global timeouts will override this C# property if they are defined.
 
+.. _config-downstream-hosts:
+
+``DownstreamHosts``
+-------------------
+
+This feature [#f7]_ allows you to define a downstream host once, in the ``GlobalConfiguration`` section, and to refer to it from many routes by its name, which is called an *alias*.
+It is useful when several routes forward requests to the same service, and when the address of that service is different in each environment.
+
+.. code-block:: json
+  :emphasize-lines: 8, 14
+
+  {
+    "Routes": [
+      {
+        "UpstreamPathTemplate": "/orders/{everything}",
+        "DownstreamPathTemplate": "/api/orders/{everything}",
+        "DownstreamScheme": "http",
+        "DownstreamHostAndPorts": [
+          { "Host": "{OrderService}" }
+        ]
+      }
+    ],
+    "GlobalConfiguration": {
+      "DownstreamHosts": {
+        "OrderService": { "Host": "localhost", "Port": 5005 }
+      }
+    }
+  }
+
+The ``DownstreamHosts`` option is a dictionary: the key is the name of the alias, and the value has the same ``Host`` and ``Port`` properties as an item of the ``DownstreamHostAndPorts`` route option.
+To refer to an alias, write its name in braces as the whole ``Host`` value of the route.
+Ocelot replaces the reference with the host of the alias when it builds the routes, so the configuration file itself is never changed.
+
+The following rules apply:
+
+* The name of an alias is not case-sensitive, so ``{OrderService}`` and ``{orderservice}`` refer to the same alias.
+* The reference must be the whole ``Host`` value.
+  A value such as ``{OrderService}.internal`` is not a reference: it is used as written, and Ocelot logs a warning.
+* If the ``Port`` of the route is greater than zero, it is used instead of the ``Port`` of the alias.
+  If both ports are zero, the default port of the ``DownstreamScheme`` is used.
+* An alias has no scheme: it is defined by the ``DownstreamScheme`` option of the route.
+* Aliases and usual hosts can be mixed in the ``DownstreamHostAndPorts`` option of a route, and :doc:`../features/loadbalancer` works with the hosts of the aliases.
+* Aliases are available only for static routes.
+  If a route has the ``ServiceName`` option, its ``DownstreamHostAndPorts`` option is ignored by :doc:`../features/servicediscovery`, and so are the aliases in it.
+
+Ocelot validates the aliases when the configuration is loaded, and it does not start if one of the following is true:
+
+* A route refers to an alias that is not defined, or the reference has no name, such as ``{}``.
+  The error message contains the names of all defined aliases.
+* An alias has no ``Host``, or its definition is not an object with the ``Host`` and ``Port`` properties.
+* The ``Host`` of an alias is neither a host name nor an IP address.
+  For example, it is a URL with a scheme, it contains a port or a path, or it refers to another alias.
+* The ``Port`` of an alias is not between 0 and 65535.
+* The names of two aliases differ only by case.
+
+For example, Ocelot fails to start with the following error if a route refers to the ``{OrderServcie}`` alias, which has a typo in its name:
+
+.. code-block:: text
+
+  Unable to start Ocelot, errors are:
+  FileValidationFailedError: Route '/orders/{everything}' has undefined downstream host aliases: {OrderServcie}! Aliases defined in GlobalConfiguration.DownstreamHosts: OrderService.
+
+To change the host of an alias for an environment, override it in the environment file, as described in the :ref:`config-multiple-environments` section.
+For example, the following ``ocelot.Production.json`` file changes the host of the alias, and the ``Port`` is still read from the primary ``ocelot.json`` file:
+
+.. code-block:: json
+
+  {
+    "GlobalConfiguration": {
+      "DownstreamHosts": {
+        "OrderService": { "Host": "orders.internal" }
+      }
+    }
+  }
+
+The same is possible with any other configuration provider that is added to the configuration builder after the Ocelot files.
+For example, call the ``AddEnvironmentVariables()`` method after them, and set the ``GlobalConfiguration__DownstreamHosts__OrderService__Host`` environment variable.
+
+  **Note 1**: The ``DownstreamHosts`` option must be a JSON object, not an array, and the name of an alias cannot contain a colon, because the colon separates the keys of ASP.NET Core configuration.
+
+  **Note 2**: If you use the :ref:`config-merging-files` feature, define the aliases in the ``ocelot.global.json`` file, because the ``GlobalConfiguration`` section of other files is not merged.
+
+  **Note 3**: When the host of an alias is changed and the configuration is reloaded, as described in the :ref:`config-reload-on-change` section, the routes send requests to the new host.
+  The exception is a route with the :ref:`lb-cookiestickysessions-balancer`: its load balancer is found by the ``Key`` of the session cookie only, so it uses the old hosts until Ocelot is restarted.
+  This is the same for aliases and for usual hosts.
+
 .. _config-sample:
 
 Sample
@@ -1223,10 +1315,12 @@ Refer to the :ref:`config-merging-recipes` and :ref:`Extend with Custom Properti
 .. [#f5] The initial draft design of the :ref:`config-timeout` feature was implemented in pull request `1824`_ as ``TimeoutDelegatingHandler`` (released in version `23.0`_), but this version supported only the built-in `default timeout of 90 seconds <https://github.com/ThreeMammals/Ocelot/blob/24.0.0/src/Ocelot/Requester/MessageInvokerPool.cs#L38>`_.
   The full :ref:`config-timeout` feature was requested in issue `1314`_, implemented in pull request `2073`_, and officially released as part of version `24.1`_.
 .. [#f6] The ":ref:`Extend with Custom Properties <config-custom-properties>`" feature, including the merging of custom, non-schema JSON properties described in the :ref:`config-merging-recipes` subsection, was requested in issue `651`_, implemented in pull request `1183`_, and released as part of version `25.0`_.
+.. [#f7] The ":ref:`DownstreamHosts <config-downstream-hosts>`" feature was requested in issue `692`_, and it is available starting with version `26.0`_.
 
 .. _296: https://github.com/ThreeMammals/Ocelot/issues/296
 .. _585: https://github.com/ThreeMammals/Ocelot/issues/585
 .. _651: https://github.com/ThreeMammals/Ocelot/issues/651
+.. _692: https://github.com/ThreeMammals/Ocelot/issues/692
 .. _738: https://github.com/ThreeMammals/Ocelot/issues/738
 .. _1183: https://github.com/ThreeMammals/Ocelot/pull/1183
 .. _1216: https://github.com/ThreeMammals/Ocelot/issues/1216
