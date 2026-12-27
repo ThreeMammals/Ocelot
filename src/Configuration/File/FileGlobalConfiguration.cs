@@ -8,6 +8,7 @@ public class FileGlobalConfiguration
         BaseUrl = default;
         CacheOptions = default;
         DownstreamHeaderTransform = new Dictionary<string, string>();
+        DownstreamHosts = new Dictionary<string, FileHostAndPort>();
         DownstreamHttpVersion = default;
         DownstreamHttpVersionPolicy = default;
         DownstreamScheme = default;
@@ -29,6 +30,11 @@ public class FileGlobalConfiguration
     public string BaseUrl { get; set; }
     public FileGlobalCacheOptions CacheOptions { get; set; }
     public IDictionary<string, string> DownstreamHeaderTransform { get; set; }
+
+    /// <summary>Named downstream hosts (aliases) which static routes can reference from the <see cref="FileRoute.DownstreamHostAndPorts"/> collection.</summary>
+    /// <remarks>A route references an alias by using its name in braces as the whole <see cref="FileHostAndPort.Host"/> value, for example <c>{ServiceA}</c>.</remarks>
+    /// <value>An <see cref="IDictionary{TKey, TValue}"/> object, where the key is the alias name and the value is the <see cref="FileHostAndPort"/> definition.</value>
+    public IDictionary<string, FileHostAndPort> DownstreamHosts { get; set; }
     public string DownstreamHttpVersion { get; set; }
     public string DownstreamHttpVersionPolicy { get; set; }
     public string DownstreamScheme { get; set; }
