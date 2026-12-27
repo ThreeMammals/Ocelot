@@ -190,7 +190,7 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
     // Hosts are checked only if at least one alias is defined, so a configuration without aliases is validated as before they were introduced.
     // The hosts of the route are not used with service discovery. An alias without a name, such as {}, is never defined.
     private static IEnumerable<string> UndefinedHostAliasesOf(FileRoute route, FileGlobalConfiguration globalConfiguration)
-        => !string.IsNullOrEmpty(route.ServiceName) || globalConfiguration?.DownstreamHosts is not { Count: > 0 } ? []
+        => !string.IsNullOrEmpty(route.ServiceName) || globalConfiguration.DownstreamHosts is not { Count: > 0 } ? []
             : (route.DownstreamHostAndPorts ?? [])
                 .Select(h => h?.Host)
                 .Where(host => DownstreamAddressesCreator.TryGetAlias(host, out var alias)

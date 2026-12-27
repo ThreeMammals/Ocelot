@@ -1287,6 +1287,23 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_route_has_no_downstream_hosts_and_no_aliases_are_reported()
+    {
+        // Arrange: a route without hosts has no alias references to check
+        var route = GivenDefaultRoute();
+        route.DownstreamHostAndPorts = null;
+        GivenAConfigurationWithHostAliases(route);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["When not using service discovery DownstreamHostAndPorts must be set and not empty or Ocelot cannot find your service!"]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
     public async Task Configuration_validation_should_not_report_aliases_when_downstream_host_entry_is_null()
     {
         // Arrange

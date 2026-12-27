@@ -344,6 +344,23 @@ public class DownstreamAddressesCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
+    public void Create_NoHost_ShouldKeepHostAsWrittenAndNotLog()
+    {
+        // Arrange: a host is required by validation, so the creator only passes the entry through
+        var route = GivenRoute(new FileHostAndPort(null, 80));
+        var global = GivenGlobalConfiguration();
+
+        // Act
+        var result = _loggingCreator.Create(route, global);
+
+        // Assert
+        result.TheThenFollowingIsReturned(new() { new(null, 80) });
+        Assert.Empty(_warnings);
+        Assert.Empty(_debugs);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
     public void Create_CreatedWithoutLoggerFactory_ShouldResolveAndNotLog()
     {
         // Arrange
