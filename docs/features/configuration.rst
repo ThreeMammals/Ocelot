@@ -1184,7 +1184,7 @@ The following rules apply:
 
 * The name of an alias is not case-sensitive, so ``{OrderService}`` and ``{orderservice}`` refer to the same alias.
 * The reference must be the whole ``Host`` value.
-  A value such as ``{OrderService}.internal`` is not a reference: it is used as written, and Ocelot logs a warning.
+  A value such as ``{OrderService}.internal`` is not a reference, and it is not a valid host either, so Ocelot does not start with it, as explained below.
 * If the ``Port`` of the route is greater than zero, it is used instead of the ``Port`` of the alias.
   If both ports are zero, Ocelot does not set the port, and the downstream request keeps the port of the upstream request.
   It is the same for a usual host without the ``Port``, so define the ``Port`` of the alias or of the route.
@@ -1197,12 +1197,15 @@ Ocelot validates the aliases when the configuration is loaded, and it does not s
 
 * A route refers to an alias that is not defined, or the reference has no name, such as ``{}``.
   The error message contains the names of all defined aliases.
-  Routes are checked only if at least one alias is defined.
+* The ``Host`` of a route contains braces, but it is not a reference.
+  For example, it is ``{OrderService}.internal``, or it is a reference with a space before or after it.
 * An alias has no ``Host``, or its definition is not an object with the ``Host`` and ``Port`` properties.
 * The ``Host`` of an alias is neither a host name nor an IP address.
   For example, it is a URL with a scheme, it contains a port or a path, or it refers to another alias.
 * The ``Port`` of an alias is not between 0 and 65535.
 * The names of two aliases differ only by case.
+
+The hosts of routes, which are the first two items, are checked only if at least one alias is defined.
 
 For example, Ocelot fails to start with the following error if a route refers to the ``{OrderServcie}`` alias, which has a typo in its name:
 
@@ -1212,7 +1215,7 @@ For example, Ocelot fails to start with the following error if a route refers to
   FileValidationFailedError: Route '/orders/{everything}' has undefined downstream host aliases: {OrderServcie}! Aliases defined in GlobalConfiguration.DownstreamHosts: OrderService.
 
 If the ``DownstreamHosts`` option is empty or absent, the hosts of routes are validated as in the versions without aliases.
-So a ``Host`` value in braces does not stop Ocelot from starting: it is used as written, and Ocelot logs a warning that the alias is not defined.
+So a ``Host`` value with braces does not stop Ocelot from starting: it is used as written, and Ocelot logs a warning.
 Check the log for this warning if the requests to a route with an alias fail.
 
 To change the host of an alias for an environment, override it in the environment file, as described in the :ref:`config-multiple-environments` section.

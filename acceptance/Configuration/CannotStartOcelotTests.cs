@@ -134,6 +134,20 @@ public class CannotStartOcelotTests : Steps
         ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Route '/laura' has undefined downstream host aliases: {{ServcieA}}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA.{NL}");
     }
 
+    [Fact]
+    [Trait("Feat", "692")] // https://github.com/ThreeMammals/Ocelot/issues/692
+    public async Task Should_throw_exception_if_cannot_start_because_downstream_host_has_braces_but_is_not_alias_reference()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, "/laura", "/");
+        route.DownstreamHostAndPorts = [new("{ServiceA}.internal", 0)]; // an alias must be the whole host
+        var invalidConfig = GivenConfiguration(route);
+        invalidConfig.GlobalConfiguration.DownstreamHosts.Add("ServiceA", Localhost(port));
+        GivenThereIsAConfiguration(invalidConfig);
+        await WhenIAmTryingToStartOcelot();
+        ThenExceptionMessageShouldBe($"Unable to start Ocelot, errors are:{NL}FileValidationFailedError: Route '/laura' has downstream hosts with braces which are not alias references: '{{ServiceA}}.internal'! An alias must be the whole Host value, for example '{{ServiceA}}'.{NL}");
+    }
+
     private async Task WhenIAmTryingToStartOcelot()
         => _ex = await Task.Run(GivenOcelotIsRunning).ShouldThrowAsync<Exception>();
 

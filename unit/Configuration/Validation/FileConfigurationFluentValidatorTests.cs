@@ -1191,6 +1191,8 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     [InlineData("{ServiceA}", false)]
     [InlineData("{ServiceA}", true)]
     [InlineData("{}", false)]
+    [InlineData("{ServiceA}.internal", false)]
+    [InlineData(" {ServiceA}", true)]
     public async Task Configuration_is_valid_when_downstream_host_is_in_braces_but_no_aliases_are_defined(string host, bool hostsAreNull)
     {
         // Arrange: the configuration does not use aliases, so the host is validated as before they were introduced
@@ -1249,12 +1251,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     [Theory]
     [Trait("Feat", "692")]
     [InlineData("localhost")]
-    [InlineData("{Unknown}.internal")] // an alias must be the whole host
-    [InlineData("{Unknown}{ServiceA}")]
-    [InlineData("{Unknown")]
-    [InlineData("Unknown}")]
-    [InlineData(" {Unknown}")]
-    [InlineData("{Unknown} ")]
+    [InlineData("orders.internal")]
     public async Task Configuration_is_valid_when_downstream_host_is_not_an_alias_reference(string host)
     {
         // Arrange
@@ -1267,12 +1264,57 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         ThenTheResultIsValid();
     }
 
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("{Unknown}.internal")] // an alias must be the whole host
+    [InlineData("{ServiceA}.internal")]
+    [InlineData("{ServiceA}:8080")]
+    [InlineData("{Unknown}{ServiceA}")]
+    [InlineData("{ServiceA")]
+    [InlineData("ServiceA}")]
+    [InlineData(" {ServiceA}")]
+    [InlineData("{ServiceA} ")]
+    public async Task Configuration_is_invalid_when_downstream_host_has_braces_but_is_not_an_alias_reference(string host)
+    {
+        // Arrange: a host with braces is never a valid host, so it must be a reference when aliases are defined
+        GivenAConfigurationWithHostAliases(GivenRouteWithHosts(host));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre([$"Route '/asdf/' has downstream hosts with braces which are not alias references: '{host}'! An alias must be the whole Host value, for example '{{ServiceA}}'."]);
+    }
+
     [Fact]
     [Trait("Feat", "692")]
-    public async Task Configuration_is_valid_when_downstream_host_alias_is_not_defined_but_service_discovery_is_used()
+    public async Task Configuration_is_invalid_when_route_has_undefined_downstream_host_aliases_and_hosts_with_braces_and_both_are_reported()
+    {
+        // Arrange
+        var route = GivenRouteWithHosts("{Unknown}", "{ServiceA}.internal", "localhost", "{ServiceA}", "{ServiceA}.internal", " {ServiceB}");
+        GivenAConfigurationWithHostAliases(route);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(
+        [
+            "Route '/asdf/' has undefined downstream host aliases: {Unknown}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA, ServiceB.",
+            "Route '/asdf/' has downstream hosts with braces which are not alias references: '{ServiceA}.internal', ' {ServiceB}'! An alias must be the whole Host value, for example '{ServiceA}'.",
+        ]);
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("{Unknown}")]
+    [InlineData("{Unknown}.internal")]
+    public async Task Configuration_is_valid_when_downstream_host_alias_is_not_defined_but_service_discovery_is_used(string host)
     {
         // Arrange: hosts of the route are ignored when the service is discovered by its name
-        var route = GivenRouteWithHosts("{Unknown}");
+        var route = GivenRouteWithHosts(host);
         route.ServiceName = "test";
         var config = GivenAConfigurationWithHostAliases(route);
         config.GlobalConfiguration.ServiceDiscoveryProvider = null;
