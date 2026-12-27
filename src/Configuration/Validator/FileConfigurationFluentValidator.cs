@@ -50,6 +50,10 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
             .WithMessage(MissingServiceDiscoveryProviderMessage);
 
         RuleForEach(configuration => configuration.Routes)
+            .Must((config, route) => !UndefinedHostAliasesOf(route, config.GlobalConfiguration).Any())
+            .WithMessage((config, route) => UndefinedHostAliasesMessage(route, config.GlobalConfiguration));
+
+        RuleForEach(configuration => configuration.Routes)
             .Must((config, route) => IsNotDuplicateIn(route, config.Aggregates))
             .WithMessage((_, route) => $"{nameof(route)} {route.UpstreamPathTemplate} has duplicate aggregate");
 
@@ -89,6 +93,28 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
 
         return _serviceDiscoveryFinderDelegates.Any(finder =>
             finder(_provider, config, route)?.Name?.Equals(config.Type, StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    /// <summary>Finds the downstream hosts of the route that refer to an alias which is not defined in the <see cref="FileGlobalConfiguration.DownstreamHosts"/> option.</summary>
+    /// <remarks>The hosts of the route are ignored when service discovery is used. An alias without a name, such as <c>{}</c>, is never defined.</remarks>
+    /// <param name="route">The route to check.</param>
+    /// <param name="globalConfiguration">The global configuration with defined aliases.</param>
+    /// <returns>The hosts as they are written in the route, without duplicates.</returns>
+    private static IEnumerable<string> UndefinedHostAliasesOf(FileRoute route, FileGlobalConfiguration globalConfiguration)
+        => !string.IsNullOrEmpty(route.ServiceName) ? []
+            : (route.DownstreamHostAndPorts ?? [])
+                .Select(h => h?.Host)
+                .Where(host => DownstreamAddressesCreator.TryGetAlias(host, out var alias)
+                    && (string.IsNullOrWhiteSpace(alias) || !DownstreamAddressesCreator.TryFindHost(globalConfiguration, alias, out _)))
+                .Distinct();
+
+    private static string UndefinedHostAliasesMessage(FileRoute route, FileGlobalConfiguration globalConfiguration)
+    {
+        const string DownstreamHosts = $"{nameof(FileConfiguration.GlobalConfiguration)}.{nameof(FileGlobalConfiguration.DownstreamHosts)}";
+        var undefined = string.Join(", ", UndefinedHostAliasesOf(route, globalConfiguration));
+        var defined = string.Join(", ", globalConfiguration?.DownstreamHosts?.Keys ?? []);
+        return $"Route '{route.UpstreamPathTemplate}' has undefined downstream host aliases: {undefined}! "
+            + (defined.Length > 0 ? $"Aliases defined in {DownstreamHosts}: {defined}." : $"No aliases are defined in {DownstreamHosts}.");
     }
 
     public async Task<Response<ConfigurationValidationResult>> IsValid(FileConfiguration configuration)

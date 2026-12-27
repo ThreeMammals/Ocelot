@@ -1148,6 +1148,178 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     }
     #endregion
 
+    #region Feat 692: Downstream host aliases
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("{ServiceA}")]
+    [InlineData("{servicea}")]
+    [InlineData("{SERVICEB}")]
+    public async Task Configuration_is_valid_when_downstream_host_alias_is_defined(string host)
+    {
+        // Arrange
+        GivenAConfigurationWithHostAliases(GivenRouteWithHosts(host));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsValid();
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("{ServcieA}")] // a typo
+    [InlineData("{Service A}")]
+    [InlineData("{}")] // no name
+    [InlineData("{ }")]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_is_not_defined(string host)
+    {
+        // Arrange
+        GivenAConfigurationWithHostAliases(GivenRouteWithHosts(host));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre([$"Route '/asdf/' has undefined downstream host aliases: {host}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA, ServiceB."]);
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_is_used_but_no_aliases_are_defined(bool hostsAreNull)
+    {
+        // Arrange
+        var config = GivenAConfiguration(GivenRouteWithHosts("{ServiceA}"));
+        if (hostsAreNull)
+        {
+            config.GlobalConfiguration.DownstreamHosts = null;
+        }
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["Route '/asdf/' has undefined downstream host aliases: {ServiceA}! No aliases are defined in GlobalConfiguration.DownstreamHosts."]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_route_has_many_undefined_downstream_host_aliases_and_all_of_them_are_reported_once()
+    {
+        // Arrange
+        var route = GivenRouteWithHosts("{ServiceA}", "localhost", "{Unknown}", "{serviceb}", "{Unknown}", "{}");
+        GivenAConfigurationWithHostAliases(route);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["Route '/asdf/' has undefined downstream host aliases: {Unknown}, {}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA, ServiceB."]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_many_routes_have_undefined_downstream_host_aliases_and_each_route_is_reported()
+    {
+        // Arrange
+        var route1 = GivenRouteWithHosts("{Unknown1}");
+        var route2 = GivenRouteWithHosts("{ServiceA}");
+        var route3 = GivenRouteWithHosts("{Unknown3}");
+        (route1.UpstreamPathTemplate, route2.UpstreamPathTemplate, route3.UpstreamPathTemplate) = ("/1", "/2", "/3");
+        GivenAConfigurationWithHostAliases(route1, route2, route3);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(
+        [
+            "Route '/1' has undefined downstream host aliases: {Unknown1}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA, ServiceB.",
+            "Route '/3' has undefined downstream host aliases: {Unknown3}! Aliases defined in GlobalConfiguration.DownstreamHosts: ServiceA, ServiceB.",
+        ]);
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("localhost")]
+    [InlineData("{Unknown}.internal")] // an alias must be the whole host
+    [InlineData("{Unknown}{ServiceA}")]
+    [InlineData("{Unknown")]
+    [InlineData("Unknown}")]
+    [InlineData(" {Unknown}")]
+    [InlineData("{Unknown} ")]
+    public async Task Configuration_is_valid_when_downstream_host_is_not_an_alias_reference(string host)
+    {
+        // Arrange
+        GivenAConfigurationWithHostAliases(GivenRouteWithHosts(host));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsValid();
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_valid_when_downstream_host_alias_is_not_defined_but_service_discovery_is_used()
+    {
+        // Arrange: hosts of the route are ignored when the service is discovered by its name
+        var route = GivenRouteWithHosts("{Unknown}");
+        route.ServiceName = "test";
+        var config = GivenAConfigurationWithHostAliases(route);
+        config.GlobalConfiguration.ServiceDiscoveryProvider = null;
+        GivenAServiceDiscoveryHandler();
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsValid();
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_validation_should_not_report_aliases_when_downstream_host_entry_is_null()
+    {
+        // Arrange
+        var route = GivenRouteWithHosts("{ServiceA}");
+        route.DownstreamHostAndPorts.Add(null);
+        GivenAConfigurationWithHostAliases(route);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        _result.Data.Errors.ShouldNotContain(e => e.Message.Contains("aliases"));
+    }
+
+    private FileConfiguration GivenAConfigurationWithHostAliases(params FileRoute[] routes)
+    {
+        var config = GivenAConfiguration(routes);
+        config.GlobalConfiguration.DownstreamHosts = new Dictionary<string, FileHostAndPort>
+        {
+            ["ServiceA"] = new("localhost", 5005),
+            ["ServiceB"] = new("service-b.internal", 0),
+        };
+        return config;
+    }
+
+    private static FileRoute GivenRouteWithHosts(params string[] hosts)
+    {
+        var route = GivenDefaultRoute();
+        route.DownstreamHostAndPorts = hosts.Select(host => new FileHostAndPort(host, 0)).ToList();
+        return route;
+    }
+    #endregion
+
     private static FileRoute GivenDefaultRoute() => GivenDefaultRoute(null, null);
     private static FileRoute GivenDefaultRoute(string upstream, string downstream,
         string key = null, string[] methods = null, string upstreamHost = null) => new()
