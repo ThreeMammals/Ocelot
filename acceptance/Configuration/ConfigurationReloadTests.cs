@@ -86,6 +86,36 @@ public sealed class ConfigurationReloadTests : Steps
         TheChangeTokenShouldBeActive(false);
     }
 
+    [Fact]
+    [Trait("Feat", "692")] // https://github.com/ThreeMammals/Ocelot/issues/692
+    public async Task Should_route_to_new_host_of_downstream_host_alias_after_config_reload()
+    {
+        var oldPort = PortFinder.GetRandomPort();
+        var newPort = PortFinder.GetRandomPort();
+        var route = GivenRoute(oldPort);
+        route.DownstreamHostAndPorts = [new("{ServiceA}", 0)];
+        var configuration = GivenConfiguration(route);
+        configuration.GlobalConfiguration.DownstreamHosts.Add("ServiceA", Localhost(oldPort));
+        GivenThereIsAServiceRunningOn(oldPort, "Hello from old ServiceA");
+        GivenThereIsAServiceRunningOn(newPort, "Hello from new ServiceA");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunningReloadingConfig(true);
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Hello from old ServiceA");
+
+        // The alias gets another host, the route is not changed
+        configuration.GlobalConfiguration.DownstreamHosts["ServiceA"] = Localhost(newPort);
+        GivenThereIsAConfiguration(configuration);
+        await Wait.For(10_000).UntilAsync(async ct =>
+        {
+            await WhenIGetUrlOnTheApiGateway("/");
+            return await response.Content.ReadAsStringAsync(ct) == "Hello from new ServiceA";
+        }, CancelMe);
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Hello from new ServiceA");
+    }
+
     private const int MillisecondsToWaitForChangeToken = (int)(OcelotConfigurationChangeToken.PollingIntervalSeconds * 1000) - 100;
 
     private void GivenOcelotIsRunningReloadingConfig(bool shouldReload)

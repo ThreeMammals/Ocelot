@@ -102,10 +102,10 @@ public class StaticRoutesCreator : IRoutesCreator
 
         var hAndRs = _headerFAndRCreator.Create(fileRoute, globalConfiguration);
 
-        var downstreamAddresses = _downstreamAddressesCreator.Create(fileRoute);
+        var downstreamAddresses = _downstreamAddressesCreator.Create(fileRoute, globalConfiguration);
 
         var lbOptions = _loadBalancerOptionsCreator.Create(fileRoute, globalConfiguration);
-        var lbKey = _routeKeyCreator.Create(fileRoute, lbOptions);
+        var lbKey = _routeKeyCreator.Create(fileRoute, lbOptions, downstreamAddresses);
 
         var securityOptions = _securityOptionsCreator.Create(fileRoute.SecurityOptions, globalConfiguration);
 

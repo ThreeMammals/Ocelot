@@ -50,6 +50,12 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
             .WithMessage(MissingServiceDiscoveryProviderMessage);
 
         RuleForEach(configuration => configuration.Routes)
+            .Must((config, route) => !UndefinedHostAliasesOf(route, config.GlobalConfiguration).Any())
+            .WithMessage((config, route) => $"Route '{route.UpstreamPathTemplate}' has undefined downstream host aliases: {string.Join(", ", UndefinedHostAliasesOf(route, config.GlobalConfiguration))}! Aliases defined in {nameof(config.GlobalConfiguration)}.{nameof(config.GlobalConfiguration.DownstreamHosts)}: {string.Join(", ", config.GlobalConfiguration.DownstreamHosts.Keys)}.")
+            .Must((config, route) => !HostsWithBracesOf(route, config.GlobalConfiguration).Any())
+            .WithMessage((config, route) => $"Route '{route.UpstreamPathTemplate}' has downstream hosts with braces which are not alias references: {string.Join(", ", HostsWithBracesOf(route, config.GlobalConfiguration).Select(host => $"'{host}'"))}! An alias must be the whole {nameof(FileHostAndPort.Host)} value, for example '{{ServiceA}}'.");
+
+        RuleForEach(configuration => configuration.Routes)
             .Must((config, route) => IsNotDuplicateIn(route, config.Aggregates))
             .WithMessage((_, route) => $"{nameof(route)} {route.UpstreamPathTemplate} has duplicate aggregate");
 
@@ -182,4 +188,24 @@ public partial class FileConfigurationFluentValidator : AbstractValidator<FileCo
             .Where(r => r.UpstreamPathTemplate == route.UpstreamPathTemplate & r.UpstreamHost == route.UpstreamHost);
         return matchingRoutes.Count() <= 1;
     }
+
+    // Hosts are checked only if at least one alias is defined, so a configuration without aliases is validated as before they were introduced.
+    // The hosts of the route are not used with service discovery.
+    private static IEnumerable<string> HostsToCheckOf(FileRoute route, FileGlobalConfiguration globalConfiguration)
+        => !string.IsNullOrEmpty(route.ServiceName) || globalConfiguration.DownstreamHosts is not { Count: > 0 } ? []
+            : (route.DownstreamHostAndPorts ?? [])
+                .Select(h => h?.Host ?? string.Empty)
+                .Distinct();
+
+    // An alias without a name, such as {}, is never defined.
+    private static IEnumerable<string> UndefinedHostAliasesOf(FileRoute route, FileGlobalConfiguration globalConfiguration)
+        => HostsToCheckOf(route, globalConfiguration)
+            .Where(host => DownstreamAddressesCreator.TryGetAlias(host, out var alias)
+                && (string.IsNullOrWhiteSpace(alias) || !DownstreamAddressesCreator.TryFindHost(alias, globalConfiguration, out _)));
+
+    // A host with braces is never a valid host, so it must be a reference to an alias.
+    private static IEnumerable<string> HostsWithBracesOf(FileRoute route, FileGlobalConfiguration globalConfiguration)
+        => HostsToCheckOf(route, globalConfiguration)
+            .Where(host => !DownstreamAddressesCreator.TryGetAlias(host, out _)
+                && (host.Contains(Placeholders.OpeningBrace) || host.Contains(Placeholders.ClosingBrace)));
 }

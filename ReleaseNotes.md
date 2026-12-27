@@ -62,6 +62,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   [CookieStickySessions](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/loadbalancer.rst#cookiestickysessions-balancer) load balancer now uses the asynchronous `ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler. The default `MemoryCacheStickySessionStorage` uses `IMemoryCache` and renews its absolute TTL on each request, while `DistributedCacheStickySessionStorage` provides an `IDistributedCache` implementation with a stable serialized payload. Custom implementations can be registered through `AddStickySessionStorage<T>()` and `AddOcelotStickySessionStorage<T>()`, with long-name aliases available for both `IOcelotBuilder` and `IServiceCollection`.
 
+* [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The "[DownstreamHosts](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst#downstreamhosts)" feature, also known as downstream host aliases, was added as requested in issue #692.
+
+  A downstream host can now be defined once in the `DownstreamHosts` option of `GlobalConfiguration` and referenced from static routes by its name in braces as the whole `Host` value of a `DownstreamHostAndPorts` item. The `Port` of a route takes precedence over the `Port` of the alias, the names of aliases are not case-sensitive, and an alias can be overridden per environment by any configuration provider. Ocelot validates aliases at startup and reports undefined aliases and invalid definitions. Configurations without the `DownstreamHosts` option are validated and built as before. The `IDownstreamAddressesCreator` and `IRouteKeyCreator` interfaces were extended with default interface methods only.
+
 ### :up: What's Updated?
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
