@@ -11,8 +11,15 @@ jobs:
       matrix:
         os: [ubuntu, macos, windows]
         framework: [net10, net11]
+        arch: [x64]
+        include:
+          - os: windows
+            framework: net11
+            arch: arm64
+            runner: windows-11-arm
+    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ matrix.arch == 'arm64' && ', arm64' || '' }})
     # runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
-    runs-on: ${{ matrix.os }}-latest
+    runs-on: ${{ matrix.runner || format('{0}-latest', matrix.os) }}
     defaults:
       run:
         shell: bash
