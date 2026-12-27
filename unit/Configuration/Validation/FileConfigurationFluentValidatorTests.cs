@@ -1301,6 +1301,149 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         _result.Data.Errors.ShouldNotContain(e => e.Message.Contains("aliases"));
     }
 
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("localhost", 5005)]
+    [InlineData("localhost", 0)] // the default port of the downstream scheme
+    [InlineData("localhost", 65535)]
+    [InlineData("SERVICE-A", 80)]
+    [InlineData("my_service", 80)]
+    [InlineData("host.docker.internal", 80)]
+    [InlineData("service-a.my-namespace.svc.cluster.local", 80)]
+    [InlineData("xn--bcher-kva.de", 443)]
+    [InlineData("10.0.0.1", 8080)]
+    [InlineData("::1", 8080)]
+    [InlineData("[::1]", 8080)]
+    public async Task Configuration_is_valid_when_downstream_host_alias_is_defined_by_host_name_or_ip_address(string host, int port)
+    {
+        // Arrange: the alias is validated even if no route refers to it
+        var config = GivenAConfiguration(GivenDefaultRoute());
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceA", new(host, port));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsValid();
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData("http://localhost")] // the scheme is DownstreamScheme of the route
+    [InlineData("https://localhost:5005")]
+    [InlineData("localhost:5005")] // the port is Port of the alias
+    [InlineData("localhost/api")]
+    [InlineData("local host")]
+    [InlineData("a..b")]
+    [InlineData("{ServiceB}")] // an alias of an alias
+    public async Task Configuration_is_invalid_when_downstream_host_alias_is_defined_by_neither_host_name_nor_ip_address(string host)
+    {
+        // Arrange
+        var config = GivenAConfiguration(GivenDefaultRoute());
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceA", new(host, 5005));
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceB", new("localhost", 5006));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre([$"Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has Host '{host}' which is neither a host name nor an IP address! Set the port in Port of the alias and the scheme in DownstreamScheme of the route. An alias cannot refer to another alias."]);
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData(null)]
+    [InlineData(Empty)]
+    [InlineData("  ")]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_has_no_host(string host)
+    {
+        // Arrange
+        var config = GivenAConfiguration(GivenDefaultRoute());
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceA", new(host, 5005));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has no Host!"]);
+    }
+
+    [Theory]
+    [Trait("Feat", "692")]
+    [InlineData(-1)]
+    [InlineData(65536)]
+    [InlineData(int.MaxValue)]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_has_port_out_of_range(int port)
+    {
+        // Arrange
+        var config = GivenAConfiguration(GivenDefaultRoute());
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceA", new("localhost", port));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre([$"Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has Port {port} which is not between 0 and 65535! Zero means the default port of the downstream scheme."]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_has_no_definition()
+    {
+        // Arrange: for example, the alias is written as a string "ServiceA": "localhost:5005"
+        var config = GivenAConfiguration(GivenRouteWithHosts("{ServiceA}"));
+        config.GlobalConfiguration.DownstreamHosts.Add("ServiceA", null);
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert: the route is not reported, because the alias is declared
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has no definition! It must be an object, for example: \"ServiceA\": { \"Host\": \"localhost\", \"Port\": 5005 }."]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_downstream_host_alias_is_defined_twice_with_names_in_different_case()
+    {
+        // Arrange
+        var config = GivenAConfigurationWithHostAliases(GivenRouteWithHosts("{ServiceA}"));
+        config.GlobalConfiguration.DownstreamHosts.Add("servicea", new("localhost", 5007));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(["Downstream host alias 'servicea' in GlobalConfiguration.DownstreamHosts is already defined as 'ServiceA'! The names of aliases are not case-sensitive."]);
+    }
+
+    [Fact]
+    [Trait("Feat", "692")]
+    public async Task Configuration_is_invalid_when_many_downstream_host_aliases_are_wrong_and_each_alias_is_reported_once()
+    {
+        // Arrange
+        var config = GivenAConfigurationWithHostAliases(GivenDefaultRoute());
+        config.GlobalConfiguration.DownstreamHosts.Add("NoHostAndBadPort", new(Empty, -1));
+        config.GlobalConfiguration.DownstreamHosts.Add("Url", new("http://localhost", 70_000));
+        config.GlobalConfiguration.DownstreamHosts.Add("BadPort", new("localhost", 70_000));
+
+        // Act
+        await WhenIValidateTheConfiguration();
+
+        // Assert: the first failed check of every alias
+        ThenTheResultIsNotValid();
+        ThenTheErrorMessagesAre(
+        [
+            "Downstream host alias 'NoHostAndBadPort' in GlobalConfiguration.DownstreamHosts has no Host!",
+            "Downstream host alias 'Url' in GlobalConfiguration.DownstreamHosts has Host 'http://localhost' which is neither a host name nor an IP address! Set the port in Port of the alias and the scheme in DownstreamScheme of the route. An alias cannot refer to another alias.",
+            "Downstream host alias 'BadPort' in GlobalConfiguration.DownstreamHosts has Port 70000 which is not between 0 and 65535! Zero means the default port of the downstream scheme.",
+        ]);
+    }
+
     private FileConfiguration GivenAConfigurationWithHostAliases(params FileRoute[] routes)
     {
         var config = GivenAConfiguration(routes);
