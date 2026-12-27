@@ -141,6 +141,18 @@ To be added...
   Custom implementations can be registered through ``AddStickySessionStorage<T>()`` and ``AddOcelotStickySessionStorage<T>()``,
   with long-name aliases available for both :class:`IOcelotBuilder` and :class:`IServiceCollection`.
 
+.. _692: https://github.com/ThreeMammals/Ocelot/issues/692
+
+* :doc:`../features/configuration`: The ":ref:`DownstreamHosts <config-downstream-hosts>`" feature, also known as downstream host aliases, was added as requested in issue 692_.
+
+  A downstream host can now be defined once in the ``DownstreamHosts`` option of ``GlobalConfiguration``
+  and referenced from static routes by its name in braces as the whole ``Host`` value of a ``DownstreamHostAndPorts`` item.
+  The ``Port`` of a route takes precedence over the ``Port`` of the alias, the names of aliases are not case-sensitive,
+  and an alias can be overridden :ref:`per environment <config-multiple-environments>` by any configuration provider.
+  Ocelot validates aliases at startup and reports undefined aliases and invalid definitions.
+  Configurations without the ``DownstreamHosts`` option are validated and built as before.
+  The :class:`IDownstreamAddressesCreator` and :class:`IRouteKeyCreator` interfaces were extended with default interface methods only.
+
 🆙 What's Updated?
 --------------------
 .. _2193: https://github.com/ThreeMammals/Ocelot/issues/2193
