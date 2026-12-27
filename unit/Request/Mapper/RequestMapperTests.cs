@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
@@ -281,6 +282,68 @@ public class RequestMapperTests : UnitTest
         _mappedRequest.Content.ShouldBeNull();
     }
 
+    [Theory]
+    [Trait("Bug", "2445")] // https://github.com/ThreeMammals/Ocelot/issues/2445
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task Should_map_content_when_server_detects_body_without_length_headers(string method)
+    {
+        // Arrange
+        using var _ = GivenTheInputRequestHasContent("This is my content");
+        _inputRequest.ContentLength = null;
+        GivenTheServerDetectsBody(true);
+        _inputRequest.Method = method;
+        GivenTheInputRequestHasAValidUri();
+        GivenTheDownstreamRoute();
+
+        // Act
+        WhenMapped();
+
+        // Assert
+        _mappedRequest.Content.ShouldBeOfType<StreamHttpContent>().Headers.ContentLength.ShouldBeNull();
+        await ThenTheMappedRequestHasContent("This is my content");
+    }
+
+    [Fact]
+    [Trait("Bug", "2445")] // https://github.com/ThreeMammals/Ocelot/issues/2445
+    public void Should_not_map_content_when_server_detects_no_body()
+    {
+        // Arrange
+        using var _ = GivenTheInputRequestHasContent(string.Empty);
+        _inputRequest.ContentLength = null;
+        GivenTheServerDetectsBody(false);
+        _inputRequest.Method = "GET";
+        GivenTheInputRequestHasAValidUri();
+        GivenTheDownstreamRoute();
+
+        // Act
+        WhenMapped();
+
+        // Assert
+        _mappedRequest.Content.ShouldBeNull();
+    }
+
+    [Fact]
+    [Trait("Bug", "2445")] // https://github.com/ThreeMammals/Ocelot/issues/2445
+    public async Task Should_map_empty_content_with_content_headers_when_server_detects_no_body()
+    {
+        // Arrange
+        using var _ = GivenTheInputRequestHasContent(string.Empty);
+        _inputRequest.ContentType = MediaTypeNames.Application.Json;
+        GivenTheServerDetectsBody(false);
+        _inputRequest.Method = "POST";
+        GivenTheInputRequestHasAValidUri();
+        GivenTheDownstreamRoute();
+
+        // Act
+        WhenMapped();
+
+        // Assert
+        await ThenTheMappedRequestHasContent(string.Empty);
+        ThenTheMappedRequestHasContentLength(0);
+        ThenTheMappedRequestHasContentTypeHeader(MediaTypeNames.Application.Json);
+    }
+
     [Fact]
     [Trait("Bug", "714")] // https://github.com/ThreeMammals/Ocelot/issues/714
     public async Task Should_preserve_multipart_form_data_boundary_and_body()
@@ -474,6 +537,13 @@ public class RequestMapperTests : UnitTest
         // Content-Length and Transfer-Encoding: chunked are mutually exclusive
         _inputRequest.ContentLength = null;
         return stream;
+    }
+
+    private void GivenTheServerDetectsBody(bool canHaveBody)
+    {
+        var feature = new Mock<IHttpRequestBodyDetectionFeature>();
+        feature.SetupGet(x => x.CanHaveBody).Returns(canHaveBody);
+        _inputRequest.HttpContext.Features.Set(feature.Object);
     }
 
     private void WhenMapped()
