@@ -272,6 +272,7 @@ public class StaticRoutesCreatorTests : UnitTest
 
         _ridkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_requestId);
         _rrkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<LoadBalancerOptions>())).Returns(_rrk);
+        _rrkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<LoadBalancerOptions>(), It.IsAny<IEnumerable<DownstreamHostAndPort>>())).Returns(_rrk);
         _utpCreator.Setup(x => x.Create(It.IsAny<IRouteUpstream>())).Returns(_upt);
         _aoCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_ao);
         _cthCreator.Setup(x => x.Create(It.IsAny<Dictionary<string, string>>())).Returns(_ctt);
@@ -283,6 +284,7 @@ public class StaticRoutesCreatorTests : UnitTest
         _hfarCreator.Setup(x => x.Create(It.IsAny<FileRoute>())).Returns(_ht);
         _hfarCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_ht);
         _daCreator.Setup(x => x.Create(It.IsAny<FileRoute>())).Returns(_dhp);
+        _daCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_dhp);
         _lboCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_lbo);
         _versionCreator.Setup(x => x.Create(It.IsAny<string>())).Returns(_expectedVersion);
         _versionPolicyCreator.Setup(x => x.Create(It.IsAny<string>())).Returns(_expectedVersionPolicy);
@@ -343,7 +345,8 @@ public class StaticRoutesCreatorTests : UnitTest
     private void ThenTheDepsAreCalledFor(FileRoute fileRoute, FileGlobalConfiguration globalConfig)
     {
         _ridkCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
-        _rrkCreator.Verify(x => x.Create(fileRoute, It.IsAny<LoadBalancerOptions>()), Times.Once);
+        _rrkCreator.Verify(x => x.Create(fileRoute, It.IsAny<LoadBalancerOptions>()), Times.Never);
+        _rrkCreator.Verify(x => x.Create(fileRoute, It.IsAny<LoadBalancerOptions>(), _dhp), Times.Once);
         _utpCreator.Verify(x => x.Create(fileRoute), Times.Exactly(2));
         _aoCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
         _cthCreator.Verify(x => x.Create(fileRoute.AddHeadersToRequest), Times.Once);
@@ -355,7 +358,8 @@ public class StaticRoutesCreatorTests : UnitTest
         _hhoCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
         _hfarCreator.Verify(x => x.Create(fileRoute), Times.Never);
         _hfarCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
-        _daCreator.Verify(x => x.Create(fileRoute), Times.Once);
+        _daCreator.Verify(x => x.Create(fileRoute), Times.Never);
+        _daCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
         _lboCreator.Verify(x => x.Create(fileRoute, globalConfig), Times.Once);
         _soCreator.Verify(x => x.Create(fileRoute.SecurityOptions, globalConfig), Times.Once);
         _metadataCreator.Verify(x => x.Create(fileRoute.Metadata, globalConfig), Times.Once);
