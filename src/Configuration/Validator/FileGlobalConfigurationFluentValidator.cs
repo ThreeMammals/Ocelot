@@ -29,10 +29,7 @@ public class FileGlobalConfigurationFluentValidator : AbstractValidator<FileGlob
             .WithMessage((configuration, alias) => $"Downstream host alias '{alias.Key}' in {nameof(FileConfiguration.GlobalConfiguration)}.{nameof(FileGlobalConfiguration.DownstreamHosts)} {DownstreamHostError(configuration, alias)}");
     }
 
-    /// <summary>Checks the definition of the downstream host alias.</summary>
-    /// <param name="configuration">The global configuration with all aliases.</param>
-    /// <param name="alias">The name and the definition of the alias.</param>
-    /// <returns>The end of the error message for the first failed check, or <see langword="null"/> if the definition is valid.</returns>
+    // Returns the end of the error message for the first failed check, or null if the alias is valid
     private static string DownstreamHostError(FileGlobalConfiguration configuration, KeyValuePair<string, FileHostAndPort> alias)
     {
         var (name, host) = (alias.Key, alias.Value);
@@ -53,7 +50,7 @@ public class FileGlobalConfigurationFluentValidator : AbstractValidator<FileGlob
 
         if (host.Port < IPEndPoint.MinPort || host.Port > IPEndPoint.MaxPort)
         {
-            return $"has {nameof(host.Port)} {host.Port} which is not between {IPEndPoint.MinPort} and {IPEndPoint.MaxPort}! Zero means the default port of the downstream scheme.";
+            return $"has {nameof(host.Port)} {host.Port} which is not between {IPEndPoint.MinPort} and {IPEndPoint.MaxPort}!";
         }
 
         var twin = configuration.DownstreamHosts.Keys

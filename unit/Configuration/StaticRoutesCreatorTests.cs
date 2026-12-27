@@ -272,7 +272,7 @@ public class StaticRoutesCreatorTests : UnitTest
 
         _ridkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_requestId);
         _rrkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<LoadBalancerOptions>())).Returns(_rrk);
-        _rrkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<LoadBalancerOptions>(), It.IsAny<IEnumerable<DownstreamHostAndPort>>())).Returns(_rrk);
+        _rrkCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<LoadBalancerOptions>(), It.IsAny<List<DownstreamHostAndPort>>())).Returns(_rrk);
         _utpCreator.Setup(x => x.Create(It.IsAny<IRouteUpstream>())).Returns(_upt);
         _aoCreator.Setup(x => x.Create(It.IsAny<FileRoute>(), It.IsAny<FileGlobalConfiguration>())).Returns(_ao);
         _cthCreator.Setup(x => x.Create(It.IsAny<Dictionary<string, string>>())).Returns(_ctt);

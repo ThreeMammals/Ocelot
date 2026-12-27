@@ -230,7 +230,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithAddresses_ShouldUseAddressesInsteadOfRouteHosts()
+    public void Create_FileRoute_DownstreamAddresses_ShouldUseAddressesInsteadOfRouteHosts()
     {
         // Arrange
         var route = GivenAliasedRoute();
@@ -245,7 +245,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithAddressesOfAnotherTarget_ShouldCreateAnotherKey()
+    public void Create_FileRoute_DownstreamAddressesOfAnotherTarget_ShouldCreateAnotherKey()
     {
         // Arrange: the same route, but its alias points to another host after the configuration has been reloaded
         var route = GivenAliasedRoute();
@@ -262,7 +262,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithAddressesEqualToRouteHosts_ShouldCreateTheSameKeyAsWithoutAddresses()
+    public void Create_FileRoute_DownstreamAddressesEqualToRouteHosts_ShouldCreateTheSameKey()
     {
         // Arrange
         var route = new FileRoute
@@ -291,7 +291,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithNullAddresses_ShouldUseRouteHosts()
+    public void Create_FileRoute_NullDownstreamAddresses_ShouldUseRouteHosts()
     {
         // Arrange
         var route = GivenAliasedRoute();
@@ -306,7 +306,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithEmptyAddresses_ShouldHaveNoHostAndPort()
+    public void Create_FileRoute_EmptyDownstreamAddresses_ShouldHaveNoHostAndPort()
     {
         // Arrange
         var route = GivenAliasedRoute();
@@ -320,7 +320,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_WithAddresses_TryStickySession()
+    public void Create_FileRoute_DownstreamAddresses_TryStickySession()
     {
         // Arrange
         var route = GivenAliasedRoute();
@@ -336,7 +336,7 @@ public class RouteKeyCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_CustomImplementationWithoutNewOverload_ShouldFallBackToTheOldOverload()
+    public void Create_FileRoute_DownstreamAddresses_CustomCreatorShouldFallBackToTheOldOverload()
     {
         // Arrange: a custom creator written before the new overload was introduced
         IRouteKeyCreator custom = new CustomCreator();

@@ -1304,7 +1304,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
     [Theory]
     [Trait("Feat", "692")]
     [InlineData("localhost", 5005)]
-    [InlineData("localhost", 0)] // the default port of the downstream scheme
+    [InlineData("localhost", 0)] // the port is not set
     [InlineData("localhost", 65535)]
     [InlineData("SERVICE-A", 80)]
     [InlineData("my_service", 80)]
@@ -1386,7 +1386,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
         // Assert
         ThenTheResultIsNotValid();
-        ThenTheErrorMessagesAre([$"Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has Port {port} which is not between 0 and 65535! Zero means the default port of the downstream scheme."]);
+        ThenTheErrorMessagesAre([$"Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has Port {port} which is not between 0 and 65535!"]);
     }
 
     [Fact]
@@ -1400,7 +1400,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         // Act
         await WhenIValidateTheConfiguration();
 
-        // Assert: the route is not reported, because the alias is declared
+        // Assert: the route is not reported, because the alias is defined
         ThenTheResultIsNotValid();
         ThenTheErrorMessagesAre(["Downstream host alias 'ServiceA' in GlobalConfiguration.DownstreamHosts has no definition! It must be an object, for example: \"ServiceA\": { \"Host\": \"localhost\", \"Port\": 5005 }."]);
     }
@@ -1440,7 +1440,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         [
             "Downstream host alias 'NoHostAndBadPort' in GlobalConfiguration.DownstreamHosts has no Host!",
             "Downstream host alias 'Url' in GlobalConfiguration.DownstreamHosts has Host 'http://localhost' which is neither a host name nor an IP address! Set the port in Port of the alias and the scheme in DownstreamScheme of the route. An alias cannot refer to another alias.",
-            "Downstream host alias 'BadPort' in GlobalConfiguration.DownstreamHosts has Port 70000 which is not between 0 and 65535! Zero means the default port of the downstream scheme.",
+            "Downstream host alias 'BadPort' in GlobalConfiguration.DownstreamHosts has Port 70000 which is not between 0 and 65535!",
         ]);
     }
 

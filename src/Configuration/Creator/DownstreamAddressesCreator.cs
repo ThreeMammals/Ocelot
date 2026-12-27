@@ -25,11 +25,11 @@ public class DownstreamAddressesCreator : IDownstreamAddressesCreator
     public List<DownstreamHostAndPort> Create(FileRoute route, FileGlobalConfiguration globalConfiguration)
         => route.DownstreamHostAndPorts.Select(host => Create(route, host, globalConfiguration)).ToList();
 
-    /// <summary>Creates a downstream address from the host of the route, which is either a real host or a reference to an alias declared in the <see cref="FileGlobalConfiguration.DownstreamHosts"/> global option.</summary>
+    /// <summary>Creates a downstream address from the host of the route, which is either a real host or a reference to an alias defined in the <see cref="FileGlobalConfiguration.DownstreamHosts"/> global option.</summary>
     /// <remarks>A host which cannot be resolved is never dropped: it is used as written.</remarks>
     /// <param name="route">The route object.</param>
     /// <param name="host">The host of the route.</param>
-    /// <param name="globalConfiguration">The global configuration with declared aliases.</param>
+    /// <param name="globalConfiguration">The global configuration with defined aliases.</param>
     /// <returns>A <see cref="DownstreamHostAndPort"/> object.</returns>
     protected virtual DownstreamHostAndPort Create(FileRoute route, FileHostAndPort host, FileGlobalConfiguration globalConfiguration)
     {
@@ -44,7 +44,7 @@ public class DownstreamAddressesCreator : IDownstreamAddressesCreator
             return new(host.Host, host.Port);
         }
 
-        if (!TryFindHost(globalConfiguration, alias, out var target) || target is null)
+        if (!TryFindHost(alias, globalConfiguration, out var target) || target is null)
         {
             if (!useServiceDiscovery)
             {
@@ -82,11 +82,11 @@ public class DownstreamAddressesCreator : IDownstreamAddressesCreator
     }
 
     /// <summary>Finds the alias in the <see cref="FileGlobalConfiguration.DownstreamHosts"/> global option, ignoring the case of its name.</summary>
-    /// <param name="globalConfiguration">The global configuration with declared aliases.</param>
     /// <param name="alias">The name of the alias without braces.</param>
-    /// <param name="host">The definition of the alias, which is <see langword="null"/> if the alias is declared without a definition.</param>
-    /// <returns><see langword="true"/> if the alias is declared; otherwise, <see langword="false"/>.</returns>
-    public static bool TryFindHost(FileGlobalConfiguration globalConfiguration, string alias, out FileHostAndPort host)
+    /// <param name="globalConfiguration">The global configuration with defined aliases.</param>
+    /// <param name="host">The host of the alias, which is <see langword="null"/> if the alias has no definition.</param>
+    /// <returns><see langword="true"/> if the alias is found; otherwise, <see langword="false"/>.</returns>
+    public static bool TryFindHost(string alias, FileGlobalConfiguration globalConfiguration, out FileHostAndPort host)
     {
         host = null;
         var hosts = globalConfiguration?.DownstreamHosts;
@@ -95,11 +95,11 @@ public class DownstreamAddressesCreator : IDownstreamAddressesCreator
             return false;
         }
 
-        foreach (var declared in hosts)
+        foreach (var defined in hosts)
         {
-            if (alias.Equals(declared.Key, StringComparison.OrdinalIgnoreCase))
+            if (alias.Equals(defined.Key, StringComparison.OrdinalIgnoreCase))
             {
-                host = declared.Value;
+                host = defined.Value;
                 return true;
             }
         }

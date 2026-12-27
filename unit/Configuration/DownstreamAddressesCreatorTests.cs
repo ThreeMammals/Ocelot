@@ -26,6 +26,68 @@ public class DownstreamAddressesCreatorTests : UnitTest
         _loggingCreator = new DownstreamAddressesCreator(factory.Object);
     }
 
+    [Fact]
+    public void Should_do_nothing()
+    {
+        // Arrange
+        var route = new FileRoute();
+        var expected = new List<DownstreamHostAndPort>();
+
+        // Act
+        var result = _creator.Create(route);
+
+        // Assert
+        result.TheThenFollowingIsReturned(expected);
+    }
+
+    [Fact]
+    public void Should_create_downstream_addresses_from_old_downstream_path_and_port()
+    {
+        // Arrange
+        var route = new FileRoute
+        {
+            DownstreamHostAndPorts = new List<FileHostAndPort>
+            {
+                new("test", 80),
+            },
+        };
+        var expected = new List<DownstreamHostAndPort>
+        {
+            new("test", 80),
+        };
+
+        // Act
+        var result = _creator.Create(route);
+
+        // Assert
+        result.TheThenFollowingIsReturned(expected);
+    }
+
+    [Fact]
+    public void Should_create_downstream_addresses_from_downstream_host_and_ports()
+    {
+        // Arrange
+        var route = new FileRoute
+        {
+            DownstreamHostAndPorts = new List<FileHostAndPort>
+            {
+                new("test", 80),
+                new("west", 443),
+            },
+        };
+        var expected = new List<DownstreamHostAndPort>
+        {
+            new("test", 80),
+            new("west", 443),
+        };
+
+        // Act
+        var result = _creator.Create(route);
+
+        // Assert
+        result.TheThenFollowingIsReturned(expected);
+    }
+
     #region Feat 692: Downstream host aliases
 
     [Theory]
@@ -74,13 +136,13 @@ public class DownstreamAddressesCreatorTests : UnitTest
     [InlineData("ServiceA")]
     [InlineData("servicea")]
     [InlineData("SERVICEA")]
-    public void TryFindHost_DeclaredAlias_ShouldFindIgnoringCase(string alias)
+    public void TryFindHost_DefinedAlias_ShouldFindIgnoringCase(string alias)
     {
         // Arrange
         var global = GivenGlobalConfiguration();
 
         // Act
-        var found = DownstreamAddressesCreator.TryFindHost(global, alias, out var host);
+        var found = DownstreamAddressesCreator.TryFindHost(alias, global, out var host);
 
         // Assert
         Assert.True(found);
@@ -94,13 +156,13 @@ public class DownstreamAddressesCreatorTests : UnitTest
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(null)]
-    public void TryFindHost_UndeclaredAlias_ShouldNotFind(string alias)
+    public void TryFindHost_UndefinedAlias_ShouldNotFind(string alias)
     {
         // Arrange
         var global = GivenGlobalConfiguration();
 
         // Act
-        var found = DownstreamAddressesCreator.TryFindHost(global, alias, out var host);
+        var found = DownstreamAddressesCreator.TryFindHost(alias, global, out var host);
 
         // Assert
         Assert.False(found);
@@ -115,9 +177,9 @@ public class DownstreamAddressesCreatorTests : UnitTest
         var noHosts = new FileGlobalConfiguration { DownstreamHosts = null };
 
         // Act, Assert
-        Assert.False(DownstreamAddressesCreator.TryFindHost(null, "ServiceA", out _));
-        Assert.False(DownstreamAddressesCreator.TryFindHost(noHosts, "ServiceA", out _));
-        Assert.False(DownstreamAddressesCreator.TryFindHost(new(), "ServiceA", out _));
+        Assert.False(DownstreamAddressesCreator.TryFindHost("ServiceA", null, out _));
+        Assert.False(DownstreamAddressesCreator.TryFindHost("ServiceA", noHosts, out _));
+        Assert.False(DownstreamAddressesCreator.TryFindHost("ServiceA", new(), out _));
     }
 
     [Fact]
@@ -142,9 +204,9 @@ public class DownstreamAddressesCreatorTests : UnitTest
     [InlineData("{ServiceA}", 0, "localhost", 5005)] // host and port come from the alias
     [InlineData("{servicea}", 0, "localhost", 5005)] // alias names are matched ignoring case
     [InlineData("{ServiceA}", 8081, "localhost", 8081)] // the port of the route wins
-    [InlineData("{ServiceB}", 0, "service-b.internal", 0)] // port 0 means the default port of the scheme
+    [InlineData("{ServiceB}", 0, "service-b.internal", 0)] // no port in the route and in the alias
     [InlineData("{ServiceB}", 443, "service-b.internal", 443)]
-    public void Create_DeclaredAlias_ShouldResolveHostAndPort(string host, int port, string expectedHost, int expectedPort)
+    public void Create_DefinedAlias_ShouldResolveHostAndPort(string host, int port, string expectedHost, int expectedPort)
     {
         // Arrange
         var route = GivenRoute(new FileHostAndPort(host, port));
@@ -184,7 +246,7 @@ public class DownstreamAddressesCreatorTests : UnitTest
 
     [Fact]
     [Trait("Feat", "692")]
-    public void Create_DeclaredAlias_ShouldNotChangeFileModels()
+    public void Create_DefinedAlias_ShouldNotChangeFileModels()
     {
         // Arrange
         var route = GivenRoute(new FileHostAndPort("{ServiceA}", 0));
@@ -206,7 +268,7 @@ public class DownstreamAddressesCreatorTests : UnitTest
     [Trait("Feat", "692")]
     [InlineData("{ServiceX}")] // typo in the alias name
     [InlineData("{}")] // empty alias name
-    [InlineData("{Broken}")] // declared without a definition
+    [InlineData("{Broken}")] // has no definition
     public void Create_AliasCannotBeResolved_ShouldKeepHostAsWrittenAndLogWarning(string host)
     {
         // Arrange
@@ -334,68 +396,6 @@ public class DownstreamAddressesCreatorTests : UnitTest
         return global;
     }
     #endregion
-
-    [Fact]
-    public void Should_do_nothing()
-    {
-        // Arrange
-        var route = new FileRoute();
-        var expected = new List<DownstreamHostAndPort>();
-
-        // Act
-        var result = _creator.Create(route);
-
-        // Assert
-        result.TheThenFollowingIsReturned(expected);
-    }
-
-    [Fact]
-    public void Should_create_downstream_addresses_from_old_downstream_path_and_port()
-    {
-        // Arrange
-        var route = new FileRoute
-        {
-            DownstreamHostAndPorts = new List<FileHostAndPort>
-            {
-                new("test", 80),
-            },
-        };
-        var expected = new List<DownstreamHostAndPort>
-        {
-            new("test", 80),
-        };
-
-        // Act
-        var result = _creator.Create(route);
-
-        // Assert
-        result.TheThenFollowingIsReturned(expected);
-    }
-
-    [Fact]
-    public void Should_create_downstream_addresses_from_downstream_host_and_ports()
-    {
-        // Arrange
-        var route = new FileRoute
-        {
-            DownstreamHostAndPorts = new List<FileHostAndPort>
-            {
-                new("test", 80),
-                new("west", 443),
-            },
-        };
-        var expected = new List<DownstreamHostAndPort>
-        {
-            new("test", 80),
-            new("west", 443),
-        };
-
-        // Act
-        var result = _creator.Create(route);
-
-        // Assert
-        result.TheThenFollowingIsReturned(expected);
-    }
 }
 
 internal static class ListOfDownstreamHostAndPortExtensions

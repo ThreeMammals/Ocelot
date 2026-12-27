@@ -23,20 +23,20 @@ public class RouteKeyCreator : IRouteKeyCreator
         => Create(route, loadBalancing, null);
 
     /// <summary>
-    /// Creates the unique <see langword="string"/> key as <see cref="Create(FileRoute, LoadBalancerOptions)"/> does, but based on the given downstream <paramref name="addresses"/>, in which host aliases are already resolved.
+    /// Creates the unique <see langword="string"/> key as <see cref="Create(FileRoute, LoadBalancerOptions)"/> does, but based on the downstream addresses of the route, in which host aliases are already resolved.
     /// </summary>
     /// <param name="route">The route object.</param>
     /// <param name="loadBalancing">Final options for load balancing.</param>
-    /// <param name="addresses">The downstream addresses of the route. If <see langword="null"/>, the hosts of the <paramref name="route"/> are used as written.</param>
+    /// <param name="downstreamAddresses">The downstream addresses of the route. If <see langword="null"/>, the hosts of the <paramref name="route"/> are used as written.</param>
     /// <returns>A <see langword="string"/> object containing the key.</returns>
-    public string Create(FileRoute route, LoadBalancerOptions loadBalancing, IEnumerable<DownstreamHostAndPort> addresses)
+    public string Create(FileRoute route, LoadBalancerOptions loadBalancing, List<DownstreamHostAndPort> downstreamAddresses)
     {
         if (TryStickySession(loadBalancing, out var stickySessionKey))
         {
             return stickySessionKey;
         }
 
-        var hosts = addresses?.Select(a => $"{a.Host}:{a.Port}")
+        var hosts = downstreamAddresses?.Select(a => $"{a.Host}:{a.Port}")
             ?? route.DownstreamHostAndPorts.Select(AsString);
         var keyBuilder = new StringBuilder()
             .AppendNext(route.UpstreamHttpMethod.Csv()) // required
