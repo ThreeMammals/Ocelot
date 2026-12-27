@@ -48,7 +48,7 @@ public class DownstreamAddressesCreator : IDownstreamAddressesCreator
         {
             if (!useServiceDiscovery)
             {
-                _logger?.LogWarning(() => $"Route '{route}': downstream host alias '{host.Host}' is not defined in {nameof(FileConfiguration.GlobalConfiguration)}.{nameof(FileGlobalConfiguration.DownstreamHosts)}, so the host is used as written and requests to this route will fail.");
+                _logger?.LogWarning(() => $"Route '{route}': downstream host alias '{host.Host}' is not defined in {nameof(FileConfiguration.GlobalConfiguration)}.{nameof(FileGlobalConfiguration.DownstreamHosts)}, so the host is used as written.");
             }
 
             return new(host.Host, host.Port);

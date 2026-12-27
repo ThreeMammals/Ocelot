@@ -283,7 +283,7 @@ public class DownstreamAddressesCreatorTests : UnitTest
         result.TheThenFollowingIsReturned(new() { new(host, 80) });
         Assert.Empty(_debugs);
         var message = Assert.Single(_warnings);
-        Assert.Equal($"Route '/test': downstream host alias '{host}' is not defined in GlobalConfiguration.DownstreamHosts, so the host is used as written and requests to this route will fail.", message);
+        Assert.Equal($"Route '/test': downstream host alias '{host}' is not defined in GlobalConfiguration.DownstreamHosts, so the host is used as written.", message);
     }
 
     [Theory]

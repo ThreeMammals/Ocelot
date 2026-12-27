@@ -1188,12 +1188,13 @@ public class FileConfigurationFluentValidatorTests : UnitTest
 
     [Theory]
     [Trait("Feat", "692")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Configuration_is_invalid_when_downstream_host_alias_is_used_but_no_aliases_are_defined(bool hostsAreNull)
+    [InlineData("{ServiceA}", false)]
+    [InlineData("{ServiceA}", true)]
+    [InlineData("{}", false)]
+    public async Task Configuration_is_valid_when_downstream_host_is_in_braces_but_no_aliases_are_defined(string host, bool hostsAreNull)
     {
-        // Arrange
-        var config = GivenAConfiguration(GivenRouteWithHosts("{ServiceA}"));
+        // Arrange: the configuration does not use aliases, so the host is validated as before they were introduced
+        var config = GivenAConfiguration(GivenRouteWithHosts(host));
         if (hostsAreNull)
         {
             config.GlobalConfiguration.DownstreamHosts = null;
@@ -1203,8 +1204,7 @@ public class FileConfigurationFluentValidatorTests : UnitTest
         await WhenIValidateTheConfiguration();
 
         // Assert
-        ThenTheResultIsNotValid();
-        ThenTheErrorMessagesAre(["Route '/asdf/' has undefined downstream host aliases: {ServiceA}! No aliases are defined in GlobalConfiguration.DownstreamHosts."]);
+        ThenTheResultIsValid();
     }
 
     [Fact]

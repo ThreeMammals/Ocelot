@@ -38,4 +38,21 @@ public sealed class DownstreamHostAliasTests : Steps
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync("Hello from port of route");
     }
+
+    [Fact]
+    public async Task Should_start_and_route_when_host_in_braces_is_used_but_no_aliases_are_defined()
+    {
+        // A configuration without aliases is validated as before they were introduced
+        var port = PortFinder.GetRandomPort();
+        var route = GivenRoute(port, "/laura", "/");
+        var routeWithBraces = GivenRoute(port, "/braces", "/");
+        routeWithBraces.DownstreamHostAndPorts = [new("{ServiceA}", port)];
+        var configuration = GivenConfiguration(route, routeWithBraces);
+        GivenThereIsAServiceRunningOn(port, "Hello from Laura");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway("/laura");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Hello from Laura");
+    }
 }

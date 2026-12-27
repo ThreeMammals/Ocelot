@@ -1197,6 +1197,7 @@ Ocelot validates the aliases when the configuration is loaded, and it does not s
 
 * A route refers to an alias that is not defined, or the reference has no name, such as ``{}``.
   The error message contains the names of all defined aliases.
+  Routes are checked only if at least one alias is defined.
 * An alias has no ``Host``, or its definition is not an object with the ``Host`` and ``Port`` properties.
 * The ``Host`` of an alias is neither a host name nor an IP address.
   For example, it is a URL with a scheme, it contains a port or a path, or it refers to another alias.
@@ -1209,6 +1210,10 @@ For example, Ocelot fails to start with the following error if a route refers to
 
   Unable to start Ocelot, errors are:
   FileValidationFailedError: Route '/orders/{everything}' has undefined downstream host aliases: {OrderServcie}! Aliases defined in GlobalConfiguration.DownstreamHosts: OrderService.
+
+If the ``DownstreamHosts`` option is empty or absent, the hosts of routes are validated as in the versions without aliases.
+So a ``Host`` value in braces does not stop Ocelot from starting: it is used as written, and Ocelot logs a warning that the alias is not defined.
+Check the log for this warning if the requests to a route with an alias fail.
 
 To change the host of an alias for an environment, override it in the environment file, as described in the :ref:`config-multiple-environments` section.
 For example, the following ``ocelot.Production.json`` file changes the host of the alias, and the ``Port`` is still read from the primary ``ocelot.json`` file:
@@ -1229,6 +1234,7 @@ For example, call the ``AddEnvironmentVariables()`` method after them, and set t
   **Note 1**: The ``DownstreamHosts`` option must be a JSON object, not an array, and the name of an alias cannot contain a colon, because the colon separates the keys of ASP.NET Core configuration.
 
   **Note 2**: If you use the :ref:`config-merging-files` feature, define the aliases in the ``ocelot.global.json`` file, because the ``GlobalConfiguration`` section of other files is not merged.
+  Aliases defined in other files are lost, and if no alias is left, the routes are not checked, as explained above.
 
   **Note 3**: When the host of an alias is changed and the configuration is reloaded, as described in the :ref:`config-reload-on-change` section, the routes send requests to the new host.
   The exception is a route with the :ref:`lb-cookiestickysessions-balancer`: its load balancer is found by the ``Key`` of the session cookie only, so it uses the old hosts until Ocelot is restarted.
