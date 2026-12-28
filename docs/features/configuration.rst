@@ -635,6 +635,7 @@ These options can be set at the route or global level for both static and :doc:`
     "PooledConnectionLifetimeSeconds": 120,
     "UseCookieContainer": false,
     "UseCredentials": false,
+    "HideCredentials": false,
     "UseProxy": false,
     "UseTracing": false
   }
@@ -663,6 +664,10 @@ These options can be set at the route or global level for both static and :doc:`
       - When set to ``true``, Ocelot will configure the downstream ``SocketsHttpHandler`` to use the process's default credentials.
         This enables pass-through of Windows/Integrated credentials to downstream services when supported by the downstream endpoint and the transport.
         Use this option only for trusted/private networks. :sup:`3`
+    * - | ``HideCredentials``
+        | default: ``false``
+      - When set to ``true``, Ocelot removes ``Authorization`` and ``Proxy-Authorization`` headers before forwarding the request downstream.
+        This is recommended when Ocelot validates credentials at the gateway and replaces them with verified identity context.
     * - | ``UseProxy``
         | default: ``false``
       - Refer to MS Learn: `UseProxy Property <https://learn.microsoft.com/en-us/dotnet/api/system.net.http.socketshttphandler.useproxy>`_

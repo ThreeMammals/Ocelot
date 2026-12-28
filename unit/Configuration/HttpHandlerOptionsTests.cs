@@ -31,6 +31,7 @@ public class HttpHandlerOptionsTests
             PooledConnectionLifetimeSeconds = nullInt(),
             UseCookieContainer = nullBool(),
             UseCredentials = nullBool(),
+            HideCredentials = nullBool(),
             UseProxy = nullBool(),
             UseTracing = nullBool(),
         };
@@ -45,6 +46,7 @@ public class HttpHandlerOptionsTests
         Assert.Equal(isNull ? 120 : 123, (int)actual.PooledConnectionLifeTime.TotalSeconds);
         Assert.Equal(expectedBool, actual.UseCookieContainer);
         Assert.Equal(expectedBool, actual.UseCredentials);
+        Assert.Equal(expectedBool, actual.HideCredentials);
         Assert.Equal(expectedBool, actual.UseProxy);
         Assert.Equal(expectedBool, actual.UseTracing);
     }

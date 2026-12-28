@@ -3,6 +3,7 @@ using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
+using Ocelot.Configuration.File;
 using Ocelot.Request.Mapper;
 using System.Net.Mime;
 using System.Security.Cryptography;
@@ -141,6 +142,50 @@ public class RequestMapperTests : UnitTest
                 Assert.Contains(header.Value, v => v == inputHeaderValue);
             }
         }
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_hide_credentials_when_configured()
+    {
+            // Arrange
+            _inputRequest.Headers.Append(HeaderNames.Authorization, "Bearer secret");
+            _inputRequest.Headers.Append("Proxy-Authorization", "Basic proxy-secret");
+            _inputRequest.Method = "GET";
+            GivenTheInputRequestHasAValidUri();
+            _downstreamRoute = new DownstreamRouteBuilder()
+                .WithDownstreamHttpVersion(new Version("1.1"))
+                .WithHttpHandlerOptions(new HttpHandlerOptions(new FileHttpHandlerOptions
+                {
+                    HideCredentials = true,
+                }))
+                .Build();
+
+            // Act
+            WhenMapped();
+
+            // Assert
+            Assert.False(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
+            Assert.False(_mappedRequest.Headers.Contains("Proxy-Authorization"));
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_forward_authorization_by_default()
+    {
+            // Arrange
+            _inputRequest.Headers.Append(HeaderNames.Authorization, "Bearer secret");
+            _inputRequest.Headers.Append("Proxy-Authorization", "Basic proxy-secret");
+            _inputRequest.Method = "GET";
+            GivenTheInputRequestHasAValidUri();
+            GivenTheDownstreamRoute();
+
+            // Act
+            WhenMapped();
+
+            // Assert
+            Assert.True(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
+            Assert.False(_mappedRequest.Headers.Contains("Proxy-Authorization"));
     }
 
     [Fact]

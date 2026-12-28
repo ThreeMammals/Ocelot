@@ -70,6 +70,7 @@ public class HttpHandlerOptionsCreator : IHttpHandlerOptionsCreator
         options.PooledConnectionLifetimeSeconds ??= globalOptions.PooledConnectionLifetimeSeconds ?? HttpHandlerOptions.DefaultPooledConnectionLifetimeSeconds;
         options.UseCookieContainer ??= globalOptions.UseCookieContainer ?? false;
         options.UseCredentials ??= globalOptions.UseCredentials ?? false;
+        options.HideCredentials ??= globalOptions.HideCredentials ?? false;
         options.UseProxy ??= globalOptions.UseProxy ?? false;
         options.UseTracing ??= globalOptions.UseTracing ?? false;
         var useTracing = _tracer != null && options.UseTracing.Value;

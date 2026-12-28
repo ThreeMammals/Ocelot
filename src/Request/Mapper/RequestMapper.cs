@@ -13,6 +13,7 @@ public class RequestMapper : IRequestMapper
         HeaderNames.Host,
         HeaderNames.TransferEncoding
     };
+    private const string ProxyAuthorization = "Proxy-Authorization";
     private static readonly HashSet<string> ContentHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
         HeaderNames.ContentDisposition,
@@ -35,7 +36,7 @@ public class RequestMapper : IRequestMapper
             VersionPolicy = downstreamRoute.DownstreamHttpVersionPolicy,
         };
 
-        MapHeaders(request, requestMessage);
+        MapHeaders(request, requestMessage, downstreamRoute);
         return requestMessage;
     }
 
@@ -89,17 +90,31 @@ public class RequestMapper : IRequestMapper
     // TODO Review this method, request.GetEncodedUrl() could throw a NullReferenceException
     private static Uri MapUri(HttpRequest request) => new(request.GetEncodedUrl());
 
-    private static void MapHeaders(HttpRequest request, HttpRequestMessage requestMessage)
+    private static void MapHeaders(HttpRequest request, HttpRequestMessage requestMessage, DownstreamRoute downstreamRoute)
     {
         foreach (var header in request.Headers)
         {
-            if (IsSupportedHeader(header))
+            if (IsSupportedHeader(header, downstreamRoute))
             {
                 requestMessage.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
             }
         }
     }
 
-    private static bool IsSupportedHeader(KeyValuePair<string, StringValues> header) =>
-        !UnsupportedHeaders.Contains(header.Key);
+    private static bool IsSupportedHeader(KeyValuePair<string, StringValues> header, DownstreamRoute downstreamRoute)
+    {
+        if (UnsupportedHeaders.Contains(header.Key) ||
+            HeaderNames.ProxyAuthorization.Equals(header.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (downstreamRoute?.HttpHandlerOptions?.HideCredentials == true &&
+            HeaderNames.Authorization.Equals(header.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return true;
+    }
 }

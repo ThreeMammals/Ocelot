@@ -23,6 +23,7 @@ public class HttpHandlerOptions //: SocketsHttpHandler // TODO Think about using
         PooledConnectionLifeTime = TimeSpan.FromSeconds(from.PooledConnectionLifetimeSeconds ?? DefaultPooledConnectionLifetimeSeconds);
         UseCookieContainer = from.UseCookieContainer ?? false;
         UseCredentials = from.UseCredentials ?? false;
+        HideCredentials = from.HideCredentials ?? false;
         UseProxy = from.UseProxy ?? false;
         UseTracing = from.UseTracing ?? false;
     }
@@ -53,6 +54,10 @@ public class HttpHandlerOptions //: SocketsHttpHandler // TODO Think about using
     /// <see langword="true"/> if the default credentials are used; otherwise <see langword="false"/>. The default value is <see langword="false"/>.
     /// </value>
     public bool UseCredentials { get; init; }
+
+    /// <summary>Removes credential headers before forwarding the request downstream.</summary>
+    /// <remarks>When enabled, Authorization and Proxy-Authorization headers are not forwarded.</remarks>
+    public bool HideCredentials { get; init; }
 
     /// <summary>
     /// Specify is handler has to use a opentracing.
