@@ -82,7 +82,7 @@ public class HttpContextResponder : IHttpResponder
         await content.CopyToAsync(context.Response.Body, context.RequestAborted);
     }
 
-    public void SetAuthChallengeOnContext(HttpContext context, string challenge)
+    public void SetAuthChallengeOnContext(HttpContext context, StringValues challenge)
     {
         context.Response.Headers.WWWAuthenticate = challenge;
     }
