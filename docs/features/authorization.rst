@@ -16,6 +16,17 @@ This means if you have a route you want to authorize, you can add the following 
 In this example, when the :ref:`authorization-middleware` is called, Ocelot will check to see if the user has the claim type ``UserType`` and if the value of that claim is ``"registered"``.
 If it isn't then the user will not be authorized and the response will be `403 Forbidden`_.
 
+When a Bearer-authenticated user is missing one or more configured ``AllowedScopes``,
+Ocelot returns `403 Forbidden`_ and adds an insufficient-scope challenge:
+
+.. code-block:: http
+
+  HTTP/1.1 403 Forbidden
+  WWW-Authenticate: Bearer error="insufficient_scope", scope="required:scope"
+
+This challenge describes the required scopes.
+It does not change the fact that the request has already been authenticated.
+
 .. note::
   To require a claim type without restricting its value, configure its value as ``null``, ``""``, or whitespace-only.
   Ocelot treats this as the ASP.NET Core :class:`AuthorizationPolicyBuilder` `RequireClaim(claimType)`_ behavior: authorization succeeds only if the principal contains at least one claim of that type, regardless of the claim's value.
