@@ -103,6 +103,40 @@ public class AuthenticationMiddlewareTests : UnitTest
     [Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
     [Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580
     [Trait("PR", "1870")] // https://github.com/ThreeMammals/Ocelot/pull/1870
+    public async Task Should_challenge_the_failed_authentication_scheme()
+    {
+        // Arrange
+        var options = new AuthenticationOptions(null, new[] { "Fail", "Test" });
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(options)
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        GivenTheAuthenticationIsFail();
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), It.Is<string>(s => s.Equals("Test"))))
+            .Returns(Task.FromResult(AuthenticateResult.Fail("The user is not authenticated.")));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.WWWAuthenticate = "Bearer")
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        _authentication.Verify(
+            a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()),
+            Times.Once);
+        Assert.Equal("Bearer", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
+    [Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580
+    [Trait("PR", "1870")] // https://github.com/ThreeMammals/Ocelot/pull/1870
     public async Task Should_call_next_middleware_if_route_is_using_several_options_authentication_providers()
     {
         // Arrange

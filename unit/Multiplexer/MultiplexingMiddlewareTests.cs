@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 using Moq.Protected;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
@@ -165,6 +166,29 @@ public class MultiplexingMiddlewareTests : UnitTest
         // Assert
         _count.ShouldBe(2);
         AssertUsers(actualContext);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Invoke_CopiesAuthChallengeToDownstreamContexts()
+    {
+        // Arrange
+        var challenge = new StringValues(["Bearer", "Basic"]);
+        _httpContext.Items.SetAuthChallenge(challenge);
+        HttpContext actualContext = null;
+        _middleware = new MultiplexingMiddleware(NextMe, loggerFactory.Object, factory.Object);
+        Task NextMe(HttpContext context)
+        {
+            actualContext = context;
+            return Next(context);
+        }
+        GivenTheFollowing(GivenDefaultRoute(2));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.Equal(challenge, actualContext.Items.AuthChallenge());
     }
 
     [Fact]

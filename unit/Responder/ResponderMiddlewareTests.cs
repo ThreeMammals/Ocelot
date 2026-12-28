@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 using Ocelot.DownstreamRouteFinder.Finder;
+using Ocelot.Errors;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Responder;
@@ -68,5 +70,26 @@ public class ResponderMiddlewareTests : UnitTest
         // Assert
         _httpContext.Items.Errors().ShouldBeEmpty();
         _responder.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_restore_unauthenticated_challenge_values()
+    {
+        // Arrange
+        var challenge = new StringValues(["Bearer", "Basic"]);
+        _httpContext.Items.SetAuthChallenge(challenge);
+        _httpContext.Items.SetError(new UnauthenticatedError("Unauthenticated"));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(401);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetAuthChallengeOnContext(
+                _httpContext,
+                It.Is<StringValues>(value => value.Count == 2 && value[0] == "Bearer" && value[1] == "Basic")),
+            Times.Once);
     }
 }
