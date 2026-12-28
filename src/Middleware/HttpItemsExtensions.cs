@@ -47,8 +47,10 @@ public static class HttpItemsExtensions
     public static void SetAuthChallenge(this IDictionary<object, object> input, StringValues challenge)
         => input.Upsert(nameof(AuthChallenge), challenge);
 
-    public static StringValues AuthChallenge(this IDictionary<object, object> input)
-        => input.Get<StringValues>(nameof(AuthChallenge));
+    public static StringValues? AuthChallenge(this IDictionary<object, object> input)
+        => input.TryGetValue(nameof(AuthChallenge), out var challenge)
+            ? challenge as StringValues?
+            : null;
 
     public static void SetIInternalConfiguration(this IDictionary<object, object> input, IInternalConfiguration config)
     {
