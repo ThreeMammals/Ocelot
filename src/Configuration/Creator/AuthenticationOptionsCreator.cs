@@ -51,16 +51,16 @@ public class AuthenticationOptionsCreator : IAuthenticationOptionsCreator
     protected virtual AuthenticationOptions Merge(FileAuthenticationOptions options, FileAuthenticationOptions globalOptions)
     {
         options.AllowAnonymous ??= globalOptions.AllowAnonymous;
-        options.RequireHttps ??= globalOptions.RequireHttps;
-        options.BearerRealm ??= globalOptions.BearerRealm;
-        options.BearerErrorDescription ??= globalOptions.BearerErrorDescription;
-        options.BearerResourceMetadata ??= globalOptions.BearerResourceMetadata;
         options.AllowedScopes ??= globalOptions.AllowedScopes;
         options.AuthenticationProviderKey = options.AuthenticationProviderKey.IfEmpty(globalOptions.AuthenticationProviderKey);
         if (!(options.AuthenticationProviderKeys?.Length > 0)) // TODO IfEmpty ICollection
         {
             options.AuthenticationProviderKeys = globalOptions.AuthenticationProviderKeys ?? [];
         }
+        options.BearerErrorDescription ??= globalOptions.BearerErrorDescription;
+        options.BearerRealm ??= globalOptions.BearerRealm;
+        options.BearerResourceMetadata ??= globalOptions.BearerResourceMetadata;
+        options.RequireHttps ??= globalOptions.RequireHttps;
 
         return new(options);
     }

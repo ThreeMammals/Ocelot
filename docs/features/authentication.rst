@@ -44,12 +44,12 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   "AuthenticationOptions": {
     "AllowAnonymous": false, // nullable boolean
     "AllowedScopes": [], // array of strings
-    "RequireHttps": false, // reject credential-bearing requests over plain HTTP
-    "BearerRealm": "", // optional Bearer realm
-    "BearerErrorDescription": "", // optional description for invalid Bearer credentials
-    "BearerResourceMetadata": "", // optional OAuth protected resource metadata URL
     "AuthenticationProviderKey": "", // deprecated! -> use AuthenticationProviderKeys
-    "AuthenticationProviderKeys": [] // array of strings
+    "AuthenticationProviderKeys": [], // array of strings
+    "BearerErrorDescription": "", // optional description for invalid Bearer credentials
+    "BearerRealm": "", // optional Bearer realm
+    "BearerResourceMetadata": "", // optional OAuth protected resource metadata URL
+    "RequireHttps": false // reject credential-bearing requests over plain HTTP
   }
 
 .. list-table::
@@ -65,15 +65,6 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   * - ``AllowedScopes``
     - If specified, enables authorization based on the ``scope`` claim after successful authentication by a configured authentication provider.
       For more details, refer to the ":ref:`authentication-allowed-scopes`" section.
-  * - ``RequireHttps``
-    - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
-      Plain HTTP credential-bearing requests are rejected with ``403 Forbidden``.
-  * - ``BearerRealm``
-    - Optional realm parameter appended to Bearer challenges.
-  * - ``BearerErrorDescription``
-    - Optional description appended to invalid-token Bearer challenges.
-  * - ``BearerResourceMetadata``
-    - Optional RFC 9728 protected-resource metadata URL appended to Bearer challenges.
   * - ``AuthenticationProviderKey``
     - Maps a configured authentication provider, identified by a key (scheme), to a route that requires authentication.
       *Note: This option is deprecated—see the warning below.*
@@ -81,6 +72,15 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   * - ``AuthenticationProviderKeys``
     - Maps all configured authentication providers, identified by their schemes, to a route that requires authentication.
       For more details, refer to the ":ref:`Multiple Authentication Schemes <authentication-multiple>`" section.
+  * - ``BearerErrorDescription``
+    - Optional description appended to invalid-token Bearer challenges.
+  * - ``BearerRealm``
+    - Optional realm parameter appended to Bearer challenges.
+  * - ``BearerResourceMetadata``
+    - Optional RFC 9728 protected-resource metadata URL appended to Bearer challenges.
+  * - ``RequireHttps``
+    - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
+      Plain HTTP credential-bearing requests are rejected with ``403 Forbidden``.
 
 .. warning::
   The ``AuthenticationProviderKey`` option is deprecated in version `24.1`_! Use the ``AuthenticationProviderKeys`` array option instead.
