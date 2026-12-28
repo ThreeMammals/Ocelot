@@ -4,8 +4,34 @@ name: PR
 on: pull_request
 
 jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      is_fork: ${{ steps.config.outputs.is_fork }}
+      PR_WORKFLOW_ENABLE_MATRIX_BUILD: ${{ steps.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Read PR workflow configuration
+        id: config
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
+          REPOSITORY_VARIABLE: ${{ vars.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
+        run: |
+          if [[ "${HEAD_REPOSITORY}" != "" && "${HEAD_REPOSITORY}" != "${BASE_REPOSITORY}" ]]; then
+            echo "is_fork=true" >> "$GITHUB_OUTPUT"
+            PR_WORKFLOW_ENABLE_MATRIX_BUILD="$(jq -r '.PR_WORKFLOW_ENABLE_MATRIX_BUILD // empty' global.json)"
+          else
+            echo "is_fork=false" >> "$GITHUB_OUTPUT"
+            PR_WORKFLOW_ENABLE_MATRIX_BUILD="${REPOSITORY_VARIABLE}"
+          fi
+          echo "PR_WORKFLOW_ENABLE_MATRIX_BUILD=${PR_WORKFLOW_ENABLE_MATRIX_BUILD}" >> "$GITHUB_OUTPUT"
+          echo "PR_WORKFLOW_ENABLE_MATRIX_BUILD=${PR_WORKFLOW_ENABLE_MATRIX_BUILD}"
+
   build:
-    if: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD != '' }}
+    needs: config
+    if: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -14,13 +40,14 @@ jobs:
     runs-on: ${{ matrix.os }}-latest
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+      PRWORKFLOWENABLEMATRIXBUILD: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: SH-scripts
         id: scripts
         run: |
-          echo "PRWORKFLOWENABLEMATRIXBUILD=${{ vars.PRWORKFLOWENABLEMATRIXBUILD }}"
+          echo "PRWORKFLOWENABLEMATRIXBUILD=${PRWORKFLOWENABLEMATRIXBUILD}"
           chmod +x .github/steps/*.sh
           ls -l .github/steps/*.sh
           frm="${{ matrix.framework }}"
@@ -55,11 +82,11 @@ jobs:
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
 
   coverage:
-    name: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD != '' && 'coverage' || 'build-net11' }}
-    needs: build
+    name: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD != '' && 'coverage' || 'build-net11' }}
+    needs: [config, build]
     if: >-
       ${{ always() &&
-          (vars.PRWORKFLOWENABLEMATRIXBUILD == '' ||
+          (needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD == '' ||
            needs.build.result == 'success') }}
     runs-on: ubuntu-latest
     env:
@@ -69,7 +96,7 @@ jobs:
         uses: actions/checkout@v7
       - name: SH-scripts executable
         run: |
-          echo "PRWORKFLOWENABLEMATRIXBUILD=${{ vars.PRWORKFLOWENABLEMATRIXBUILD }}"
+          echo "PR_WORKFLOW_ENABLE_MATRIX_BUILD=${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}"
           chmod +x .github/steps/*.sh
           ls -l .github/steps/*.sh
       - name: Check .NET 11
@@ -104,7 +131,7 @@ jobs:
           dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
             --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
       - name: Acceptance Tests
-        if: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD == '' }}
+        if: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD == '' }}
         run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
       - name: Coverage files
         id: coverage
