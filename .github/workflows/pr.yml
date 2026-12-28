@@ -81,6 +81,8 @@ jobs:
         run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
       - name: Unit Tests
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
+      - name: Acceptance Tests
+        run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./acceptance/Ocelot.Acceptance.csproj
 
   coverage:
     name: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD != '' && 'coverage' || 'build-net11' }}
