@@ -163,6 +163,33 @@ public class AuthenticationMiddlewareTests : UnitTest
 
     [Fact]
     [Trait("PR", "1387")]
+    public async Task Should_store_missing_reason_for_no_authenticate_result()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Test"]))
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), "Test"))
+            .Returns(Task.FromResult(AuthenticateResult.NoResult()));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.WWWAuthenticate = "Test")
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.Equal("Test", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
     public async Task Should_challenge_all_failed_authentication_schemes()
     {
         // Arrange
@@ -257,6 +284,287 @@ public class AuthenticationMiddlewareTests : UnitTest
         Assert.Equal(
             "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"",
             _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_challenge_from_single_scheme_property()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Test"]))
+            .Build();
+        var status = AuthenticateResult.Fail(
+            "No credentials",
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                ["AuthenticationScheme"] = "Test",
+            }));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.WWWAuthenticate = "Test")
+            .Returns(Task.CompletedTask);
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(_httpContext, route, status);
+
+        // Assert
+        Assert.Equal("Test", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_challenge_when_no_scheme_is_available()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions())
+            .Build();
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(
+            _httpContext,
+            route,
+            AuthenticateResult.Fail("No credentials"));
+
+        // Assert
+        Assert.Equal(default, _httpContext.Items.AuthChallenge());
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [Trait("PR", "1387")]
+    public async Task Should_check_require_https_credential_header_branches(
+        bool requireHttps,
+        bool hasAuthorization)
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                RequireHttps = requireHttps,
+            })
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _httpContext.Request.Scheme = "http";
+        if (hasAuthorization)
+        {
+            _httpContext.Request.Headers.Append(HeaderNames.Authorization, "Bearer secret");
+        }
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), "Bearer"))
+            .Returns(Task.FromResult(AuthenticateResult.Fail("No bearer token")));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.Equal(
+            requireHttps && hasAuthorization,
+            _httpContext.Items.Errors().Any(e => e is SecurityError));
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_reject_proxy_authorization_over_plain_http()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                RequireHttps = true,
+            })
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _httpContext.Request.Scheme = "http";
+        _httpContext.Request.Headers.Append("Proxy-Authorization", "Basic secret");
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.IsType<SecurityError>(_httpContext.Items.Errors().Single());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task AuthenticateAsync_Should_handle_route_without_schemes()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions())
+            .Build();
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        var result = await middleware.AuthenticateAsync(_httpContext, route);
+
+        // Assert
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task ConfigureBearerChallenge_Should_handle_status_without_properties()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                BearerRealm = "api.ocelot.net",
+            })
+            .Build();
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.WWWAuthenticate = "Bearer realm=\"api.ocelot.net\"")
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await middleware.ChallengeAsync(
+            _httpContext,
+            route,
+            AuthenticateResult.Fail("Invalid credentials"));
+
+        // Assert
+        Assert.Equal("Bearer realm=\"api.ocelot.net\"", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_add_bearer_parameters_when_none_are_configured()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"]))
+            .Build();
+        var status = AuthenticateResult.Fail(
+            "Missing credentials",
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                ["AuthenticationSchemes"] = "Bearer",
+                ["AuthenticationFailureReason"] = "missing",
+            }));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(_httpContext, route, status);
+
+        // Assert
+        Assert.Equal("Bearer", _httpContext.Response.Headers.WWWAuthenticate.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_preserve_non_bearer_challenges_when_bearer_parameters_are_configured()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer", "Basic"])
+            {
+                BearerRealm = "api.ocelot.net",
+            })
+            .Build();
+        var status = AuthenticateResult.Fail(
+            "Invalid credentials",
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                ["AuthenticationSchemes"] = "Basic",
+                ["AuthenticationFailureReason"] = "invalid",
+            }));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Basic", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic realm=\"api\""))
+            .Returns(Task.CompletedTask);
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(_httpContext, route, status);
+
+        // Assert
+        Assert.Equal("Basic realm=\"api\"", _httpContext.Response.Headers.WWWAuthenticate.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_duplicate_existing_bearer_parameters()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                BearerRealm = "api.ocelot.net",
+            })
+            .Build();
+        var status = AuthenticateResult.Fail(
+            "Invalid credentials",
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                ["AuthenticationSchemes"] = "Bearer",
+                ["AuthenticationFailureReason"] = "invalid",
+            }));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.WWWAuthenticate = "Bearer realm=\"api.ocelot.net\"")
+            .Returns(Task.CompletedTask);
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(_httpContext, route, status);
+
+        // Assert
+        Assert.Equal(
+            "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\"",
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_escape_bearer_challenge_parameters()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                BearerRealm = "api\\\"ocelot",
+                BearerResourceMetadata = "https://api.ocelot.net/a\"b",
+            })
+            .Build();
+        var status = AuthenticateResult.Fail(
+            "Missing credentials",
+            new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                ["AuthenticationSchemes"] = "Bearer",
+                ["AuthenticationFailureReason"] = "missing",
+            }));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        var middleware = new TestableAuthenticationMiddleware(_next, _factory.Object);
+
+        // Act
+        await middleware.ChallengeAsync(_httpContext, route, status);
+
+        // Assert
+        Assert.Equal(
+            "Bearer realm=\"api\\\\\\\"ocelot\", resource_metadata=\"https://api.ocelot.net/a\\\"b\"",
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]
@@ -604,5 +912,24 @@ public class AuthenticationMiddlewareTests : UnitTest
         Assert.False(_isNextCalled);
         ThenTheUserIsNotAuthenticated();
         Assert.IsType<UnauthenticatedError>(Assert.Single(_httpContext.Items.Errors()));
+    }
+
+    private sealed class TestableAuthenticationMiddleware : AuthenticationMiddleware
+    {
+        public TestableAuthenticationMiddleware(RequestDelegate next, IOcelotLoggerFactory loggerFactory)
+            : base(next, loggerFactory)
+        {
+        }
+
+        public new Task ChallengeAsync(
+            HttpContext context,
+            DownstreamRoute route,
+            AuthenticateResult status)
+            => base.ChallengeAsync(context, route, status);
+
+        public new Task<AuthenticateResult> AuthenticateAsync(
+            HttpContext context,
+            DownstreamRoute route)
+            => base.AuthenticateAsync(context, route);
     }
 }

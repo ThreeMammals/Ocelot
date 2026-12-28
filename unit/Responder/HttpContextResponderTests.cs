@@ -128,6 +128,123 @@ public class HttpContextResponderTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1387")]
+    public void Should_not_set_empty_gateway_www_authenticate_challenge()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+
+        // Act
+        _responder.SetAuthChallengeOnContext(httpContext, new Microsoft.Extensions.Primitives.StringValues());
+
+        // Assert
+        httpContext.Response.Headers.WWWAuthenticate.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_not_append_empty_downstream_www_authenticate_header()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        var response = new DownstreamResponse(
+            new StringContent(string.Empty),
+            HttpStatusCode.Unauthorized,
+            new List<KeyValuePair<string, IEnumerable<string>>>
+            {
+                new(HeaderNames.WWWAuthenticate, []),
+            },
+            "unauthorized");
+
+        // Act
+        Should.NotThrow(() =>
+            _responder.SetResponseOnHttpContext(httpContext, response).GetAwaiter().GetResult());
+
+        // Assert
+        httpContext.Response.Headers.WWWAuthenticate.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_not_change_status_when_response_has_started()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        var feature = new Mock<IHttpResponseFeature>();
+        feature.SetupGet(x => x.HasStarted).Returns(true);
+        feature.SetupGet(x => x.StatusCode).Returns(StatusCodes.Status200OK);
+        httpContext.Features.Set(feature.Object);
+        httpContext.Response.StatusCode = StatusCodes.Status200OK;
+
+        // Act
+        _responder.SetErrorResponseOnContext(httpContext, StatusCodes.Status401Unauthorized);
+
+        // Assert
+        httpContext.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_replace_existing_response_header()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.Headers.Append("test", "existing");
+        var response = new DownstreamResponse(
+            new StringContent(string.Empty),
+            HttpStatusCode.OK,
+            new List<KeyValuePair<string, IEnumerable<string>>>
+            {
+                new("test", ["downstream"]),
+            },
+            "some reason");
+
+        // Act
+        await _responder.SetResponseOnHttpContext(httpContext, response);
+
+        // Assert
+        httpContext.Response.Headers["test"].ToArray().ShouldBe(["existing"]);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_write_not_modified_response_content()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        var response = new DownstreamResponse(
+            new StringContent("ignored"),
+            HttpStatusCode.NotModified,
+            new List<KeyValuePair<string, IEnumerable<string>>>(),
+            "not modified");
+
+        // Act
+        await _responder.SetResponseOnHttpContext(httpContext, response);
+
+        // Assert
+        httpContext.Response.StatusCode.ShouldBe(StatusCodes.Status304NotModified);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_write_zero_length_response_content()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        var response = new DownstreamResponse(
+            new StringContent(string.Empty),
+            HttpStatusCode.OK,
+            new List<KeyValuePair<string, IEnumerable<string>>>(),
+            "ok");
+
+        // Act
+        await _responder.SetResponseOnHttpContext(httpContext, response);
+
+        // Assert
+        httpContext.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+    }
+
+    [Fact]
     public async Task Should_add_reason_phrase()
     {
         // Arrange

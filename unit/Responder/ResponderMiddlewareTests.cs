@@ -8,6 +8,7 @@ using Ocelot.Errors;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Responder;
+using Ocelot.RateLimiting;
 
 namespace Ocelot.UnitTests.Responder;
 
@@ -121,5 +122,89 @@ public class ResponderMiddlewareTests : UnitTest
                     value.Count == 1 &&
                     value[0] == "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"")),
             Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_apply_quota_downstream_response()
+    {
+        // Arrange
+        using var downstream = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        _httpContext.Items.UpsertDownstreamResponse(new DownstreamResponse(downstream));
+        _httpContext.Items.SetError(new QuotaExceededError("Quota exceeded", 429));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(429);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetErrorResponseOnContext(
+                _httpContext,
+                It.Is<DownstreamResponse>(response => response.StatusCode == HttpStatusCode.TooManyRequests)),
+            Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_add_insufficient_scope_challenge_without_bearer_scheme()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                ["read:items"],
+                ["Basic"]))
+            .Build();
+        _httpContext.Items.UpsertDownstreamRoute(route);
+        _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(403);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetAuthChallengeOnContext(It.IsAny<HttpContext>(), It.IsAny<StringValues>()),
+            Times.Never);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_add_insufficient_scope_challenge_without_required_scopes()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                [],
+                ["Bearer"]))
+            .Build();
+        _httpContext.Items.UpsertDownstreamRoute(route);
+        _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(403);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetAuthChallengeOnContext(It.IsAny<HttpContext>(), It.IsAny<StringValues>()),
+            Times.Never);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_not_add_insufficient_scope_challenge_without_route()
+    {
+        // Arrange
+        _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(403);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetAuthChallengeOnContext(It.IsAny<HttpContext>(), It.IsAny<StringValues>()),
+            Times.Never);
     }
 }
