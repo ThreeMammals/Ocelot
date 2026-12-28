@@ -134,6 +134,32 @@ public class AuthenticationMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_add_fallback_challenge_when_authentication_handler_does_not()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"]))
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), "Bearer"))
+            .Returns(Task.FromResult(AuthenticateResult.Fail("No bearer token")));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.Equal("Bearer", _httpContext.Response.Headers.WWWAuthenticate.ToString());
+        Assert.Equal("Bearer", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
     [Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
     [Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580
     [Trait("PR", "1870")] // https://github.com/ThreeMammals/Ocelot/pull/1870

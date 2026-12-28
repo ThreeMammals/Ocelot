@@ -116,17 +116,22 @@ public class AuthenticationMiddleware : OcelotMiddleware
     protected virtual async Task ChallengeAsync(HttpContext context, DownstreamRoute route, AuthenticateResult status)
     {
         // Perform a challenge. This populates the WWW-Authenticate header on the response
-        if (status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var scheme) != true ||
-            scheme.IsEmpty())
+        var scheme = status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var failedScheme) == true
+            ? failedScheme
+            : route.AuthenticationOptions.AuthenticationProviderKeys.FirstOrDefault(s => s.IsNotEmpty());
+        if (scheme.IsEmpty())
         {
             return;
         }
         await context.ChallengeAsync(scheme);
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
-        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
+        if (!context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate) ||
+            wwwAuthenticate.Count == 0)
         {
-            context.Items.SetAuthChallenge(wwwAuthenticate);
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, scheme);
+            wwwAuthenticate = scheme;
         }
+        context.Items.SetAuthChallenge(wwwAuthenticate);
     }
 }
