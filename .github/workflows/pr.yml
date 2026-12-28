@@ -38,6 +38,9 @@ jobs:
         os: [ubuntu, macos, windows]
         framework: [net11] # [net10, net11]
     runs-on: ${{ matrix.os }}-latest
+    defaults:
+      run:
+        shell: bash
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
