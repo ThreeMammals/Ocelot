@@ -143,8 +143,8 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
 
     [Theory]
     [Trait("PR", "1387")]
-    [InlineData("Basic", "Bearer", "Basic realm=\"api.ocelot.net\";Bearer error=\"invalid_token\"")]
-    [InlineData("Bearer", "Custom", "Bearer error=\"invalid_token\";Custom")]
+    [InlineData("Basic", "Bearer", "Basic realm=\"api.ocelot.net\",Bearer error=\"invalid_token\"")]
+    [InlineData("Bearer", "Custom", "Bearer error=\"invalid_token\",Custom")]
     public async Task Should_return_multiple_401_www_authenticate_challenges(
         string firstScheme,
         string secondScheme,
