@@ -235,9 +235,9 @@ public class AuthenticationMiddlewareTests : UnitTest
         var route = new DownstreamRouteBuilder()
             .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
             {
-                BearerRealm = "api.example.com",
+                BearerRealm = "api.ocelot.net",
                 BearerErrorDescription = "The access token is invalid",
-                BearerResourceMetadata = "https://api.example.com/.well-known/oauth-protected-resource",
+                BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource",
             })
             .WithUpstreamHttpMethod([HttpMethods.Get])
             .Build();
@@ -255,7 +255,7 @@ public class AuthenticationMiddlewareTests : UnitTest
 
         // Assert
         Assert.Equal(
-            "Bearer realm=\"api.example.com\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.example.com/.well-known/oauth-protected-resource\"",
+            "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"",
             _httpContext.Items.AuthChallenge().ToString());
     }
 

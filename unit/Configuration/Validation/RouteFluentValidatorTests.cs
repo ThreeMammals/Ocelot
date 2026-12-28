@@ -282,7 +282,7 @@ public class RouteFluentValidatorTests : UnitTest
 
         // Assert
         result.IsValid.ShouldBeFalse();
-        result.ThenTheErrorsContains("AuthenticationOptions: AllowAnonymous:False,AllowedScopes:[],AuthenticationProviderKey:'JwtLads',AuthenticationProviderKeys:[] is unsupported authentication provider");
+        result.ThenTheErrorsContains("AuthenticationOptions: AllowAnonymous:False,AllowedScopes:[],AuthenticationProviderKey:'JwtLads',AuthenticationProviderKeys:[],BearerErrorDescription:'',BearerRealm:'',BearerResourceMetadata:'',RequireHttps:False is unsupported authentication provider");
     }
 
     [Fact]
