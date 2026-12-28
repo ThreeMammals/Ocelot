@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
+using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 
 namespace Ocelot.Acceptance.Authentication;
@@ -275,5 +276,130 @@ public sealed class AuthenticationTests : AuthSteps
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
         ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"invalid_token\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_preserve_origin_www_authenticate_headers()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, allowAnonymous: true);
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        GivenThereIsAServiceRunningOn(port, "/", async context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic realm=\"origin\"");
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer realm=\"origin\"");
+            await context.Response.WriteAsync(string.Empty, context.RequestAborted);
+        });
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(
+            HeaderNames.WWWAuthenticate,
+            "Basic realm=\"origin\",Bearer realm=\"origin\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_return_configured_bearer_challenge_parameters()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.BearerRealm = "api.ocelot.net";
+        route.AuthenticationOptions.BearerErrorDescription = "The access token is invalid";
+        route.AuthenticationOptions.BearerResourceMetadata =
+            "https://api.ocelot.net/.well-known/oauth-protected-resource";
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        GivenIHaveAddedATokenToMyRequest(null);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(
+            HeaderNames.WWWAuthenticate,
+            "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_return_bearer_insufficient_scope_challenge()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, scopes: ["required"]);
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService(["required"], CancelMe);
+        await GivenIHaveAToken("read");
+        GivenIHaveAddedATokenToMyRequest();
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+        ThenTheResponseHeaderIs(
+            HeaderNames.WWWAuthenticate,
+            "Bearer error=\"insufficient_scope\", scope=\"required\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_hide_credentials_when_configured()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, allowAnonymous: true);
+        route.HttpHandlerOptions = new FileHttpHandlerOptions
+        {
+            HideCredentials = true,
+        };
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAServiceRunningOn(port, "/", async context =>
+        {
+            var authorization = context.Request.Headers.ContainsKey(HeaderNames.Authorization);
+            var proxyAuthorization = context.Request.Headers.ContainsKey("Proxy-Authorization");
+            await context.Response.WriteAsync(
+                $"Authorization={authorization};Proxy-Authorization={proxyAuthorization}",
+                context.RequestAborted);
+        });
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        ocelotClient.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "secret");
+        ocelotClient.DefaultRequestHeaders.TryAddWithoutValidation("Proxy-Authorization", "Basic proxy-secret");
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync(
+            "Authorization=False;Proxy-Authorization=False");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_reject_credentials_over_plain_http_when_required()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.RequireHttps = true;
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        ocelotClient.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "secret");
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
     }
 }
