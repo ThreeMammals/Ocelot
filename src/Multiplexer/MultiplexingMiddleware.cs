@@ -79,7 +79,6 @@ public class MultiplexingMiddleware : OcelotMiddleware
     protected virtual Task ProcessSingleRouteAsync(HttpContext context, DownstreamRoute route)
     {
         context.Items.UpsertDownstreamRoute(route);
-        context.Items.SetAuthChallenge(/*finished*/context.Items.AuthChallenge()); // TODO: What was meant? Reforward the downstream challenge back to upstream?
         return _next.Invoke(context);
     }
 
@@ -193,6 +192,11 @@ public class MultiplexingMiddleware : OcelotMiddleware
         target.Items.Add(RequestIdString, source.Items[RequestIdString]);
         target.Items.SetIInternalConfiguration(source.Items.IInternalConfiguration());
         target.Items.UpsertTemplatePlaceholderNameAndValues(placeholders ?? source.Items.TemplatePlaceholderNameAndValues());
+        var challenge = source.Items.AuthChallenge();
+        if (challenge.Count > 0)
+        {
+            target.Items.SetAuthChallenge(challenge);
+        }
     }
 
     /// <summary>
@@ -246,6 +250,14 @@ public class MultiplexingMiddleware : OcelotMiddleware
     {
         if (route.DownstreamRoute.Count == 1)
             return Task.CompletedTask;
+
+        var challenge = contexts
+            .Select(c => c.Items.AuthChallenge())
+            .FirstOrDefault(value => value.Count > 0);
+        if (challenge.Count > 0)
+        {
+            context.Items.SetAuthChallenge(challenge);
+        }
 
         // Ensure each context retains its correct aggregate key for proper response mapping
         if (route.DownstreamRouteConfig?.Count > 0)
