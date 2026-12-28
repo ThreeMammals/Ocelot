@@ -17,6 +17,8 @@ Welcome
 .. _10.0.404: https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 .. _2352: https://github.com/ThreeMammals/Ocelot/issues/2352
 .. _2428: https://github.com/ThreeMammals/Ocelot/issues/2428
+.. _1387: https://github.com/ThreeMammals/Ocelot/pull/1387
+.. _@KeesV: https://github.com/KeesV
 
 .. Welcome to the Ocelot `25.0`_ documentation!
 
@@ -140,6 +142,28 @@ To be added...
   while :class:`DistributedCacheStickySessionStorage` provides an :class:`IDistributedCache` implementation with a stable serialized payload.
   Custom implementations can be registered through ``AddStickySessionStorage<T>()`` and ``AddOcelotStickySessionStorage<T>()``,
   with long-name aliases available for both :class:`IOcelotBuilder` and :class:`IServiceCollection`.
+
+* :doc:`../features/authentication`: The :ref:`WWW-Authenticate Header <authentication-www-authenticate>` feature was implemented by `@KeesV`_ in pull request `1387`_.
+
+  Ocelot preserves origin challenge headers, emits gateway challenge headers for authentication failures,
+  supports multiple authentication schemes, and provides route/global Bearer realm, error description,
+  resource metadata, HTTPS requirement, and downstream credential-hiding options.
+  Insufficient-scope authorization failures can return a Bearer challenge with the configured required scopes.
+
+  The implementation involved cascading updates to the following Ocelot features:
+
+  * :doc:`../features/configuration`: Authentication and HTTP-handler configuration models now support
+    ``BearerRealm``, ``BearerErrorDescription``, ``BearerResourceMetadata``, ``RequireHttps``, and ``HideCredentials``.
+
+  * :doc:`../features/aggregation`: Auth challenge values are forwarded across multiplexed downstream contexts
+    and preserved in the final aggregated upstream response.
+
+  * :doc:`../features/request-proxying`: Request forwarding now always removes ``Proxy-Authorization``.
+    When ``HideCredentials`` is enabled, ``Authorization`` is also removed before forwarding the downstream request.
+
+  * :doc:`../features/responder`: :class:`IHttpResponder` gained ``SetAuthChallengeOnContext`` and
+    :class:`HttpContextResponder` now writes challenge values to the upstream response.
+    This is an interface-breaking change for custom implementations of :class:`IHttpResponder`.
 
 🆙 What's Updated?
 --------------------

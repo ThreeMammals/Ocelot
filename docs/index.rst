@@ -63,6 +63,7 @@ We adhere to a :doc:`../building/devprocess` which is a part of :doc:`../buildin
     features/qualityofservice
     features/ratelimiting
     features/request-proxying
+    features/responder
     features/routing
     features/dynamic-routing
     features/security
