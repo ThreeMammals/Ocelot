@@ -45,6 +45,9 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
     "AllowAnonymous": false, // nullable boolean
     "AllowedScopes": [], // array of strings
     "RequireHttps": false, // reject credential-bearing requests over plain HTTP
+    "BearerRealm": "", // optional Bearer realm
+    "BearerErrorDescription": "", // optional description for invalid Bearer credentials
+    "BearerResourceMetadata": "", // optional OAuth protected resource metadata URL
     "AuthenticationProviderKey": "", // deprecated! -> use AuthenticationProviderKeys
     "AuthenticationProviderKeys": [] // array of strings
   }
@@ -65,6 +68,12 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   * - ``RequireHttps``
     - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
       Plain HTTP credential-bearing requests are rejected with ``403 Forbidden``.
+  * - ``BearerRealm``
+    - Optional realm parameter appended to Bearer challenges.
+  * - ``BearerErrorDescription``
+    - Optional description appended to invalid-token Bearer challenges.
+  * - ``BearerResourceMetadata``
+    - Optional RFC 9728 protected-resource metadata URL appended to Bearer challenges.
   * - ``AuthenticationProviderKey``
     - Maps a configured authentication provider, identified by a key (scheme), to a route that requires authentication.
       *Note: This option is deprecated—see the warning below.*

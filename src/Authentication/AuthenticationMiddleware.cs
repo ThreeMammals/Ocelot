@@ -15,6 +15,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
     private readonly RequestDelegate _next;
     private const string AuthenticationSchemeProperty = "AuthenticationScheme";
     private const string AuthenticationSchemesProperty = "AuthenticationSchemes";
+    private const string AuthenticationFailureReasonProperty = "AuthenticationFailureReason";
 
     public AuthenticationMiddleware(RequestDelegate next, IOcelotLoggerFactory loggerFactory)
         : base(loggerFactory.CreateLogger<AuthenticationMiddleware>())
@@ -96,7 +97,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
             catch (Exception e)
             {
                 failedSchemes.Add(scheme);
-                result = AuthenticateResult.Fail(e, CreateAuthenticationProperties(scheme));
+                result = AuthenticateResult.Fail(e, CreateAuthenticationProperties(scheme, "invalid"));
                 Logger.LogWarning(() =>
                     $"Unable to authenticate the client for route '{route.Name()}' using the {scheme} authentication scheme due to error: {e.Message}");
             }
@@ -112,17 +113,19 @@ public class AuthenticationMiddleware : OcelotMiddleware
 
     private static AuthenticateResult AddAuthenticationScheme(AuthenticateResult result, string scheme)
     {
-        var properties = CreateAuthenticationProperties(scheme);
+        var reason = result?.None == true ? "missing" : "invalid";
+        var properties = CreateAuthenticationProperties(scheme, reason);
         return result?.Failure != null
             ? AuthenticateResult.Fail(result.Failure, properties)
             : AuthenticateResult.Fail("No authentication result", properties);
     }
 
-    private static AuthenticationProperties CreateAuthenticationProperties(string scheme)
+    private static AuthenticationProperties CreateAuthenticationProperties(string scheme, string reason = "invalid")
     {
         var properties = new AuthenticationProperties();
         properties.Items[AuthenticationSchemeProperty] = scheme;
         properties.Items[AuthenticationSchemesProperty] = scheme;
+        properties.Items[AuthenticationFailureReasonProperty] = reason;
         return properties;
     }
 
@@ -137,6 +140,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         {
             properties.Items[AuthenticationSchemeProperty] = failedSchemes[^1];
             properties.Items[AuthenticationSchemesProperty] = string.Join("\n", failedSchemes);
+            properties.Items[AuthenticationFailureReasonProperty] = "invalid";
         }
         return properties;
     }
@@ -164,6 +168,8 @@ public class AuthenticationMiddleware : OcelotMiddleware
                 context.Response.Headers.Append(HeaderNames.WWWAuthenticate, scheme);
             }
         }
+
+        ConfigureBearerChallenge(context, route, status);
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
         if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
@@ -201,4 +207,72 @@ public class AuthenticationMiddleware : OcelotMiddleware
             .OrderBy(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ToArray();
     }
+
+    private static void ConfigureBearerChallenge(HttpContext context, DownstreamRoute route, AuthenticateResult status)
+    {
+        var bearerConfigured = route.AuthenticationOptions.AuthenticationProviderKeys
+            .Any(s => s.Equals("Bearer", StringComparison.OrdinalIgnoreCase));
+        if (!bearerConfigured ||
+            !context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var challenges))
+        {
+            return;
+        }
+
+        var invalid = status.Properties?.Items.TryGetValue(AuthenticationFailureReasonProperty, out var reason) == true &&
+            reason == "invalid";
+        var options = route.AuthenticationOptions;
+        var parameters = new List<string>();
+        if (options.BearerRealm.IsNotEmpty())
+        {
+            parameters.Add($"realm=\"{EscapeChallengeParameter(options.BearerRealm)}\"");
+        }
+        if (invalid)
+        {
+            parameters.Add("error=\"invalid_token\"");
+        }
+        if (invalid && options.BearerErrorDescription.IsNotEmpty())
+        {
+            parameters.Add($"error_description=\"{EscapeChallengeParameter(options.BearerErrorDescription)}\"");
+        }
+        if (options.BearerResourceMetadata.IsNotEmpty())
+        {
+            parameters.Add($"resource_metadata=\"{EscapeChallengeParameter(options.BearerResourceMetadata)}\"");
+        }
+        if (parameters.Count == 0)
+        {
+            return;
+        }
+
+        var configured = challenges
+            .Where(c => c.IsNotEmpty())
+            .Select(challenge =>
+            {
+                if (!challenge.TrimStart().StartsWith("Bearer", StringComparison.OrdinalIgnoreCase))
+                {
+                    return challenge;
+                }
+
+                var value = challenge.Trim();
+                foreach (var parameter in parameters)
+                {
+                    var name = parameter[..parameter.IndexOf('=')];
+                    if (value.Contains(name + "=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var separator = value.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
+                        ? " "
+                        : ", ";
+                    value = value + separator + parameter;
+                }
+                return value;
+            })
+            .ToArray();
+        context.Response.Headers[HeaderNames.WWWAuthenticate] = new StringValues(configured);
+    }
+
+    private static string EscapeChallengeParameter(string value)
+        => value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal);
 }

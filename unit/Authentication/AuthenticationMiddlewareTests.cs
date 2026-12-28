@@ -192,7 +192,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         // Assert
         var challenge = _httpContext.Items.AuthChallenge();
         Assert.Contains("Basic realm=\"api\"", challenge.ToArray());
-        Assert.Contains("Bearer realm=\"api\"", challenge.ToArray());
+        Assert.Contains("Bearer realm=\"api\", error=\"invalid_token\"", challenge.ToArray());
         _authentication.Verify(
             a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()),
             Times.Once);
@@ -223,8 +223,40 @@ public class AuthenticationMiddlewareTests : UnitTest
         await WhenICallTheMiddleware();
 
         // Assert
-        Assert.Equal("Bearer", _httpContext.Response.Headers.WWWAuthenticate.ToString());
-        Assert.Equal("Bearer", _httpContext.Items.AuthChallenge().ToString());
+        Assert.Equal("Bearer error=\"invalid_token\"", _httpContext.Response.Headers.WWWAuthenticate.ToString());
+        Assert.Equal("Bearer error=\"invalid_token\"", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_configure_bearer_challenge_parameters()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer"])
+            {
+                BearerRealm = "api.example.com",
+                BearerErrorDescription = "The access token is invalid",
+                BearerResourceMetadata = "https://api.example.com/.well-known/oauth-protected-resource",
+            })
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), "Bearer"))
+            .Returns(Task.FromResult(AuthenticateResult.Fail("Invalid bearer token")));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.Equal(
+            "Bearer realm=\"api.example.com\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.example.com/.well-known/oauth-protected-resource\"",
+            _httpContext.Items.AuthChallenge().ToString());
     }
 
     [Fact]
