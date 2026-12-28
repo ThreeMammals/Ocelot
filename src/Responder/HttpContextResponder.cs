@@ -84,7 +84,7 @@ public class HttpContextResponder : IHttpResponder
 
     public void SetAuthChallengeOnContext(HttpContext context, StringValues challenge)
     {
-        context.Response.Headers.WWWAuthenticate = challenge;
+        AppendHeader(context, HeaderNames.WWWAuthenticate, challenge);
     }
 
     private static void SetStatusCode(HttpContext context, int statusCode)
@@ -97,11 +97,25 @@ public class HttpContextResponder : IHttpResponder
 
     private static void AddHeaderIfDoesntExist(HttpContext context, Header httpResponseHeader)
     {
+        if (HeaderNames.WWWAuthenticate.Equals(httpResponseHeader.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            AppendHeader(context, httpResponseHeader.Key, new StringValues(httpResponseHeader.Values.ToArray()));
+            return;
+        }
+
         if (!context.Response.Headers.ContainsKey(httpResponseHeader.Key))
         {
             context.Response.Headers.Append(
                 httpResponseHeader.Key,
                 new StringValues(httpResponseHeader.Values.ToArray()));
+        }
+    }
+
+    private static void AppendHeader(HttpContext context, string name, StringValues values)
+    {
+        if (!StringValues.IsNullOrEmpty(values))
+        {
+            context.Response.Headers.Append(name, values);
         }
     }
 }

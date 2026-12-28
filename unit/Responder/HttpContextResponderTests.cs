@@ -90,6 +90,45 @@ public class HttpContextResponderTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_append_downstream_www_authenticate_headers()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer");
+        var response = new DownstreamResponse(new StringContent(string.Empty), HttpStatusCode.Unauthorized,
+            new List<KeyValuePair<string, IEnumerable<string>>>
+            {
+                new(HeaderNames.WWWAuthenticate, ["Basic"]),
+            }, "unauthorized");
+
+        // Act
+        await _responder.SetResponseOnHttpContext(httpContext, response);
+
+        // Assert
+        var values = httpContext.Response.Headers.WWWAuthenticate;
+        Assert.Contains("Bearer", values.ToArray());
+        Assert.Contains("Basic", values.ToArray());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_append_gateway_www_authenticate_challenge()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer");
+
+        // Act
+        _responder.SetAuthChallengeOnContext(httpContext, new Microsoft.Extensions.Primitives.StringValues("Basic"));
+
+        // Assert
+        var values = httpContext.Response.Headers.WWWAuthenticate;
+        Assert.Contains("Bearer", values.ToArray());
+        Assert.Contains("Basic", values.ToArray());
+    }
+
+    [Fact]
     public async Task Should_add_reason_phrase()
     {
         // Arrange
