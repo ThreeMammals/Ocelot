@@ -52,6 +52,9 @@ public class AuthenticationOptionsCreator : IAuthenticationOptionsCreator
     {
         options.AllowAnonymous ??= globalOptions.AllowAnonymous;
         options.RequireHttps ??= globalOptions.RequireHttps;
+        options.BearerRealm ??= globalOptions.BearerRealm;
+        options.BearerErrorDescription ??= globalOptions.BearerErrorDescription;
+        options.BearerResourceMetadata ??= globalOptions.BearerResourceMetadata;
         options.AllowedScopes ??= globalOptions.AllowedScopes;
         options.AuthenticationProviderKey = options.AuthenticationProviderKey.IfEmpty(globalOptions.AuthenticationProviderKey);
         if (!(options.AuthenticationProviderKeys?.Length > 0)) // TODO IfEmpty ICollection

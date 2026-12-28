@@ -16,6 +16,9 @@ public class FileAuthenticationOptions
         AllowAnonymous = options.AllowAnonymous;
         AllowedScopes = options.AllowedScopes is null ? null : new(options.AllowedScopes);
         RequireHttps = options.RequireHttps;
+        BearerRealm = options.BearerRealm;
+        BearerErrorDescription = options.BearerErrorDescription;
+        BearerResourceMetadata = options.BearerResourceMetadata;
         AuthenticationProviderKey = options.AuthenticationProviderKey;
         AuthenticationProviderKeys = new string[options.AuthenticationProviderKeys.Length];
         Array.Copy(options.AuthenticationProviderKeys, AuthenticationProviderKeys, options.AuthenticationProviderKeys.Length);
@@ -29,6 +32,9 @@ public class FileAuthenticationOptions
 
     /// <summary>Requires HTTPS when credentials are present on an authenticated route.</summary>
     public bool? RequireHttps { get; set; }
+    public string BearerRealm { get; set; }
+    public string BearerErrorDescription { get; set; }
+    public string BearerResourceMetadata { get; set; }
 
     [Obsolete("Use AuthenticationProviderKeys instead of AuthenticationProviderKey! Note that AuthenticationProviderKey will be removed in version 25.0!")]
     public string AuthenticationProviderKey { get; set; }

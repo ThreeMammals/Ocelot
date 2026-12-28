@@ -9,6 +9,9 @@ public sealed class AuthenticationOptions
     {
         AllowAnonymous = false;
         RequireHttps = false;
+        BearerRealm = null;
+        BearerErrorDescription = null;
+        BearerResourceMetadata = null;
         AllowedScopes = new();
         AuthenticationProviderKeys = Array.Empty<string>();
     }
@@ -17,6 +20,9 @@ public sealed class AuthenticationOptions
     {
         AllowAnonymous = options.AllowAnonymous ?? false;
         RequireHttps = options.RequireHttps ?? false;
+        BearerRealm = options.BearerRealm;
+        BearerErrorDescription = options.BearerErrorDescription;
+        BearerResourceMetadata = options.BearerResourceMetadata;
         AllowedScopes = options.AllowedScopes ?? new();
         AuthenticationProviderKeys = Merge(options.AuthenticationProviderKey, options.AuthenticationProviderKeys ?? Array.Empty<string>());
     }
@@ -44,6 +50,9 @@ public sealed class AuthenticationOptions
     /// <value><see langword="true"/> if it is allowed; otherwise, <see langword="false"/>.</value>
     public bool AllowAnonymous { get; init; }
     public bool RequireHttps { get; init; }
+    public string BearerRealm { get; init; }
+    public string BearerErrorDescription { get; init; }
+    public string BearerResourceMetadata { get; init; }
     public List<string> AllowedScopes { get; init; }
 
     /// <summary>Multiple authentication schemes registered in DI services with appropriate authentication providers.</summary>
