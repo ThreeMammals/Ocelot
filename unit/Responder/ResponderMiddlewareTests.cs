@@ -1,5 +1,8 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
+using Ocelot.Authorization;
+using Ocelot.Configuration;
+using Ocelot.Configuration.Builder;
 using Ocelot.DownstreamRouteFinder.Finder;
 using Ocelot.Errors;
 using Ocelot.Logging;
@@ -90,6 +93,33 @@ public class ResponderMiddlewareTests : UnitTest
             x => x.SetAuthChallengeOnContext(
                 _httpContext,
                 It.Is<StringValues>(value => value.Count == 2 && value[0] == "Bearer" && value[1] == "Basic")),
+            Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_add_bearer_insufficient_scope_challenge()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                ["read:items", "write:items"],
+                ["Bearer"]))
+            .Build();
+        _httpContext.Items.UpsertDownstreamRoute(route);
+        _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(403);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetAuthChallengeOnContext(
+                _httpContext,
+                It.Is<StringValues>(value =>
+                    value.Count == 1 &&
+                    value[0] == "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"")),
             Times.Once);
     }
 }

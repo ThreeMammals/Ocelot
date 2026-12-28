@@ -67,5 +67,22 @@ public class ResponderMiddleware : OcelotMiddleware
             if (challenge.Count > 0)
                 _responder.SetAuthChallengeOnContext(context, challenge);
         }
+
+        if (errors.Any(e => e.Code == OcelotErrorCode.ScopeNotAuthorizedError))
+        {
+            var route = context.Items.DownstreamRoute();
+            var bearer = route?.AuthenticationOptions?.AuthenticationProviderKeys
+                ?.FirstOrDefault(s => s.Equals("Bearer", StringComparison.OrdinalIgnoreCase));
+            var scopes = route?.AuthenticationOptions?.AllowedScopes
+                ?.Where(s => s.IsNotEmpty())
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (bearer.IsNotEmpty() && scopes?.Length > 0)
+            {
+                var challenge = new Microsoft.Extensions.Primitives.StringValues(
+                    $"Bearer error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
+                _responder.SetAuthChallengeOnContext(context, challenge);
+            }
+        }
     }
 }
