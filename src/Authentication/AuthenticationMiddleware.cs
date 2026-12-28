@@ -12,6 +12,7 @@ namespace Ocelot.Authentication;
 public class AuthenticationMiddleware : OcelotMiddleware
 {
     private readonly RequestDelegate _next;
+    private string _failedAuthenticationScheme;
 
     public AuthenticationMiddleware(RequestDelegate next, IOcelotLoggerFactory loggerFactory)
         : base(loggerFactory.CreateLogger<AuthenticationMiddleware>())
@@ -21,6 +22,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
 
     public async Task Invoke(HttpContext context)
     {
+        _failedAuthenticationScheme = null;
         var request = context.Request;
         var path = context.Request.Path;
         var route = context.Items.DownstreamRoute();
@@ -37,7 +39,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         var result = await AuthenticateAsync(context, route);
         if (result.Principal?.Identity == null)
         {
-            await ChallengeAsync(context, route, result);
+            await ChallengeAsync(context, route);
             SetUnauthenticatedError(context, path, null);
             return;
         }
@@ -50,7 +52,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
             return;
         }
 
-        await ChallengeAsync(context, route, result);
+        await ChallengeAsync(context, route);
         SetUnauthenticatedError(context, path, context.User.Identity.Name);
     }
 
@@ -76,9 +78,11 @@ public class AuthenticationMiddleware : OcelotMiddleware
                 {
                     return result;
                 }
+                _failedAuthenticationScheme = scheme;
             }
             catch (Exception e)
             {
+                _failedAuthenticationScheme = scheme;
                 Logger.LogWarning(() =>
                     $"Unable to authenticate the client for route '{route.Name()}' using the {scheme} authentication scheme due to error: {e.Message}");
             }
@@ -87,10 +91,16 @@ public class AuthenticationMiddleware : OcelotMiddleware
         return result ?? AuthenticateResult.NoResult();
     }
 
-    protected virtual async Task ChallengeAsync(HttpContext context, DownstreamRoute route, AuthenticateResult status)
+    protected virtual async Task ChallengeAsync(HttpContext context, DownstreamRoute route)
     {
         // Perform a challenge. This populates the WWW-Authenticate header on the response
-        await context.ChallengeAsync(route.AuthenticationOptions.AuthenticationProviderKeys[0]); // TODO Read failed scheme from auth result
+        var scheme = _failedAuthenticationScheme
+            ?? route.AuthenticationOptions.AuthenticationProviderKeys.FirstOrDefault(s => s.IsNotEmpty());
+        if (scheme.IsEmpty())
+        {
+            return;
+        }
+        await context.ChallengeAsync(scheme);
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
         if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
