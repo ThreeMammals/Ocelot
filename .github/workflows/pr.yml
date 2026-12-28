@@ -5,7 +5,7 @@ on: pull_request
 
 jobs:
   build:
-    if: ${{ vars.PRWorkflowEnableMatrixBuild != '' }}
+    if: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +54,11 @@ jobs:
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
 
   coverage:
-    name: ${{ vars.PRWorkflowEnableMatrixBuild != '' && 'coverage' || 'build-net11' }}
+    name: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD != '' && 'coverage' || 'build-net11' }}
     needs: build
     if: >-
       ${{ always() &&
-          (vars.PRWorkflowEnableMatrixBuild == '' ||
+          (vars.PRWORKFLOWENABLEMATRIXBUILD == '' ||
            needs.build.result == 'success') }}
     runs-on: ubuntu-latest
     env:
@@ -102,7 +102,7 @@ jobs:
           dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
             --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
       - name: Acceptance Tests
-        if: ${{ vars.PRWorkflowEnableMatrixBuild == '' }}
+        if: ${{ vars.PRWORKFLOWENABLEMATRIXBUILD == '' }}
         run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
       - name: Coverage files
         id: coverage
