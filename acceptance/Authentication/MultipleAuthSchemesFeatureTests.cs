@@ -1,11 +1,16 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Ocelot.DependencyInjection;
 using Ocelot.Testing.Authentication;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
+using System.Text.Encodings.Web;
 
 namespace Ocelot.Acceptance.Authentication;
 
@@ -134,5 +139,84 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
                     o => WithBearerOptions(o, scheme, issuerUrl));
             }
         });
+    }
+
+    [Theory]
+    [Trait("PR", "1387")]
+    [InlineData("Basic", "Bearer", "Basic realm=\"api.ocelot.net\";Bearer error=\"invalid_token\"")]
+    [InlineData("Bearer", "Custom", "Bearer error=\"invalid_token\";Custom")]
+    public async Task Should_return_multiple_401_www_authenticate_challenges(
+        string firstScheme,
+        string secondScheme,
+        string expected)
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.AuthenticationProviderKeys = [firstScheme, secondScheme];
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        GivenOcelotIsRunning(services =>
+        {
+            WithJwtBearerAuthentication(services);
+            services.AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, BasicChallengeHandler>("Basic", _ => { })
+                .AddScheme<AuthenticationSchemeOptions, CustomChallengeHandler>("Custom", _ => { });
+        });
+        GivenIHaveAddedATokenToMyRequest(null);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, expected);
+    }
+
+    private abstract class ChallengeHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+    {
+        protected ChallengeHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder)
+            : base(options, logger, encoder)
+        {
+        }
+
+        protected abstract string Challenge { get; }
+
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+            => Task.FromResult(AuthenticateResult.Fail("No credentials"));
+
+        protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+        {
+            Response.Headers.Append(HeaderNames.WWWAuthenticate, Challenge);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class BasicChallengeHandler : ChallengeHandler
+    {
+        public BasicChallengeHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder)
+            : base(options, logger, encoder)
+        {
+        }
+
+        protected override string Challenge => "Basic realm=\"api.ocelot.net\"";
+    }
+
+    private sealed class CustomChallengeHandler : ChallengeHandler
+    {
+        public CustomChallengeHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder)
+            : base(options, logger, encoder)
+        {
+        }
+
+        protected override string Challenge => "Custom";
     }
 }
