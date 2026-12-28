@@ -8,6 +8,7 @@ public sealed class AuthenticationOptions
     public AuthenticationOptions()
     {
         AllowAnonymous = false;
+        RequireHttps = false;
         AllowedScopes = new();
         AuthenticationProviderKeys = Array.Empty<string>();
     }
@@ -15,6 +16,7 @@ public sealed class AuthenticationOptions
     public AuthenticationOptions(FileAuthenticationOptions options)
     {
         AllowAnonymous = options.AllowAnonymous ?? false;
+        RequireHttps = options.RequireHttps ?? false;
         AllowedScopes = options.AllowedScopes ?? new();
         AuthenticationProviderKeys = Merge(options.AuthenticationProviderKey, options.AuthenticationProviderKeys ?? Array.Empty<string>());
     }
@@ -41,6 +43,7 @@ public sealed class AuthenticationOptions
     /// <summary>Allows anonymous authentication for route when global authentication options are used.</summary>
     /// <value><see langword="true"/> if it is allowed; otherwise, <see langword="false"/>.</value>
     public bool AllowAnonymous { get; init; }
+    public bool RequireHttps { get; init; }
     public List<string> AllowedScopes { get; init; }
 
     /// <summary>Multiple authentication schemes registered in DI services with appropriate authentication providers.</summary>

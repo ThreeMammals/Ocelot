@@ -44,6 +44,7 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   "AuthenticationOptions": {
     "AllowAnonymous": false, // nullable boolean
     "AllowedScopes": [], // array of strings
+    "RequireHttps": false, // reject credential-bearing requests over plain HTTP
     "AuthenticationProviderKey": "", // deprecated! -> use AuthenticationProviderKeys
     "AuthenticationProviderKeys": [] // array of strings
   }
@@ -61,6 +62,9 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   * - ``AllowedScopes``
     - If specified, enables authorization based on the ``scope`` claim after successful authentication by a configured authentication provider.
       For more details, refer to the ":ref:`authentication-allowed-scopes`" section.
+  * - ``RequireHttps``
+    - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
+      Plain HTTP credential-bearing requests are rejected with ``403 Forbidden``.
   * - ``AuthenticationProviderKey``
     - Maps a configured authentication provider, identified by a key (scheme), to a route that requires authentication.
       *Note: This option is deprecated—see the warning below.*

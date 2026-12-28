@@ -6,6 +6,7 @@ using Ocelot.Configuration;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
 using Ocelot.Middleware;
+using Ocelot.Security;
 
 namespace Ocelot.Authentication;
 
@@ -31,6 +32,16 @@ public class AuthenticationMiddleware : OcelotMiddleware
         {
             Logger.LogInformation(() => $"No authentication is required for the path '{path}' in the route {route.Name()}.");
             await _next(context);
+            return;
+        }
+
+        if (route.AuthenticationOptions.RequireHttps &&
+            !context.Request.IsHttps &&
+            (context.Request.Headers.ContainsKey(HeaderNames.Authorization) ||
+             context.Request.Headers.ContainsKey("Proxy-Authorization")))
+        {
+            context.Items.SetError(new SecurityError(
+                $"Credentials for authenticated route '{path}' must be sent over HTTPS."));
             return;
         }
 

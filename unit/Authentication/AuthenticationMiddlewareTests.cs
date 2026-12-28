@@ -6,6 +6,7 @@ using Ocelot.Configuration.Builder;
 using Ocelot.Configuration.File;
 using Ocelot.Logging;
 using Ocelot.Middleware;
+using Ocelot.Security;
 using System.Security.Claims;
 using System.Security.Principal;
 using System.Text;
@@ -81,6 +82,32 @@ public class AuthenticationMiddlewareTests : UnitTest
 
         // Assert
         ThenTheUserIsAuthenticated("The user is NOT authenticated");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_reject_credentials_over_plain_http_when_required()
+    {
+        // Arrange
+        var options = new AuthenticationOptions(null, ["Bearer"])
+        {
+            RequireHttps = true,
+        };
+        var route = new DownstreamRouteBuilder()
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .WithAuthenticationOptions(options)
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _httpContext.Request.Scheme = "http";
+        _httpContext.Request.Headers.Append(HeaderNames.Authorization, "Bearer secret");
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        Assert.False(_isNextCalled);
+        Assert.IsType<SecurityError>(_httpContext.Items.Errors().Single());
     }
 
     [Fact]

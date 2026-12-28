@@ -15,6 +15,7 @@ public class FileAuthenticationOptions
         ArgumentNullException.ThrowIfNull(options);
         AllowAnonymous = options.AllowAnonymous;
         AllowedScopes = options.AllowedScopes is null ? null : new(options.AllowedScopes);
+        RequireHttps = options.RequireHttps;
         AuthenticationProviderKey = options.AuthenticationProviderKey;
         AuthenticationProviderKeys = new string[options.AuthenticationProviderKeys.Length];
         Array.Copy(options.AuthenticationProviderKeys, AuthenticationProviderKeys, options.AuthenticationProviderKeys.Length);
@@ -25,6 +26,9 @@ public class FileAuthenticationOptions
     /// <summary>Allows anonymous authentication for route when global authentication options are used.</summary>
     /// <value><see langword="true"/> if it is allowed; otherwise, <see langword="false"/>.</value>
     public bool? AllowAnonymous { get; set; }
+
+    /// <summary>Requires HTTPS when credentials are present on an authenticated route.</summary>
+    public bool? RequireHttps { get; set; }
 
     [Obsolete("Use AuthenticationProviderKeys instead of AuthenticationProviderKey! Note that AuthenticationProviderKey will be removed in version 25.0!")]
     public string AuthenticationProviderKey { get; set; }
