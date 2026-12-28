@@ -193,9 +193,9 @@ public class MultiplexingMiddleware : OcelotMiddleware
         target.Items.SetIInternalConfiguration(source.Items.IInternalConfiguration());
         target.Items.UpsertTemplatePlaceholderNameAndValues(placeholders ?? source.Items.TemplatePlaceholderNameAndValues());
         var challenge = source.Items.AuthChallenge();
-        if (challenge is { Count: > 0 })
+        if (challenge.Count > 0)
         {
-            target.Items.SetAuthChallenge(challenge.Value);
+            target.Items.SetAuthChallenge(challenge);
         }
     }
 
@@ -253,10 +253,10 @@ public class MultiplexingMiddleware : OcelotMiddleware
 
         var challenge = contexts
             .Select(c => c.Items.AuthChallenge())
-            .FirstOrDefault(value => value is { Count: > 0 });
-        if (challenge is { Count: > 0 })
+            .FirstOrDefault(value => value.Count > 0);
+        if (challenge.Count > 0)
         {
-            context.Items.SetAuthChallenge(challenge.Value);
+            context.Items.SetAuthChallenge(challenge);
         }
 
         // Ensure each context retains its correct aggregate key for proper response mapping
