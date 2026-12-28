@@ -274,6 +274,6 @@ public sealed class AuthenticationTests : AuthSteps
         GivenIHaveAddedATokenToMyRequest(null); // no auth token
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
-        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"invalid_token\"");
     }
 }

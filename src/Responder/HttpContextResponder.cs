@@ -84,7 +84,10 @@ public class HttpContextResponder : IHttpResponder
 
     public void SetAuthChallengeOnContext(HttpContext context, StringValues challenge)
     {
-        AppendHeader(context, HeaderNames.WWWAuthenticate, challenge);
+        if (!StringValues.IsNullOrEmpty(challenge))
+        {
+            context.Response.Headers[HeaderNames.WWWAuthenticate] = challenge;
+        }
     }
 
     private static void SetStatusCode(HttpContext context, int statusCode)

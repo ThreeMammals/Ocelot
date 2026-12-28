@@ -113,19 +113,18 @@ public class HttpContextResponderTests : UnitTest
 
     [Fact]
     [Trait("PR", "1387")]
-    public void Should_append_gateway_www_authenticate_challenge()
+    public void Should_replace_gateway_www_authenticate_challenge()
     {
         // Arrange
         var httpContext = new DefaultHttpContext();
         httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer");
 
         // Act
-        _responder.SetAuthChallengeOnContext(httpContext, new Microsoft.Extensions.Primitives.StringValues("Basic"));
+        _responder.SetAuthChallengeOnContext(httpContext, new Microsoft.Extensions.Primitives.StringValues("Bearer error=\"invalid_token\""));
 
         // Assert
         var values = httpContext.Response.Headers.WWWAuthenticate;
-        Assert.Contains("Bearer", values.ToArray());
-        Assert.Contains("Basic", values.ToArray());
+        Assert.Equal(["Bearer error=\"invalid_token\""], values.ToArray());
     }
 
     [Fact]
