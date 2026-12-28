@@ -13,6 +13,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
 {
     private readonly RequestDelegate _next;
     private const string AuthenticationSchemeProperty = "AuthenticationScheme";
+    private const string AuthenticationSchemesProperty = "AuthenticationSchemes";
 
     public AuthenticationMiddleware(RequestDelegate next, IOcelotLoggerFactory loggerFactory)
         : base(loggerFactory.CreateLogger<AuthenticationMiddleware>())
@@ -68,6 +69,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         var notEmptySchemes = route.AuthenticationOptions.AuthenticationProviderKeys
             .Where(s => s.IsNotEmpty());
         AuthenticateResult result = null;
+        var failedSchemes = new List<string>();
         foreach (var scheme in notEmptySchemes)
         {
             try
@@ -77,25 +79,24 @@ public class AuthenticationMiddleware : OcelotMiddleware
                 {
                     return result;
                 }
+                failedSchemes.Add(scheme);
                 result = AddAuthenticationScheme(result, scheme);
             }
             catch (Exception e)
             {
+                failedSchemes.Add(scheme);
                 result = AuthenticateResult.Fail(e, CreateAuthenticationProperties(scheme));
                 Logger.LogWarning(() =>
                     $"Unable to authenticate the client for route '{route.Name()}' using the {scheme} authentication scheme due to error: {e.Message}");
             }
         }
 
-        if (result == null)
-        {
-            var scheme = route.AuthenticationOptions.AuthenticationProviderKeys
-                .FirstOrDefault(s => s.IsNotEmpty());
-            return scheme.IsEmpty()
-                ? AuthenticateResult.NoResult()
-                : AuthenticateResult.Fail("No authentication result", CreateAuthenticationProperties(scheme));
-        }
-        return result;
+        var properties = CreateAuthenticationProperties(failedSchemes);
+        return result == null
+            ? AuthenticateResult.Fail("No authentication result", properties)
+            : result.Failure != null
+                ? AuthenticateResult.Fail(result.Failure, properties)
+                : AuthenticateResult.Fail("No authentication result", properties);
     }
 
     private static AuthenticateResult AddAuthenticationScheme(AuthenticateResult result, string scheme)
@@ -110,28 +111,83 @@ public class AuthenticationMiddleware : OcelotMiddleware
     {
         var properties = new AuthenticationProperties();
         properties.Items[AuthenticationSchemeProperty] = scheme;
+        properties.Items[AuthenticationSchemesProperty] = scheme;
+        return properties;
+    }
+
+    private static AuthenticationProperties CreateAuthenticationProperties(IEnumerable<string> schemes)
+    {
+        var properties = new AuthenticationProperties();
+        var failedSchemes = schemes
+            .Where(s => s.IsNotEmpty())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (failedSchemes.Length > 0)
+        {
+            properties.Items[AuthenticationSchemeProperty] = failedSchemes[^1];
+            properties.Items[AuthenticationSchemesProperty] = string.Join("\n", failedSchemes);
+        }
         return properties;
     }
 
     protected virtual async Task ChallengeAsync(HttpContext context, DownstreamRoute route, AuthenticateResult status)
     {
         // Perform a challenge. This populates the WWW-Authenticate header on the response
-        var scheme = status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var failedScheme) == true
-            ? failedScheme
-            : route.AuthenticationOptions.AuthenticationProviderKeys.FirstOrDefault(s => s.IsNotEmpty());
-        if (scheme.IsEmpty())
+        var schemes = GetFailedAuthenticationSchemes(status, route);
+        if (schemes.Length == 0)
         {
             return;
         }
-        await context.ChallengeAsync(scheme);
+
+        foreach (var scheme in schemes)
+        {
+            var challengeBefore = context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var before)
+                ? before.ToString()
+                : string.Empty;
+            await context.ChallengeAsync(scheme);
+            var challengeAfter = context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var after)
+                ? after.ToString()
+                : string.Empty;
+            if (challengeAfter.Equals(challengeBefore, StringComparison.Ordinal))
+            {
+                context.Response.Headers.Append(HeaderNames.WWWAuthenticate, scheme);
+            }
+        }
 
         // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
-        if (!context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate) ||
-            wwwAuthenticate.Count == 0)
+        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
         {
-            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, scheme);
-            wwwAuthenticate = scheme;
+            context.Items.SetAuthChallenge(wwwAuthenticate);
         }
-        context.Items.SetAuthChallenge(wwwAuthenticate);
+    }
+
+    private static string[] GetFailedAuthenticationSchemes(AuthenticateResult status, DownstreamRoute route)
+    {
+        string[] schemes = [];
+        if (status.Properties?.Items.TryGetValue(AuthenticationSchemesProperty, out var failedSchemes) == true &&
+            failedSchemes.IsNotEmpty())
+        {
+            schemes = failedSchemes
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        else if (status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var failedScheme) == true &&
+            failedScheme.IsNotEmpty())
+        {
+            schemes = [failedScheme];
+        }
+
+        if (schemes.Length == 0)
+        {
+            schemes = route.AuthenticationOptions.AuthenticationProviderKeys
+                .Where(s => s.IsNotEmpty())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        return schemes
+            .OrderBy(s => s.Equals("Basic", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ToArray();
     }
 }

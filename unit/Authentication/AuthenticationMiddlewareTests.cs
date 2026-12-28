@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.Configuration.File;
@@ -106,7 +107,7 @@ public class AuthenticationMiddlewareTests : UnitTest
     public async Task Should_challenge_the_failed_authentication_scheme()
     {
         // Arrange
-        var options = new AuthenticationOptions(null, new[] { "Fail", "Test" });
+        var options = new AuthenticationOptions(null, ["Test"]);
         var route = new DownstreamRouteBuilder()
             .WithAuthenticationOptions(options)
             .WithUpstreamHttpMethod([HttpMethods.Get])
@@ -131,6 +132,46 @@ public class AuthenticationMiddlewareTests : UnitTest
             a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()),
             Times.Once);
         Assert.Equal("Bearer", _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_challenge_all_failed_authentication_schemes()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Bearer", "Basic"]))
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            .Build();
+        GivenTheDownStreamRouteIs(route);
+        GivenTheRequestIsUsingMethod(HttpMethods.Get);
+        _authentication
+            .Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), It.IsAny<string>()))
+            .Returns(Task.FromResult(AuthenticateResult.Fail("No credentials")));
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer realm=\"api\""))
+            .Returns(Task.CompletedTask);
+        _authentication
+            .Setup(a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Basic", It.IsAny<AuthenticationProperties>()))
+            .Callback<HttpContext, string, AuthenticationProperties>((context, _, _) =>
+                context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic realm=\"api\""))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await WhenICallTheMiddleware();
+
+        // Assert
+        var challenge = _httpContext.Items.AuthChallenge();
+        Assert.Contains("Basic realm=\"api\"", challenge.ToArray());
+        Assert.Contains("Bearer realm=\"api\"", challenge.ToArray());
+        _authentication.Verify(
+            a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Bearer", It.IsAny<AuthenticationProperties>()),
+            Times.Once);
+        _authentication.Verify(
+            a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Basic", It.IsAny<AuthenticationProperties>()),
+            Times.Once);
     }
 
     [Fact]
