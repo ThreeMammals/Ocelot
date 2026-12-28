@@ -54,7 +54,7 @@ jobs:
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
 
   coverage:
-    name: ${{ vars.PRWorkflowEnableMatrixBuild != '' && 'coverage' || 'build' }}
+    name: ${{ vars.PRWorkflowEnableMatrixBuild != '' && 'coverage' || 'build-net11' }}
     needs: build
     if: >-
       ${{ always() &&
