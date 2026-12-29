@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
@@ -141,52 +142,6 @@ public class RequestMapperTests : UnitTest
                 Assert.Contains(header.Value, v => v == inputHeaderValue);
             }
         }
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
-    public void Should_hide_credentials_when_configured()
-    {
-            // Arrange
-            _inputRequest.Headers.Append(HeaderNames.Authorization, "Bearer secret");
-            _inputRequest.Headers.Append("Proxy-Authorization", "Basic proxy-secret");
-            _inputRequest.Method = "GET";
-            GivenTheInputRequestHasAValidUri();
-            _downstreamRoute = new DownstreamRouteBuilder()
-                .WithDownstreamHttpVersion(new Version("1.1"))
-                .WithAuthenticationOptions(new Ocelot.Configuration.AuthenticationOptions(
-                    null,
-                    ["Bearer"])
-                {
-                    HideCredentials = true,
-                })
-                .Build();
-
-            // Act
-            WhenMapped();
-
-            // Assert
-            Assert.False(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
-            Assert.False(_mappedRequest.Headers.Contains("Proxy-Authorization"));
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
-    public void Should_forward_authorization_by_default()
-    {
-            // Arrange
-            _inputRequest.Headers.Append(HeaderNames.Authorization, "Bearer secret");
-            _inputRequest.Headers.Append("Proxy-Authorization", "Basic proxy-secret");
-            _inputRequest.Method = "GET";
-            GivenTheInputRequestHasAValidUri();
-            GivenTheDownstreamRoute();
-
-            // Act
-            WhenMapped();
-
-            // Assert
-            Assert.True(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
-            Assert.False(_mappedRequest.Headers.Contains("Proxy-Authorization"));
     }
 
     [Fact]
@@ -452,6 +407,51 @@ public class RequestMapperTests : UnitTest
         _mappedRequest.Content.Headers.ContentLanguage.ShouldBeEmpty();
         _mappedRequest.Content.Headers.ContentEncoding.ShouldBeEmpty();
         _mappedRequest.Content.Headers.ContentLocation.ShouldBeNull();
+    }
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_hide_credentials_when_configured()
+    {
+        // Arrange
+        _inputRequest.Headers.Append(HeaderNames.Authorization, $"{Bearer} secret");
+        _inputRequest.Headers.Append(HeaderNames.ProxyAuthorization, "Basic proxy-secret");
+        _inputRequest.Method = HttpMethods.Get;
+        GivenTheInputRequestHasAValidUri();
+        _downstreamRoute = new DownstreamRouteBuilder()
+            .WithDownstreamHttpVersion(new Version("1.1"))
+            .WithAuthenticationOptions(new(null, [Bearer])
+            {
+                HideCredentials = true,
+            })
+            .Build();
+
+        // Act
+        WhenMapped();
+
+        // Assert
+        Assert.False(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
+        Assert.False(_mappedRequest.Headers.Contains(HeaderNames.ProxyAuthorization));
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Should_forward_authorization_by_default()
+    {
+        // Arrange
+        _inputRequest.Headers.Append(HeaderNames.Authorization, $"{Bearer} secret");
+        _inputRequest.Headers.Append(HeaderNames.ProxyAuthorization, "Basic proxy-secret");
+        _inputRequest.Method = HttpMethods.Get;
+        GivenTheInputRequestHasAValidUri();
+        GivenTheDownstreamRoute();
+
+        // Act
+        WhenMapped();
+
+        // Assert
+        Assert.True(_mappedRequest.Headers.Contains(HeaderNames.Authorization));
+        Assert.False(_mappedRequest.Headers.Contains(HeaderNames.ProxyAuthorization));
     }
 
     private void GivenTheDownstreamRoute()

@@ -36,13 +36,10 @@ public class AuthenticationMiddleware : OcelotMiddleware
             return;
         }
 
-        if (route.AuthenticationOptions.RequireHttps &&
-            !context.Request.IsHttps &&
-            (context.Request.Headers.ContainsKey(HeaderNames.Authorization) ||
-             context.Request.Headers.ContainsKey("Proxy-Authorization")))
+        if (route.AuthenticationOptions.RequireHttps && !request.IsHttps &&
+            (request.Headers.ContainsKey(HeaderNames.Authorization) || request.Headers.ContainsKey("Proxy-Authorization")))
         {
-            context.Items.SetError(new SecurityError(
-                $"Credentials for authenticated route '{path}' must be sent over HTTPS."));
+            context.Items.SetError(new SecurityError($"Credentials for authenticated route '{path}' must be sent over HTTPS."));
             return;
         }
 
@@ -88,9 +85,8 @@ public class AuthenticationMiddleware : OcelotMiddleware
             {
                 result = await context.AuthenticateAsync(scheme);
                 if (result?.Succeeded == true)
-                {
                     return result;
-                }
+
                 failedSchemes.Add(scheme);
                 result = AddAuthenticationScheme(result, scheme);
             }
@@ -150,9 +146,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         // Perform a challenge. This populates the WWW-Authenticate header on the response
         var schemes = GetFailedAuthenticationSchemes(status, route);
         if (schemes.Length == 0)
-        {
             return;
-        }
 
         foreach (var scheme in schemes)
         {
@@ -180,27 +174,25 @@ public class AuthenticationMiddleware : OcelotMiddleware
 
     private static string[] GetFailedAuthenticationSchemes(AuthenticateResult status, DownstreamRoute route)
     {
-        string[] schemes = [];
-        if (status.Properties?.Items.TryGetValue(AuthenticationSchemesProperty, out var failedSchemes) == true &&
-            failedSchemes.IsNotEmpty())
+        var schemes = Enumerable.Empty<string>();
+        if (status.Properties?.Items.TryGetValue(AuthenticationSchemesProperty, out var failedSchemes) == true
+            && failedSchemes.IsNotEmpty())
         {
             schemes = failedSchemes
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+                .Distinct(StringComparer.OrdinalIgnoreCase);
         }
-        else if (status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var failedScheme) == true &&
-            failedScheme.IsNotEmpty())
+        else if (status.Properties?.Items.TryGetValue(AuthenticationSchemeProperty, out var failedScheme) == true
+            && failedScheme.IsNotEmpty())
         {
             schemes = [failedScheme];
         }
 
-        if (schemes.Length == 0)
+        if (!schemes.Any())
         {
             schemes = route.AuthenticationOptions.AuthenticationProviderKeys
                 .Where(s => s.IsNotEmpty())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+                .Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         return schemes
@@ -212,14 +204,11 @@ public class AuthenticationMiddleware : OcelotMiddleware
     {
         var bearerConfigured = route.AuthenticationOptions.AuthenticationProviderKeys
             .Any(s => s.Equals("Bearer", StringComparison.OrdinalIgnoreCase));
-        if (!bearerConfigured ||
-            !context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var challenges))
-        {
+        if (!bearerConfigured || !context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var challenges))
             return;
-        }
 
-        var invalid = status.Properties?.Items.TryGetValue(AuthenticationFailureReasonProperty, out var reason) == true &&
-            reason == "invalid";
+        var invalid = status.Properties?.Items.TryGetValue(AuthenticationFailureReasonProperty, out var reason) == true
+            && reason == "invalid";
         var options = route.AuthenticationOptions;
         var parameters = new List<string>();
         if (options.BearerRealm.IsNotEmpty())
@@ -238,33 +227,27 @@ public class AuthenticationMiddleware : OcelotMiddleware
         {
             parameters.Add($"resource_metadata=\"{EscapeChallengeParameter(options.BearerResourceMetadata)}\"");
         }
+
         if (parameters.Count == 0)
-        {
             return;
-        }
 
         var configured = challenges
             .Where(c => c.IsNotEmpty())
             .Select(challenge =>
             {
                 if (!challenge.TrimStart().StartsWith("Bearer", StringComparison.OrdinalIgnoreCase))
-                {
                     return challenge;
-                }
 
                 var value = challenge.Trim();
                 foreach (var parameter in parameters)
                 {
                     var name = parameter[..parameter.IndexOf('=')];
                     if (value.Contains(name + "=", StringComparison.OrdinalIgnoreCase))
-                    {
                         continue;
-                    }
 
                     var separator = value.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
-                        ? " "
-                        : ", ";
-                    value = value + separator + parameter;
+                        ? " " : ", ";
+                    value += separator + parameter;
                 }
                 return value;
             })
@@ -272,7 +255,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
         context.Response.Headers[HeaderNames.WWWAuthenticate] = new StringValues(configured);
     }
 
-    private static string EscapeChallengeParameter(string value)
-        => value.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("\"", "\\\"", StringComparison.Ordinal);
+    private static string EscapeChallengeParameter(string value) => value
+        .Replace("\\", "\\\\", StringComparison.Ordinal)
+        .Replace("\"", "\\\"", StringComparison.Ordinal);
 }

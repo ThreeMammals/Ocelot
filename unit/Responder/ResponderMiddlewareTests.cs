@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Ocelot.Authorization;
 using Ocelot.Configuration;
@@ -7,8 +8,8 @@ using Ocelot.DownstreamRouteFinder.Finder;
 using Ocelot.Errors;
 using Ocelot.Logging;
 using Ocelot.Middleware;
-using Ocelot.Responder;
 using Ocelot.RateLimiting;
+using Ocelot.Responder;
 
 namespace Ocelot.UnitTests.Responder;
 
@@ -76,12 +77,15 @@ public class ResponderMiddlewareTests : UnitTest
         _responder.VerifyNoOtherCalls();
     }
 
+    #region PR 1387 -> https://github.com/ThreeMammals/Ocelot/pull/1387
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
     [Fact]
     [Trait("PR", "1387")]
     public async Task Should_restore_unauthenticated_challenge_values()
     {
         // Arrange
-        var challenge = new StringValues(["Bearer", "Basic"]);
+        var challenge = new StringValues([Bearer, "Basic"]);
         _httpContext.Items.SetAuthChallenge(challenge);
         _httpContext.Items.SetError(new UnauthenticatedError("Unauthenticated"));
         _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(401);
@@ -91,9 +95,8 @@ public class ResponderMiddlewareTests : UnitTest
 
         // Assert
         _responder.Verify(
-            x => x.SetAuthChallengeOnContext(
-                _httpContext,
-                It.Is<StringValues>(value => value.Count == 2 && value[0] == "Bearer" && value[1] == "Basic")),
+            x => x.SetAuthChallengeOnContext(_httpContext,
+                It.Is<StringValues>(value => value.Count == 2 && value[0] == Bearer && value[1] == "Basic")),
             Times.Once);
     }
 
@@ -105,7 +108,7 @@ public class ResponderMiddlewareTests : UnitTest
         var route = new DownstreamRouteBuilder()
             .WithAuthenticationOptions(new AuthenticationOptions(
                 ["read:items", "write:items"],
-                ["Bearer"]))
+                [Bearer]))
             .Build();
         _httpContext.Items.UpsertDownstreamRoute(route);
         _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
@@ -116,11 +119,8 @@ public class ResponderMiddlewareTests : UnitTest
 
         // Assert
         _responder.Verify(
-            x => x.SetAuthChallengeOnContext(
-                _httpContext,
-                It.Is<StringValues>(value =>
-                    value.Count == 1 &&
-                    value[0] == "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"")),
+            x => x.SetAuthChallengeOnContext(_httpContext,
+                It.Is<StringValues>(value => value.Count == 1 && value[0] == "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"")),
             Times.Once);
     }
 
@@ -139,8 +139,7 @@ public class ResponderMiddlewareTests : UnitTest
 
         // Assert
         _responder.Verify(
-            x => x.SetErrorResponseOnContext(
-                _httpContext,
+            x => x.SetErrorResponseOnContext(_httpContext,
                 It.Is<DownstreamResponse>(response => response.StatusCode == HttpStatusCode.TooManyRequests)),
             Times.Once);
     }
@@ -174,9 +173,7 @@ public class ResponderMiddlewareTests : UnitTest
     {
         // Arrange
         var route = new DownstreamRouteBuilder()
-            .WithAuthenticationOptions(new AuthenticationOptions(
-                [],
-                ["Bearer"]))
+            .WithAuthenticationOptions(new([], [Bearer]))
             .Build();
         _httpContext.Items.UpsertDownstreamRoute(route);
         _httpContext.Items.SetError(new ScopeNotAuthorizedError("Insufficient scope"));
@@ -207,4 +204,5 @@ public class ResponderMiddlewareTests : UnitTest
             x => x.SetAuthChallengeOnContext(It.IsAny<HttpContext>(), It.IsAny<StringValues>()),
             Times.Never);
     }
+    #endregion PR 1387
 }

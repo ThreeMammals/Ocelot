@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 using Ocelot.Errors;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
@@ -76,18 +78,21 @@ public class ResponderMiddleware : OcelotMiddleware
         if (errors.Any(e => e.Code == OcelotErrorCode.ScopeNotAuthorizedError))
         {
             var route = context.Items.DownstreamRoute();
-            var bearer = route?.AuthenticationOptions?.AuthenticationProviderKeys
-                ?.FirstOrDefault(s => s.Equals("Bearer", StringComparison.OrdinalIgnoreCase));
-            var scopes = route?.AuthenticationOptions?.AllowedScopes
-                ?.Where(s => s.IsNotEmpty())
+            var bearer = route?.AuthenticationOptions?.AuthenticationProviderKeys?
+                .FirstOrDefault(IsBearer);
+            var scopes = route?.AuthenticationOptions?.AllowedScopes?
+                .Where(s => s.IsNotEmpty())
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
             if (bearer.IsNotEmpty() && scopes?.Length > 0)
             {
-                var challenge = new Microsoft.Extensions.Primitives.StringValues(
-                    $"Bearer error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
+                StringValues challenge = new($"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
                 _responder.SetAuthChallengeOnContext(context, challenge);
             }
         }
     }
+
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
+    private static bool IsBearer(string scheme) => Bearer.Equals(scheme, StringComparison.OrdinalIgnoreCase);
 }

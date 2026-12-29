@@ -263,6 +263,7 @@ public sealed class AuthenticationTests : AuthSteps
         await WhenIOptionsUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(expected);
     }
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
 
     [Fact]
     [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
@@ -278,7 +279,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenIHaveAddedATokenToMyRequest(null); // no auth token
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
-        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"invalid_token\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"{Bearer} error=\"invalid_token\"");
     }
 
     [Fact]
@@ -295,7 +296,7 @@ public sealed class AuthenticationTests : AuthSteps
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic realm=\"origin\"");
-            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer realm=\"origin\"");
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, $"{Bearer} realm=\"origin\"");
             return context.Response.WriteAsync(string.Empty, context.RequestAborted);
         }
         GivenThereIsAServiceRunningOn(port, "/", Map401UnauthorizedWithRealmStrategy);
@@ -304,7 +305,7 @@ public sealed class AuthenticationTests : AuthSteps
         await WhenIGetUrlOnTheApiGateway("/");
 
         ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
-        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Basic realm=\"origin\",Bearer realm=\"origin\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"Basic realm=\"origin\",{Bearer} realm=\"origin\"");
     }
 
     [Fact]
@@ -328,7 +329,7 @@ public sealed class AuthenticationTests : AuthSteps
 
         ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
         ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate,
-            "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"");
+            $"{Bearer} realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"");
     }
 
     [Fact]
@@ -349,7 +350,7 @@ public sealed class AuthenticationTests : AuthSteps
         await WhenIGetUrlOnTheApiGateway("/");
 
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
-        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"insufficient_scope\", scope=\"required\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"{Bearer} error=\"insufficient_scope\", scope=\"required\"");
     }
 
     [Fact]
@@ -370,7 +371,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOn(port, "/", MapAuthorizationHeaders);
         GivenThereIsAConfiguration(configuration);
         await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
-        ocelotClient.DefaultRequestHeaders.Authorization = new("Bearer", "secret");
+        ocelotClient.DefaultRequestHeaders.Authorization = new(Bearer, "secret");
         ocelotClient.DefaultRequestHeaders.TryAddWithoutValidation("Proxy-Authorization", "Basic proxy-secret");
 
         await WhenIGetUrlOnTheApiGateway("/");
@@ -391,7 +392,7 @@ public sealed class AuthenticationTests : AuthSteps
 
         GivenThereIsAConfiguration(configuration);
         await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
-        ocelotClient.DefaultRequestHeaders.Authorization = new("Bearer", "secret");
+        ocelotClient.DefaultRequestHeaders.Authorization = new(Bearer, "secret");
 
         await WhenIGetUrlOnTheApiGateway("/");
 

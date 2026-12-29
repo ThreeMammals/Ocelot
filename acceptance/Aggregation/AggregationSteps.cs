@@ -1,14 +1,16 @@
-using Ocelot.Acceptance.Authentication;
 using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration.File;
+using Ocelot.Testing.Authentication;
 using System.Net.Mime;
 
 namespace Ocelot.Acceptance.Aggregation;
 
-public class AggregationSteps : AuthSteps
+public class AggregationSteps : AuthenticationSteps
 {
     protected int[] _ports = [];
     protected string[] _downstreamPaths = [];
+
+    public override CancellationToken CancelMe => TestContext.Current.CancellationToken;
 
     protected int[] GivenPorts(int count)
     {
@@ -16,11 +18,8 @@ public class AggregationSteps : AuthSteps
         return _ports = PortFinder.GetPorts(count);
     }
 
-    protected FileRoute GivenAggRoute(
-        int port,
-        string key,
-        string upstream = null,
-        string downstream = null)
+    protected FileRoute GivenAggRoute(int port, string key,
+        string upstream = null, string downstream = null)
     {
         var route = GivenRoute(port, upstream, downstream);
         route.Key = key;
@@ -34,7 +33,7 @@ public class AggregationSteps : AuthSteps
         {
             UpstreamPathTemplate = "/",
             UpstreamHost = "localhost",
-            RouteKeys = [.. routes.Select(route => route.Key)],
+            RouteKeys = [.. routes.Select(route => route.Key)], // [ "Laura", "Tom" ],
         });
         return configuration;
     }
@@ -50,9 +49,7 @@ public class AggregationSteps : AuthSteps
         return base.MapStatus(context);
     }
 
-    protected void ThenTheDownstreamUrlPathShouldBe(
-        string expectedDownstreamPathOne,
-        string expectedDownstreamPath)
+    protected void ThenTheDownstreamUrlPathShouldBe(string expectedDownstreamPathOne, string expectedDownstreamPath)
     {
         _downstreamPaths[0].ShouldBe(expectedDownstreamPathOne);
         _downstreamPaths[1].ShouldBe(expectedDownstreamPath);

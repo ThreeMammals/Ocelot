@@ -85,5 +85,5 @@ public sealed class AuthenticationOptions
     /// <value><see langword="true"/> if HTTPS is required; otherwise, <see langword="false"/>.</value>
     public bool RequireHttps { get; init; }
 
-    public bool HasScheme => AuthenticationProviderKeys.Any(k => !k.IsEmpty());
+    public bool HasScheme => AuthenticationProviderKeys.Any(k => k.IsNotEmpty());
 }

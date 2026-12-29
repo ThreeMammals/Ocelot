@@ -68,7 +68,7 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   The implementation involved cascading updates to the following Ocelot features:
 
-  * [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst): Authentication configuration models now support `BearerRealm`, `BearerErrorDescription`, `BearerResourceMetadata`, `HideCredentials`, and `RequireHttps`.
+  * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [Authentication Options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#authenticationoptions-schema) now support `BearerRealm`, `BearerErrorDescription`, `BearerResourceMetadata`, `HideCredentials`, and `RequireHttps`.
   * [Aggregation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst): Auth challenge values are forwarded across multiplexed downstream contexts and preserved in the final aggregated upstream response.
   * [Request Proxying](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/request-proxying.rst): Request forwarding now always removes `Proxy-Authorization`. When `HideCredentials` is enabled, `Authorization` is also removed before forwarding the downstream request.
   * [Responder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/responder.rst): `IHttpResponder` gained `SetAuthChallengeOnContext`, and `HttpContextResponder` now writes challenge values to the upstream response. This is an interface-breaking change for custom responder implementations.

@@ -257,88 +257,6 @@ public class AuthenticationOptionsCreatorTests
     }
 
     [Fact]
-    [Trait("PR", "1387")]
-    public void Merge_BearerAndHttpsOptions()
-    {
-        // Arrange
-        var route = new FileRoute
-        {
-            Key = "route",
-            AuthenticationOptions = new FileAuthenticationOptions
-            {
-                BearerRealm = null,
-                BearerErrorDescription = null,
-                BearerResourceMetadata = null,
-                HideCredentials = null,
-                RequireHttps = null,
-            },
-        };
-        var global = new FileGlobalConfiguration
-        {
-            AuthenticationOptions = new FileGlobalAuthenticationOptions
-            {
-                RouteKeys = ["route"],
-                BearerRealm = "api.ocelot.net",
-                BearerErrorDescription = "The access token is invalid",
-                BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource",
-                HideCredentials = true,
-                RequireHttps = true,
-            },
-        };
-
-        // Act
-        var actual = _creator.Create(route, global);
-
-        // Assert
-        Assert.Equal("api.ocelot.net", actual.BearerRealm);
-        Assert.Equal("The access token is invalid", actual.BearerErrorDescription);
-        Assert.Equal("https://api.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
-        Assert.True(actual.HideCredentials);
-        Assert.True(actual.RequireHttps);
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
-    public void Merge_RouteBearerOptionsOverrideGlobal()
-    {
-        // Arrange
-        var route = new FileRoute
-        {
-            Key = "route",
-            AuthenticationOptions = new FileAuthenticationOptions
-            {
-                BearerRealm = "route.ocelot.net",
-                BearerErrorDescription = "Route description",
-                BearerResourceMetadata = "https://route.ocelot.net/.well-known/oauth-protected-resource",
-                HideCredentials = false,
-                RequireHttps = false,
-            },
-        };
-        var global = new FileGlobalConfiguration
-        {
-            AuthenticationOptions = new FileGlobalAuthenticationOptions
-            {
-                RouteKeys = ["route"],
-                BearerRealm = "global.ocelot.net",
-                BearerErrorDescription = "Global description",
-                BearerResourceMetadata = "https://global.ocelot.net/.well-known/oauth-protected-resource",
-                HideCredentials = true,
-                RequireHttps = true,
-            },
-        };
-
-        // Act
-        var actual = _creator.Create(route, global);
-
-        // Assert
-        Assert.Equal("route.ocelot.net", actual.BearerRealm);
-        Assert.Equal("Route description", actual.BearerErrorDescription);
-        Assert.Equal("https://route.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
-        Assert.False(actual.HideCredentials);
-        Assert.False(actual.RequireHttps);
-    }
-
-    [Fact]
     [Trait("PR", "2336")]
     [Trait("Feat", "2316")]
     public void Create_FromDynamicRoute_NullChecks()
@@ -501,6 +419,91 @@ public class AuthenticationOptionsCreatorTests
         Assert.Contains("route2", actual.AuthenticationProviderKeys);
     }
     #endregion PR 2336
+
+    #region PR 1387 -> https://github.com/ThreeMammals/Ocelot/pull/1387
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Merge_BearerAndHttpsOptions()
+    {
+        // Arrange
+        var route = new FileRoute
+        {
+            Key = "route",
+            AuthenticationOptions = new FileAuthenticationOptions
+            {
+                BearerRealm = null,
+                BearerErrorDescription = null,
+                BearerResourceMetadata = null,
+                HideCredentials = null,
+                RequireHttps = null,
+            },
+        };
+        var global = new FileGlobalConfiguration
+        {
+            AuthenticationOptions = new FileGlobalAuthenticationOptions
+            {
+                RouteKeys = ["route"],
+                BearerRealm = "api.ocelot.net",
+                BearerErrorDescription = "The access token is invalid",
+                BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = true,
+                RequireHttps = true,
+            },
+        };
+
+        // Act
+        var actual = _creator.Create(route, global);
+
+        // Assert
+        Assert.Equal("api.ocelot.net", actual.BearerRealm);
+        Assert.Equal("The access token is invalid", actual.BearerErrorDescription);
+        Assert.Equal("https://api.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
+        Assert.True(actual.HideCredentials);
+        Assert.True(actual.RequireHttps);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void Merge_RouteBearerOptionsOverrideGlobal()
+    {
+        // Arrange
+        var route = new FileRoute
+        {
+            Key = "route",
+            AuthenticationOptions = new FileAuthenticationOptions
+            {
+                BearerRealm = "route.ocelot.net",
+                BearerErrorDescription = "Route description",
+                BearerResourceMetadata = "https://route.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = false,
+                RequireHttps = false,
+            },
+        };
+        var global = new FileGlobalConfiguration
+        {
+            AuthenticationOptions = new FileGlobalAuthenticationOptions
+            {
+                RouteKeys = ["route"],
+                BearerRealm = "global.ocelot.net",
+                BearerErrorDescription = "Global description",
+                BearerResourceMetadata = "https://global.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = true,
+                RequireHttps = true,
+            },
+        };
+
+        // Act
+        var actual = _creator.Create(route, global);
+
+        // Assert
+        Assert.Equal("route.ocelot.net", actual.BearerRealm);
+        Assert.Equal("Route description", actual.BearerErrorDescription);
+        Assert.Equal("https://route.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
+        Assert.False(actual.HideCredentials);
+        Assert.False(actual.RequireHttps);
+    }
+    #endregion PR 1387
 
     private static FileRoute CreateFileRoute(List<string> allowedScopes, string authProviderKey, string[] authProviderKeys) => new()
     {

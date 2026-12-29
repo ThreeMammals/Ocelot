@@ -261,7 +261,10 @@ However, for the “my-service” service, authorization with the ``my-service``
   If the array contains route keys, it defines a single group of routes to which the global options apply.
   Routes excluded from this group must specify their own route-level ``AuthenticationOptions``.
 
-  Authentication challenge options are merged per option.
+  2. Prior to version `24.1`_, global and dynamic route ``AuthenticationOptions`` were not available.
+  Starting with version `24.1`_, global configuration is supported for both static and dynamic routes.
+
+  3.   Authentication challenge options are merged per option.
   A route-level value overrides the corresponding global value; a missing route-level value inherits the global value.
   For example, a global Bearer realm and route-level Bearer challenge settings can be combined:
 
@@ -283,10 +286,7 @@ However, for the “my-service” service, authorization with the ``my-service``
       "BearerErrorDescription": "The route access token is invalid",
       "RequireHttps": true
     }
-
-  2. Prior to version `24.1`_, global and dynamic route ``AuthenticationOptions`` were not available.
-  Starting with version `24.1`_, global configuration is supported for both static and dynamic routes.
-
+ 
 .. _authentication-allowed-scopes:
 
 Allowed Scopes [#f5]_

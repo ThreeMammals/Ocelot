@@ -152,7 +152,7 @@ To be added...
 
   The implementation involved cascading updates to the following Ocelot features:
 
-  * :doc:`../features/authentication`: Authentication configuration models now support
+  * :doc:`../features/configuration`: The :ref:`Authentication Options <authentication-options-schema>` now support
     ``BearerRealm``, ``BearerErrorDescription``, ``BearerResourceMetadata``, ``HideCredentials``, and ``RequireHttps``.
 
   * :doc:`../features/aggregation`: Auth challenge values are forwarded across multiplexed downstream contexts

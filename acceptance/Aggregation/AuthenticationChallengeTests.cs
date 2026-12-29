@@ -1,17 +1,19 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
-using Ocelot.Configuration.File;
 using Ocelot.Middleware;
 using System.Net.Http.Headers;
-using Ocelot.Acceptance.Authentication;
 
 namespace Ocelot.Acceptance.Aggregation;
 
 public sealed class AuthenticationChallengeTests : AggregationSteps
 {
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
     [Fact]
-    [Trait("PR", "1387")]
+    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_copy_auth_challenge_to_every_aggregated_downstream_request()
     {
         var ports = GivenPorts(2);
@@ -38,24 +40,25 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
         {
             PreAuthenticationMiddleware = async (context, next) =>
             {
-                context.Items.SetAuthChallenge(new StringValues("Bearer"));
+                context.Items.SetAuthChallenge(new StringValues(Bearer));
                 await next.Invoke();
             },
         };
         await GivenOcelotIsRunningAsync(WithBasicConfiguration, WithAddOcelot,
             configureApp: async app => await app.UseOcelot(pipeline));
         ocelotClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", "secret");
+            new AuthenticationHeaderValue(Bearer, "secret");
 
         await WhenIGetUrlOnTheApiGateway("/");
 
         ThenTheStatusCodeShouldBeOk();
-        Assert.True(authorizationSeen[0]);
-        Assert.True(authorizationSeen[1]);
+        authorizationSeen[0].ShouldBeTrue();
+        authorizationSeen[1].ShouldBeTrue();
     }
 
     [Fact]
-    [Trait("PR", "1387")]
+    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_copy_all_downstream_www_authenticate_headers_to_original_response()
     {
         var ports = GivenPorts(2);
@@ -72,7 +75,7 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
         GivenThereIsAServiceRunningOn(ports[1], "/", context =>
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Bearer error=\"invalid_token\"");
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, $"{Bearer} error=\"invalid_token\"");
             return context.Response.WriteAsync(string.Empty, context.RequestAborted);
         });
         GivenThereIsAConfiguration(configuration);
@@ -80,8 +83,6 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
 
         await WhenIGetUrlOnTheApiGateway("/");
 
-        ThenTheResponseHeaderIs(
-            HeaderNames.WWWAuthenticate,
-            "Basic realm=\"laura\",Bearer error=\"invalid_token\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"Basic realm=\"laura\",{Bearer} error=\"invalid_token\"");
     }
 }

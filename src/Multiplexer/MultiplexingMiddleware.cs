@@ -195,9 +195,7 @@ public class MultiplexingMiddleware : OcelotMiddleware
         target.Items.UpsertTemplatePlaceholderNameAndValues(placeholders ?? source.Items.TemplatePlaceholderNameAndValues());
         var challenge = source.Items.AuthChallenge();
         if (challenge.Count > 0)
-        {
             target.Items.SetAuthChallenge(challenge);
-        }
     }
 
     /// <summary>
@@ -248,37 +246,34 @@ public class MultiplexingMiddleware : OcelotMiddleware
 
     public const string CurrentAggregateRouteKeyItem = "CurrentAggregateRouteKey";
 
-    protected virtual StringValues ReadOriginAuthenticationChallenge(HttpContext context)
+    protected virtual StringValues ReadAuthenticationChallenge(HttpContext context)
     {
-        var itemChallenge = context.Items.AuthChallenge();
-        if (itemChallenge.Count > 0)
-        {
-            return itemChallenge;
-        }
+        var challenge = context.Items.AuthChallenge();
+        if (challenge.Count > 0)
+            return challenge;
 
-        var downstreamResponse = context.Items.DownstreamResponse();
-        var header = downstreamResponse?.Headers
+        var response = context.Items.DownstreamResponse();
+        var header = response?.Headers
             .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
         return header is null
             ? StringValues.Empty
-            : new StringValues(header.Values.ToArray());
+            : new([.. header.Values]);
     }
 
-    protected virtual Task MapAsync(HttpContext context, Route route, List<HttpContext> contexts)
+    protected virtual Task MapAsync(HttpContext original, Route route, List<HttpContext> contexts)
     {
         if (route.DownstreamRoute.Count == 1)
             return Task.CompletedTask;
 
+        // Reforward all distinct authentication challenges from the downstream responses to the original response
         var challenges = contexts
-            .Select(ReadOriginAuthenticationChallenge)
+            .Select(ReadAuthenticationChallenge)
             .SelectMany(value => value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var challenge = new StringValues(challenges);
         if (challenge.Count > 0)
-        {
-            context.Items.SetAuthChallenge(challenge);
-        }
+            original.Items.SetAuthChallenge(challenge);
 
         // Ensure each context retains its correct aggregate key for proper response mapping
         if (route.DownstreamRouteConfig?.Count > 0)
@@ -291,7 +286,7 @@ public class MultiplexingMiddleware : OcelotMiddleware
         }
 
         var aggregator = _factory.Get(route);
-        return aggregator.Aggregate(route, context, contexts);
+        return aggregator.Aggregate(route, original, contexts);
     }
 
     protected virtual async Task<Stream> CloneRequestBodyAsync(HttpRequest request, DownstreamRoute route, CancellationToken aborted)
