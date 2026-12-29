@@ -5,7 +5,7 @@ on: pull_request
 
 jobs:
   config:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       is_fork: ${{ steps.config.outputs.is_fork }}
       PR_WORKFLOW_ENABLE_MATRIX_BUILD: ${{ steps.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
