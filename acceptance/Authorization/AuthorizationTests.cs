@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration.File;
 using Ocelot.Testing.Authentication;
 using System.Security.Claims;
@@ -126,6 +127,9 @@ public sealed class AuthorizationTests : AuthorizationSteps
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+        ThenTheResponseHeaderIs(
+            HeaderNames.WWWAuthenticate,
+            "Bearer error=\"insufficient_scope\", scope=\"api openid offline_access\"");
     }
 
     [Fact]
