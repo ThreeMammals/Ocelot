@@ -75,21 +75,6 @@ public class ResponderMiddleware : OcelotMiddleware
                 _responder.SetAuthChallengeOnContext(context, challenge);
         }
 
-        if (errors.Any(e => e.Code == OcelotErrorCode.ScopeNotAuthorizedError))
-        {
-            var route = context.Items.DownstreamRoute();
-            var bearer = route?.AuthenticationOptions?.AuthenticationProviderKeys?
-                .FirstOrDefault(IsBearer);
-            var scopes = route?.AuthenticationOptions?.AllowedScopes?
-                .Where(s => s.IsNotEmpty())
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-            if (bearer.IsNotEmpty() && scopes?.Length > 0)
-            {
-                StringValues challenge = new($"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
-                _responder.SetAuthChallengeOnContext(context, challenge);
-            }
-        }
     }
 
     private const string Bearer = JwtBearerDefaults.AuthenticationScheme;

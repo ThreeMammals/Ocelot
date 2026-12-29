@@ -1,4 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
+using Ocelot.Configuration;
 using Ocelot.Errors;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
@@ -36,6 +39,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
                 Logger.LogWarning(() => $"The '{route.Name()}' route encountered authorization errors due to user scopes:{authorized.Errors.ToErrorString(true)}");
 #endif
                 context.Items.UpsertErrors(authorized.Errors);
+                SetInsufficientScopeChallenge(context, route);
                 return;
             }
 
@@ -85,4 +89,28 @@ public class AuthorizationMiddleware : OcelotMiddleware
             await _next.Invoke(context);
         }
     }
+
+    private static void SetInsufficientScopeChallenge(HttpContext context, DownstreamRoute route)
+    {
+        var bearer = route.AuthenticationOptions.AuthenticationProviderKeys
+            .FirstOrDefault(IsBearer);
+        var scopes = route.AuthenticationOptions.AllowedScopes
+            .Where(scope => scope.IsNotEmpty())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (bearer.IsEmpty() || scopes.Length == 0)
+        {
+            return;
+        }
+
+        var challenge = new StringValues(
+            $"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
+        context.Response.Headers[HeaderNames.WWWAuthenticate] = challenge;
+        context.Items.SetAuthChallenge(challenge);
+    }
+
+    private static bool IsBearer(string scheme) =>
+        scheme.Equals(Bearer, StringComparison.OrdinalIgnoreCase);
+
+    private const string Bearer = "Bearer";
 }
