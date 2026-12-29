@@ -12,7 +12,6 @@ public class FileHttpHandlerOptions
         PooledConnectionLifetimeSeconds = from.PooledConnectionLifetimeSeconds;
         UseCookieContainer = from.UseCookieContainer;
         UseCredentials = from.UseCredentials;
-        HideCredentials = from.HideCredentials;
         UseProxy = from.UseProxy;
         UseTracing = from.UseTracing;
     }
@@ -22,7 +21,6 @@ public class FileHttpHandlerOptions
     public int? PooledConnectionLifetimeSeconds { get; set; }
     public bool? UseCookieContainer { get; set; }
     public bool? UseCredentials { get; set; }
-    public bool? HideCredentials { get; set; }
     public bool? UseProxy { get; set; }
     public bool? UseTracing { get; set; }
 }

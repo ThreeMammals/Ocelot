@@ -55,6 +55,7 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
     "BearerErrorDescription": "", // optional description for invalid Bearer credentials
     "BearerRealm": "", // optional Bearer realm
     "BearerResourceMetadata": "", // optional OAuth protected resource metadata URL
+    "HideCredentials": false, // remove credential headers before forwarding
     "RequireHttps": false // reject credential-bearing requests over plain HTTP
   }
 
@@ -84,6 +85,9 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
     - Optional realm parameter appended to Bearer challenges.
   * - ``BearerResourceMetadata``
     - Optional `RFC 9728 <https://www.rfc-editor.org/info/rfc9728/>`_ protected-resource metadata URL appended to Bearer challenges.
+  * - ``HideCredentials``
+    - When ``true``, Ocelot removes ``Authorization`` and ``Proxy-Authorization`` headers before forwarding the request downstream.
+      This is recommended when Ocelot validates credentials at the gateway and replaces them with verified identity context.
   * - ``RequireHttps``
     - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
       Plain HTTP credential-bearing requests are rejected with `403 Forbidden`_.
@@ -540,7 +544,7 @@ The challenge values are preserved as separate header values:
 
 This behavior applies only when Ocelot itself performs authentication.
 When Ocelot forwards a response issued by an origin service, it preserves the origin's ``WWW-Authenticate`` header values.
-The upstream ``Authorization`` header is forwarded unless ``HttpHandlerOptions.HideCredentials`` is enabled.
+The upstream ``Authorization`` header is forwarded unless ``AuthenticationOptions.HideCredentials`` is enabled.
 
 Roadmap
 -------

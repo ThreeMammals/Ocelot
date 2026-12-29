@@ -21,6 +21,7 @@ public class FileAuthenticationOptions
         BearerErrorDescription = options.BearerErrorDescription;
         BearerRealm = options.BearerRealm;
         BearerResourceMetadata = options.BearerResourceMetadata;
+        HideCredentials = options.HideCredentials;
         RequireHttps = options.RequireHttps;
     }
 
@@ -38,6 +39,7 @@ public class FileAuthenticationOptions
     public string BearerErrorDescription { get; set; }
     public string BearerRealm { get; set; }
     public string BearerResourceMetadata { get; set; }
+    public bool? HideCredentials { get; set; }
 
     /// <summary>Requires HTTPS when credentials are present on an authenticated route.</summary>
     public bool? RequireHttps { get; set; }
@@ -56,6 +58,7 @@ public class FileAuthenticationOptions
         .Append($"{nameof(BearerErrorDescription)}:'{BearerErrorDescription}',")
         .Append($"{nameof(BearerRealm)}:'{BearerRealm}',")
         .Append($"{nameof(BearerResourceMetadata)}:'{BearerResourceMetadata}',")
+        .Append($"{nameof(HideCredentials)}:{HideCredentials ?? false},")
         .Append($"{nameof(RequireHttps)}:{RequireHttps ?? false}")
         .ToString();
 }

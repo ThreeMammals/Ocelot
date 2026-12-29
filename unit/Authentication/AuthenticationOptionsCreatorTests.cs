@@ -269,6 +269,7 @@ public class AuthenticationOptionsCreatorTests
                 BearerRealm = null,
                 BearerErrorDescription = null,
                 BearerResourceMetadata = null,
+                HideCredentials = null,
                 RequireHttps = null,
             },
         };
@@ -280,6 +281,7 @@ public class AuthenticationOptionsCreatorTests
                 BearerRealm = "api.ocelot.net",
                 BearerErrorDescription = "The access token is invalid",
                 BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = true,
                 RequireHttps = true,
             },
         };
@@ -291,6 +293,7 @@ public class AuthenticationOptionsCreatorTests
         Assert.Equal("api.ocelot.net", actual.BearerRealm);
         Assert.Equal("The access token is invalid", actual.BearerErrorDescription);
         Assert.Equal("https://api.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
+        Assert.True(actual.HideCredentials);
         Assert.True(actual.RequireHttps);
     }
 
@@ -307,6 +310,7 @@ public class AuthenticationOptionsCreatorTests
                 BearerRealm = "route.ocelot.net",
                 BearerErrorDescription = "Route description",
                 BearerResourceMetadata = "https://route.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = false,
                 RequireHttps = false,
             },
         };
@@ -318,6 +322,7 @@ public class AuthenticationOptionsCreatorTests
                 BearerRealm = "global.ocelot.net",
                 BearerErrorDescription = "Global description",
                 BearerResourceMetadata = "https://global.ocelot.net/.well-known/oauth-protected-resource",
+                HideCredentials = true,
                 RequireHttps = true,
             },
         };
@@ -329,6 +334,7 @@ public class AuthenticationOptionsCreatorTests
         Assert.Equal("route.ocelot.net", actual.BearerRealm);
         Assert.Equal("Route description", actual.BearerErrorDescription);
         Assert.Equal("https://route.ocelot.net/.well-known/oauth-protected-resource", actual.BearerResourceMetadata);
+        Assert.False(actual.HideCredentials);
         Assert.False(actual.RequireHttps);
     }
 

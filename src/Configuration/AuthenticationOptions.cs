@@ -13,6 +13,7 @@ public sealed class AuthenticationOptions
         BearerErrorDescription = null;
         BearerRealm = null;
         BearerResourceMetadata = null;
+        HideCredentials = false;
         RequireHttps = false;
     }
 
@@ -24,6 +25,7 @@ public sealed class AuthenticationOptions
         BearerErrorDescription = options.BearerErrorDescription;
         BearerRealm = options.BearerRealm;
         BearerResourceMetadata = options.BearerResourceMetadata;
+        HideCredentials = options.HideCredentials ?? false;
         RequireHttps = options.RequireHttps ?? false;
     }
 
@@ -35,6 +37,7 @@ public sealed class AuthenticationOptions
         BearerErrorDescription = null;
         BearerRealm = null;
         BearerResourceMetadata = null;
+        HideCredentials = false;
         RequireHttps = false;
     }
 
@@ -63,6 +66,7 @@ public sealed class AuthenticationOptions
     public string BearerErrorDescription { get; init; }
     public string BearerRealm { get; init; }
     public string BearerResourceMetadata { get; init; }
+    public bool HideCredentials { get; init; }
     public bool RequireHttps { get; init; }
 
     public bool HasScheme => AuthenticationProviderKeys.Any(k => !k.IsEmpty());

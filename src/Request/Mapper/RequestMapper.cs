@@ -74,12 +74,9 @@ public class RequestMapper : IRequestMapper
 
         foreach (var key in matchingHeaders)
         {
-            if (!request.Headers.TryGetValue(key, out var value))
-            {
-                continue;
-            }
-
-            content.Headers.TryAddWithoutValidation(key, value.ToArray());
+            content.Headers.TryAddWithoutValidation(
+                key,
+                request.Headers[key].ToArray());
         }
     }
 
@@ -109,7 +106,7 @@ public class RequestMapper : IRequestMapper
             return false;
         }
 
-        if (downstreamRoute?.HttpHandlerOptions?.HideCredentials == true &&
+        if (downstreamRoute?.AuthenticationOptions?.HideCredentials == true &&
             HeaderNames.Authorization.Equals(header.Key, StringComparison.OrdinalIgnoreCase))
         {
             return false;

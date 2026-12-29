@@ -17,6 +17,7 @@ public class FileAuthenticationOptionsTests
             BearerErrorDescription = "invalid",
             BearerRealm = "api",
             BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource",
+            HideCredentials = true,
             RequireHttps = true,
         };
 
@@ -25,6 +26,6 @@ public class FileAuthenticationOptionsTests
 
         // Assert
         Assert.False(string.IsNullOrWhiteSpace(actual));
-        Assert.Equal("AllowAnonymous:True,AllowedScopes:['2'],AuthenticationProviderKey:'3',AuthenticationProviderKeys:['4','5'],BearerErrorDescription:'invalid',BearerRealm:'api',BearerResourceMetadata:'https://api.ocelot.net/.well-known/oauth-protected-resource',RequireHttps:True", actual);
+        Assert.Equal("AllowAnonymous:True,AllowedScopes:['2'],AuthenticationProviderKey:'3',AuthenticationProviderKeys:['4','5'],BearerErrorDescription:'invalid',BearerRealm:'api',BearerResourceMetadata:'https://api.ocelot.net/.well-known/oauth-protected-resource',HideCredentials:True,RequireHttps:True", actual);
     }
 }

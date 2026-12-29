@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
-using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
 
 namespace Ocelot.Acceptance.Authentication;
@@ -360,10 +359,7 @@ public sealed class AuthenticationTests : AuthSteps
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, allowAnonymous: true);
-        route.HttpHandlerOptions = new FileHttpHandlerOptions
-        {
-            HideCredentials = true,
-        };
+        route.AuthenticationOptions.HideCredentials = true;
         var configuration = GivenConfiguration(route);
         static Task MapAuthorizationHeaders(HttpContext context)
         {

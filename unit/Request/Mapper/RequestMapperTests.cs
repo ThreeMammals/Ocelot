@@ -3,7 +3,6 @@ using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
-using Ocelot.Configuration.File;
 using Ocelot.Request.Mapper;
 using System.Net.Mime;
 using System.Security.Cryptography;
@@ -155,10 +154,12 @@ public class RequestMapperTests : UnitTest
             GivenTheInputRequestHasAValidUri();
             _downstreamRoute = new DownstreamRouteBuilder()
                 .WithDownstreamHttpVersion(new Version("1.1"))
-                .WithHttpHandlerOptions(new HttpHandlerOptions(new FileHttpHandlerOptions
+                .WithAuthenticationOptions(new Ocelot.Configuration.AuthenticationOptions(
+                    null,
+                    ["Bearer"])
                 {
                     HideCredentials = true,
-                }))
+                })
                 .Build();
 
             // Act
