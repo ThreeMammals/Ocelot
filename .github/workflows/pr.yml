@@ -90,7 +90,7 @@ jobs:
     if: >-
       ${{ always() &&
           (needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD == '' ||
-           needs.build.result == 'success') }}
+           needs.build.result != 'skipped') }}
     runs-on: ubuntu-latest
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
