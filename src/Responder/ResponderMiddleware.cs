@@ -46,6 +46,11 @@ public class ResponderMiddleware : OcelotMiddleware
         }
 
         Logger.LogDebug("No pipeline errors: setting and returning completed response...");
+        var challenge = context.Items.AuthChallenge();
+        if (challenge.Count > 0)
+        {
+            _responder.SetAuthChallengeOnContext(context, challenge);
+        }
         await _responder.SetResponseOnHttpContext(context, response);
     }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 using Newtonsoft.Json.Linq;
 using Ocelot.Configuration;
 using Ocelot.Configuration.File;
@@ -251,9 +252,26 @@ public class MultiplexingMiddleware : OcelotMiddleware
         if (route.DownstreamRoute.Count == 1)
             return Task.CompletedTask;
 
-        var challenge = contexts
-            .Select(c => c.Items.AuthChallenge())
-            .FirstOrDefault(value => value.Count > 0);
+        var challenges = contexts
+            .Select(c =>
+            {
+                var itemChallenge = c.Items.AuthChallenge();
+                if (itemChallenge.Count > 0)
+                {
+                    return itemChallenge;
+                }
+
+                var downstreamResponse = c.Items.DownstreamResponse();
+                var header = downstreamResponse?.Headers
+                    .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
+                return header is null
+                    ? StringValues.Empty
+                    : new StringValues(header.Values.ToArray());
+            })
+            .SelectMany(value => value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var challenge = new StringValues(challenges);
         if (challenge.Count > 0)
         {
             context.Items.SetAuthChallenge(challenge);
