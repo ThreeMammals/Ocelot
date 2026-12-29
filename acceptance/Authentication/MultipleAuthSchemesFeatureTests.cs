@@ -142,28 +142,27 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
     }
 
     [Theory]
-    [Trait("PR", "1387")]
+    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [InlineData("Basic", "Bearer", "Basic realm=\"api.ocelot.net\",Bearer error=\"invalid_token\"")]
     [InlineData("Bearer", "Custom", "Bearer error=\"invalid_token\",Custom")]
-    public async Task Should_return_multiple_401_www_authenticate_challenges(
-        string firstScheme,
-        string secondScheme,
-        string expected)
+    public async Task Should_return_multiple_401_www_authenticate_challenges(string scheme1, string scheme2, string expected)
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port);
-        route.AuthenticationOptions.AuthenticationProviderKeys = [firstScheme, secondScheme];
+        route.AuthenticationOptions.AuthenticationProviderKeys = [scheme1, scheme2];
         var configuration = GivenConfiguration(route);
 
         GivenThereIsAConfiguration(configuration);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
-        GivenOcelotIsRunning(services =>
+        await GivenThereIsExternalJwtSigningService();
+        void WithAuthChallengeHandlers(IServiceCollection services)
         {
             WithJwtBearerAuthentication(services);
             services.AddAuthentication()
                 .AddScheme<AuthenticationSchemeOptions, BasicChallengeHandler>("Basic", _ => { })
                 .AddScheme<AuthenticationSchemeOptions, CustomChallengeHandler>("Custom", _ => { });
-        });
+        }
+        GivenOcelotIsRunning(WithAuthChallengeHandlers);
         GivenIHaveAddedATokenToMyRequest(null);
 
         await WhenIGetUrlOnTheApiGateway("/");
@@ -174,13 +173,8 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
 
     private abstract class ChallengeHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        protected ChallengeHandler(
-            IOptionsMonitor<AuthenticationSchemeOptions> options,
-            ILoggerFactory logger,
-            UrlEncoder encoder)
-            : base(options, logger, encoder)
-        {
-        }
+        protected ChallengeHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+            : base(options, logger, encoder) { }
 
         protected abstract string Challenge { get; }
 
@@ -196,26 +190,16 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
 
     private sealed class BasicChallengeHandler : ChallengeHandler
     {
-        public BasicChallengeHandler(
-            IOptionsMonitor<AuthenticationSchemeOptions> options,
-            ILoggerFactory logger,
-            UrlEncoder encoder)
-            : base(options, logger, encoder)
-        {
-        }
+        public BasicChallengeHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+            : base(options, logger, encoder) { }
 
         protected override string Challenge => "Basic realm=\"api.ocelot.net\"";
     }
 
     private sealed class CustomChallengeHandler : ChallengeHandler
     {
-        public CustomChallengeHandler(
-            IOptionsMonitor<AuthenticationSchemeOptions> options,
-            ILoggerFactory logger,
-            UrlEncoder encoder)
-            : base(options, logger, encoder)
-        {
-        }
+        public CustomChallengeHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+            : base(options, logger, encoder) { }
 
         protected override string Challenge => "Custom";
     }

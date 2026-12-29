@@ -119,6 +119,10 @@ public class AuthenticationSteps : AcceptanceSteps
 
     public static string[] NoScopes => Array.Empty<string>();
 
+    public Task<string> GivenThereIsExternalJwtSigningService()
+        => GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+    public Task<string> GivenThereIsExternalJwtSigningService(string[] extraScopes)
+        => GivenThereIsExternalJwtSigningService(extraScopes, CancelMe);
     public Task<string> GivenThereIsExternalJwtSigningService(string[] extraScopes, CancellationToken token)
     {
         List<string> scopes = [OcelotScopes.Api, OcelotScopes.Api2];
