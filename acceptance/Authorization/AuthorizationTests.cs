@@ -133,33 +133,6 @@ public sealed class AuthorizationTests : AuthorizationSteps
     }
 
     [Fact]
-    [Trait("PR", "1387")]
-    [Trait("Release", "26.0.0")]
-    public async Task Should_present_insufficient_scope_challenge_when_only_another_scope_is_granted()
-    {
-        var testName = TestName();
-        var port = PortFinder.GetRandomPort();
-        string[] allowedScopes = ["orders.read", "orders.write"];
-        var route = GivenAuthRoute(port, scopes: allowedScopes);
-        var configuration = GivenConfiguration(route);
-        var allScopes = allowedScopes.Append("profile.read").ToArray();
-
-        await GivenThereIsExternalJwtSigningService(allScopes, CancelMe);
-        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithScope("profile.read", testName);
-        GivenIHaveAddedATokenToMyRequest();
-
-        await WhenIGetUrlOnTheApiGateway("/");
-
-        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
-        ThenTheResponseHeaderIs(
-            HeaderNames.WWWAuthenticate,
-            "Bearer error=\"insufficient_scope\", scope=\"orders.read orders.write\"");
-    }
-
-    [Fact]
     [Trait("Bug", "240")] // https://github.com/ThreeMammals/Ocelot/issues/240
     [Trait("PR", "243")] // https://github.com/ThreeMammals/Ocelot/pull/243
     [Trait("Release", "3.1.6")] // https://github.com/ThreeMammals/Ocelot/releases/tag/3.1.6
@@ -423,6 +396,33 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
         await ThenTheResponseBodyShouldBeAsync(downstreamMethod);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    [Trait("Release", "26.0.0")]
+    public async Task Should_present_insufficient_scope_challenge_when_only_another_scope_is_granted()
+    {
+        var testName = TestName();
+        var port = PortFinder.GetRandomPort();
+        string[] allowedScopes = ["orders.read", "orders.write"];
+        var route = GivenAuthRoute(port, scopes: allowedScopes);
+        var configuration = GivenConfiguration(route);
+        var allScopes = allowedScopes.Append("profile.read").ToArray();
+
+        await GivenThereIsExternalJwtSigningService(allScopes, CancelMe);
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenIHaveATokenWithScope("profile.read", testName);
+        GivenIHaveAddedATokenToMyRequest();
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+        ThenTheResponseHeaderIs(
+            HeaderNames.WWWAuthenticate,
+            "Bearer error=\"insufficient_scope\", scope=\"orders.read orders.write\"");
     }
 
     private static async Task ReturnRequestMethod(HttpContext context)
