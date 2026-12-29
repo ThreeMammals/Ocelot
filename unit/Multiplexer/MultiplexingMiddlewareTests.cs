@@ -192,6 +192,68 @@ public class MultiplexingMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1387")]
+    public void ReadOriginAuthenticationChallenge_ReturnsItemChallengeFirst()
+    {
+        // Arrange
+        var challenge = new StringValues(["Bearer", "Basic"]);
+        _httpContext.Items.SetAuthChallenge(challenge);
+        _httpContext.Items.UpsertDownstreamResponse(
+            new DownstreamResponse(
+                new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Headers = { { "WWW-Authenticate", "Digest" } },
+                }));
+        var method = typeof(MultiplexingMiddleware).GetMethod(
+            "ReadOriginAuthenticationChallenge",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // Act
+        var actual = (StringValues)method.Invoke(_middleware, [_httpContext]);
+
+        // Assert
+        Assert.Equal(challenge, actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadOriginAuthenticationChallenge_ReturnsDownstreamHeaderWhenItemIsEmpty()
+    {
+        // Arrange
+        _httpContext.Items.UpsertDownstreamResponse(
+            new DownstreamResponse(
+                new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Headers = { { "WWW-Authenticate", "Bearer error=\"invalid_token\"" } },
+                }));
+        var method = typeof(MultiplexingMiddleware).GetMethod(
+            "ReadOriginAuthenticationChallenge",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // Act
+        var actual = (StringValues)method.Invoke(_middleware, [_httpContext]);
+
+        // Assert
+        Assert.Equal("Bearer error=\"invalid_token\"", actual.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadOriginAuthenticationChallenge_ReturnsEmptyWithoutResponseOrHeader()
+    {
+        // Arrange
+        var method = typeof(MultiplexingMiddleware).GetMethod(
+            "ReadOriginAuthenticationChallenge",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // Act
+        var actual = (StringValues)method.Invoke(_middleware, [_httpContext]);
+
+        // Assert
+        Assert.Equal(StringValues.Empty, actual);
+    }
+
+    [Fact]
     [Trait("PR", "1826")]
     public async Task Should_Not_Copy_Context_If_One_Downstream_Route()
     {

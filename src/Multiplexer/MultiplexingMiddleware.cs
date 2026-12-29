@@ -247,27 +247,30 @@ public class MultiplexingMiddleware : OcelotMiddleware
     }
 
     public const string CurrentAggregateRouteKeyItem = "CurrentAggregateRouteKey";
+
+    protected virtual StringValues ReadOriginAuthenticationChallenge(HttpContext context)
+    {
+        var itemChallenge = context.Items.AuthChallenge();
+        if (itemChallenge.Count > 0)
+        {
+            return itemChallenge;
+        }
+
+        var downstreamResponse = context.Items.DownstreamResponse();
+        var header = downstreamResponse?.Headers
+            .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
+        return header is null
+            ? StringValues.Empty
+            : new StringValues(header.Values.ToArray());
+    }
+
     protected virtual Task MapAsync(HttpContext context, Route route, List<HttpContext> contexts)
     {
         if (route.DownstreamRoute.Count == 1)
             return Task.CompletedTask;
 
         var challenges = contexts
-            .Select(c =>
-            {
-                var itemChallenge = c.Items.AuthChallenge();
-                if (itemChallenge.Count > 0)
-                {
-                    return itemChallenge;
-                }
-
-                var downstreamResponse = c.Items.DownstreamResponse();
-                var header = downstreamResponse?.Headers
-                    .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
-                return header is null
-                    ? StringValues.Empty
-                    : new StringValues(header.Values.ToArray());
-            })
+            .Select(ReadOriginAuthenticationChallenge)
             .SelectMany(value => value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
