@@ -63,10 +63,26 @@ public sealed class AuthenticationOptions
     /// <value>An array of <see langword="string"/> values of the scheme names.</value>
     public string[] AuthenticationProviderKeys { get; init; }
 
+    /// <summary>Gets the optional description appended to invalid Bearer credentials in the WWW-Authenticate challenge.</summary>
+    /// <value>The Bearer challenge error description.</value>
     public string BearerErrorDescription { get; init; }
+
+    /// <summary>Gets the optional realm added to Bearer challenges.</summary>
+    /// <value>The Bearer challenge realm.</value>
     public string BearerRealm { get; init; }
+
+    /// <summary>Gets the optional OAuth protected-resource metadata URL added to Bearer challenges.</summary>
+    /// <value>The protected-resource metadata URL.</value>
     public string BearerResourceMetadata { get; init; }
+
+    /// <summary>Gets whether credential headers are removed before forwarding the request downstream.</summary>
+    /// <remarks>When enabled, Authorization and Proxy-Authorization headers are not forwarded.</remarks>
+    /// <value><see langword="true"/> if credentials are hidden; otherwise, <see langword="false"/>.</value>
     public bool HideCredentials { get; init; }
+
+    /// <summary>Gets whether authenticated credential-bearing requests are required to use HTTPS.</summary>
+    /// <remarks>Plain HTTP requests carrying Authorization or Proxy-Authorization are rejected with Forbidden.</remarks>
+    /// <value><see langword="true"/> if HTTPS is required; otherwise, <see langword="false"/>.</value>
     public bool RequireHttps { get; init; }
 
     public bool HasScheme => AuthenticationProviderKeys.Any(k => !k.IsEmpty());
