@@ -117,58 +117,6 @@ public class AuthorizationMiddlewareTests : UnitTest
         Assert.Equal("No match", actual.Message);
     }
 
-    [Fact]
-    [Trait("PR", "1387")]
-    public async Task Should_add_bearer_insufficient_scope_challenge()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithAuthenticationOptions(new AuthenticationOptions(
-                ["read:items", "write:items"],
-                [Bearer]))
-            .Build();
-        GivenTheDownStreamRouteIs(new(), route);
-        GivenScopesAuthorizerReturns(
-            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        Assert.Equal(
-            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
-            _httpContext.Response.Headers.WWWAuthenticate.ToString());
-        Assert.Equal(
-            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
-            _httpContext.Items.AuthChallenge().ToString());
-    }
-
-    [Theory]
-    [InlineData("Basic", new[] { "read:items" })]
-    [InlineData("Bearer", null)]
-    [Trait("PR", "1387")]
-    public async Task Should_not_add_insufficient_scope_challenge(
-        string scheme,
-        string[] scopes)
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithAuthenticationOptions(new AuthenticationOptions(
-                scopes?.ToList(),
-                [scheme]))
-            .Build();
-        GivenTheDownStreamRouteIs(new(), route);
-        GivenScopesAuthorizerReturns(
-            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        Assert.False(_httpContext.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
-        Assert.Equal(StringValues.Empty, _httpContext.Items.AuthChallenge());
-    }
-
     private static DownstreamRoute GivenOptionsRoute(string downstreamMethod) => new DownstreamRouteBuilder()
         .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
         .WithUpstreamHttpMethod([HttpMethods.Options])
@@ -243,5 +191,57 @@ public class AuthorizationMiddlewareTests : UnitTest
         ThenScopesAuthorizerIsCalled(Times.Never);
         ThenClaimsAuthorizerIsCalled(Times.Never);
         Assert.Empty(_httpContext.Items.Errors());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_add_bearer_insufficient_scope_challenge()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                ["read:items", "write:items"],
+                [Bearer]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(
+            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.Equal(
+            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
+        Assert.Equal(
+            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
+            _httpContext.Items.AuthChallenge().ToString());
+    }
+
+    [Theory]
+    [InlineData("Basic", new[] { "read:items" })]
+    [InlineData("Bearer", null)]
+    [Trait("PR", "1387")]
+    public async Task Should_not_add_insufficient_scope_challenge(
+        string scheme,
+        string[] scopes)
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                scopes?.ToList(),
+                [scheme]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(
+            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.False(_httpContext.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
+        Assert.Equal(StringValues.Empty, _httpContext.Items.AuthChallenge());
     }
 }
