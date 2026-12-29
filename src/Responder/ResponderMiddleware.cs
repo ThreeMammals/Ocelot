@@ -68,7 +68,9 @@ public class ResponderMiddleware : OcelotMiddleware
             await _responder.SetErrorResponseOnContext(context, response);
         }
 
-        if (errors.Any(e => e.Code == OcelotErrorCode.UnauthenticatedError))
+        if (errors.Any(e =>
+            e.Code == OcelotErrorCode.UnauthenticatedError ||
+            e.Code == OcelotErrorCode.ScopeNotAuthorizedError))
         {
             var challenge = context.Items.AuthChallenge(); // TODO Read challenge value from error?
             if (challenge.Count > 0)
