@@ -161,8 +161,7 @@ To be added...
   * :doc:`../features/request-proxying`: Request forwarding now always removes ``Proxy-Authorization``.
     When ``HideCredentials`` is enabled, ``Authorization`` is also removed before forwarding the downstream request.
 
-  * :doc:`../features/responder`: :class:`IHttpResponder` gained ``SetAuthChallengeOnContext`` and
-    :class:`HttpContextResponder` now writes challenge values to the upstream response.
+  * :doc:`../features/responder`: :class:`IHttpResponder` gained ``SetAuthChallengeOnContext`` and :class:`HttpContextResponder` now writes challenge values to the upstream response.
     This is an interface-breaking change for custom implementations of :class:`IHttpResponder`.
 
 🆙 What's Updated?
