@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration.File;
 using Ocelot.Testing.Authentication;
@@ -158,6 +158,75 @@ public sealed class AuthorizationTests : AuthorizationSteps
     }
 
     [Fact]
+    [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
+    [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+    public async Task Should_return_200_OK_with_global_allowed_scopes()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.AuthenticationProviderKeys = []; // no route auth!
+        var configuration = GivenConfiguration(route);
+        string[] globalScopes = ["api", "apiGlobal"];
+        configuration.GlobalConfiguration = GivenGlobalAuthConfiguration(allowedScopes: globalScopes);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenThereIsExternalJwtSigningService(globalScopes);
+        GivenThereIsAServiceRunningOn(port);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenIHaveAToken("apiGlobal");
+        GivenIHaveAddedATokenToMyRequest();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBeOk();
+        await ThenTheResponseBodyAsync();
+    }
+
+    #region PR 1478
+    [Fact]
+    [Trait("Bug", "913")] // https://github.com/ThreeMammals/Ocelot/issues/913
+    [Trait("PR", "1478")] // https://github.com/ThreeMammals/Ocelot/pull/1478
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+    public async Task Should_return_200_OK_with_space_separated_scope_match()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, scopes: ["api", "api.read", "api.write"]);
+        var configuration = GivenConfiguration(route);
+        string[] extraScopes = ["api.read", "openid", "offline_access"];
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenThereIsExternalJwtSigningService(extraScopes);
+        GivenThereIsAServiceRunningOn(port);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenIHaveATokenWithScope("api.read openid offline_access");
+        GivenIHaveAddedATokenToMyRequest();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBeOk();
+        await ThenTheResponseBodyAsync();
+    }
+
+    [Fact]
+    [Trait("Bug", "913")]
+    [Trait("PR", "1478")]
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
+    public async Task Should_return_403_Forbidden_with_space_separated_scope_no_match()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, scopes: ["admin", "superuser"]);
+        var configuration = GivenConfiguration(route);
+        string[] extraScopes = ["api.read", "api.write", "openid"];
+
+        await GivenThereIsExternalJwtSigningService(extraScopes);
+        GivenThereIsAServiceRunningOn(port);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning(WithJwtBearerAuthentication);
+        await GivenIHaveATokenWithScope("api.read api.write openid");
+        GivenIHaveAddedATokenToMyRequest();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+    }
+    #endregion PR 1478
+
+    [Fact]
     [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
     [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
     [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
@@ -214,78 +283,9 @@ public sealed class AuthorizationTests : AuthorizationSteps
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact]
-    [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
-    [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
-    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
-    public async Task Should_return_200_OK_with_global_allowed_scopes()
-    {
-        var port = PortFinder.GetRandomPort();
-        var route = GivenAuthRoute(port);
-        route.AuthenticationOptions.AuthenticationProviderKeys = []; // no route auth!
-        var configuration = GivenConfiguration(route);
-        string[] globalScopes = ["api", "apiGlobal"];
-        configuration.GlobalConfiguration = GivenGlobalAuthConfiguration(allowedScopes: globalScopes);
-
-        GivenThereIsAConfiguration(configuration);
-        await GivenThereIsExternalJwtSigningService(globalScopes);
-        GivenThereIsAServiceRunningOn(port);
-        GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveAToken("apiGlobal");
-        GivenIHaveAddedATokenToMyRequest();
-        await WhenIGetUrlOnTheApiGateway("/");
-        ThenTheStatusCodeShouldBeOk();
-        await ThenTheResponseBodyAsync();
-    }
-
-    #region PR 1478
-    [Fact]
-    [Trait("Bug", "913")] // https://github.com/ThreeMammals/Ocelot/issues/913
-    [Trait("PR", "1478")] // https://github.com/ThreeMammals/Ocelot/pull/1478
-    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
-    public async Task Should_return_200_OK_with_space_separated_scope_match()
-    {
-        var port = PortFinder.GetRandomPort();
-        var route = GivenAuthRoute(port, scopes: ["api", "api.read", "api.write"]);
-        var configuration = GivenConfiguration(route);
-        string[] extraScopes = ["api.read", "openid", "offline_access"];
-
-        GivenThereIsAConfiguration(configuration);
-        await GivenThereIsExternalJwtSigningService(extraScopes);
-        GivenThereIsAServiceRunningOn(port);
-        GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithScope("api.read openid offline_access");
-        GivenIHaveAddedATokenToMyRequest();
-        await WhenIGetUrlOnTheApiGateway("/");
-        ThenTheStatusCodeShouldBeOk();
-        await ThenTheResponseBodyAsync();
-    }
-
-    [Fact]
-    [Trait("Bug", "913")]
-    [Trait("PR", "1478")]
-    [Trait("Release", "24.1.0")]
-    public async Task Should_return_403_Forbidden_with_space_separated_scope_no_match()
-    {
-        var port = PortFinder.GetRandomPort();
-        var route = GivenAuthRoute(port, scopes: ["admin", "superuser"]);
-        var configuration = GivenConfiguration(route);
-        string[] extraScopes = ["api.read", "api.write", "openid"];
-
-        await GivenThereIsExternalJwtSigningService(extraScopes);
-        GivenThereIsAServiceRunningOn(port);
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithScope("api.read api.write openid");
-        GivenIHaveAddedATokenToMyRequest();
-        await WhenIGetUrlOnTheApiGateway("/");
-        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
-    }
-    #endregion PR 1478
-
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "26.0.0")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData(null, false)]
     [InlineData(null, true)]
@@ -315,7 +315,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "26.0.0")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData("POST", false)]
     [InlineData("DELETE", false)]
@@ -349,7 +349,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "26.0.0")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData("POST", false)]
     [InlineData("DELETE", false)]
@@ -391,7 +391,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_403_Forbidden_setting_insufficient_scope_challenge_when_only_another_scope_is_granted()
     {

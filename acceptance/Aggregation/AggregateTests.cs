@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,90 +17,6 @@ namespace Ocelot.Acceptance.Aggregation;
 
 public sealed class AggregateTests : AggregationSteps
 {
-    [Fact]
-    [Trait("Bug", "597")] // https://github.com/ThreeMammals/Ocelot/issues/597
-    [Trait("PR", "600")] // https://github.com/ThreeMammals/Ocelot/pull/600
-    [Trait("Release", "11.0.3")] // https://github.com/ThreeMammals/Ocelot/releases/tag/11.0.3
-    public async Task Should_fix_issue_597()
-    {
-        var port = GivenPorts(1)[0];
-        var route1 = GivenAggRoute(port, "key1", "/key1data/{userid}", "/api/values?MailId={userid}");
-        var route2 = GivenAggRoute(port, "key2", "/key2data/{userid}", "/api/values?MailId={userid}");
-        var route3 = GivenAggRoute(port, "key3", "/key3data/{userid}", "/api/values?MailId={userid}");
-        var route4 = GivenAggRoute(port, "key4", "/key4data/{userid}", "/api/values?MailId={userid}");
-        var configuration = GivenConfiguration(route1, route2, route3, route4);
-        configuration.Aggregates[0].UpstreamPathTemplate = "/EmpDetail/IN/{userid}";
-        configuration.Aggregates[0].UpstreamHost = null;
-        configuration.Aggregates.Add(new()
-        {
-            RouteKeys = ["key1", "key2"],
-            UpstreamPathTemplate = "/EmpDetail/US/{userid}",
-        });
-        configuration.GlobalConfiguration.RequestIdKey = "CorrelationID";
-        var expected = "{\"key1\":some_data,\"key2\":some_data}";
-
-        GivenThereIsAServiceRunningOn(port, "some_data"); // uses MapStatus, and status is OK
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
-        await WhenIGetUrlOnTheApiGateway("/EmpDetail/US/1");
-        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
-        await ThenTheResponseBodyShouldBeAsync(expected);
-    }
-
-    [Fact]
-    [Trait("Feat", "661")] // https://github.com/ThreeMammals/Ocelot/issues/661
-    [Trait("PR", "704")] // https://github.com/ThreeMammals/Ocelot/pull/704
-    [Trait("Release", "13.2.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/13.2.0
-    public async Task Should_return_response_200_with_advanced_aggregate_configs()
-    {
-        var ports = GivenPorts(3);
-        var route1 = GivenAggRoute(ports[0], "Comments", "/Comments", "/");
-        var route2 = GivenAggRoute(ports[1], "UserDetails", "/UserDetails/{userId}", "/users/{userId}");
-        var route3 = GivenAggRoute(ports[2], "PostDetails", "/PostDetails/{postId}", "/posts/{postId}");
-        var configuration = GivenConfiguration(route1, route2, route3);
-        configuration.Aggregates[0].RouteKeysConfig =
-        [
-            new("UserDetails", "$[*].writerId", "userId"),
-            new("PostDetails", "$[*].postId", "postId"),
-        ];
-        var userDetailsResponseContent = @"{""id"":1,""firstName"":""abolfazl"",""lastName"":""rajabpour""}";
-        var postDetailsResponseContent = @"{""id"":1,""title"":""post1""}";
-        var commentsResponseContent = @"[{""id"":1,""writerId"":1,""postId"":2,""text"":""text1""},{""id"":2,""writerId"":1,""postId"":2,""text"":""text2""}]";
-
-        var expected = $"{{\"Comments\":{commentsResponseContent},\"UserDetails\":{userDetailsResponseContent},\"PostDetails\":{postDetailsResponseContent}}}";
-
-        GivenThereIsAServiceRunningOnPath(ports[0], "/", commentsResponseContent);
-        GivenThereIsAServiceRunningOnPath(ports[1], "/users", userDetailsResponseContent);
-        GivenThereIsAServiceRunningOnPath(ports[2], "/posts", postDetailsResponseContent);
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunning();
-        await WhenIGetUrlOnTheApiGateway("/");
-        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
-        await ThenTheResponseBodyShouldBeAsync(expected);
-    }
-
-    [Fact]
-    [Trait("Feat", "298")] // https://github.com/ThreeMammals/Ocelot/issues/298
-    [Trait("PR", "310")] // https://github.com/ThreeMammals/Ocelot/pull/310
-    [Trait("Release", "5.5.2")] // https://github.com/ThreeMammals/Ocelot/releases/tag/5.5.2
-    public async Task Should_return_response_200_with_simple_url_user_defined_aggregate()
-    {
-        var ports = GivenPorts(2);
-        var route1 = GivenAggRoute(ports[0], "Laura", "/laura");
-        var route2 = GivenAggRoute(ports[1], "Tom", "/tom");
-        var configuration = GivenConfiguration(route1, route2);
-        configuration.Aggregates[0].Aggregator = nameof(FakeDefinedAggregator);
-
-        GivenThereIsAServiceRunningOn(ports[0], "{Hello from Laura}");
-        GivenThereIsAServiceRunningOn(ports[1], "{Hello from Tom}");
-        GivenThereIsAConfiguration(configuration);
-        GivenOcelotIsRunningWithSpecificAggregatorsRegisteredInDi<FakeDefinedAggregator, FakeDep>();
-        await WhenIGetUrlOnTheApiGateway("/");
-        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
-        await ThenTheResponseBodyShouldBeAsync("Bye from Laura, Bye from Tom");
-        ThenTheDownstreamUrlPathShouldBe("/", "/");
-    }
-
     [Fact]
     [Trait("Feat", "79")] // https://github.com/ThreeMammals/Ocelot/issues/79
     [Trait("PR", "248")] // https://github.com/ThreeMammals/Ocelot/pull/248
@@ -181,6 +97,90 @@ public sealed class AggregateTests : AggregationSteps
         GivenOcelotIsRunning();
         await WhenIMakeLotsOfDifferentRequestsToTheApiGateway();
         ThenTheDownstreamUrlPathShouldBe("/", "/");
+    }
+
+    [Fact]
+    [Trait("Feat", "298")] // https://github.com/ThreeMammals/Ocelot/issues/298
+    [Trait("PR", "310")] // https://github.com/ThreeMammals/Ocelot/pull/310
+    [Trait("Release", "5.5.2")] // https://github.com/ThreeMammals/Ocelot/releases/tag/5.5.2
+    public async Task Should_return_response_200_with_simple_url_user_defined_aggregate()
+    {
+        var ports = GivenPorts(2);
+        var route1 = GivenAggRoute(ports[0], "Laura", "/laura");
+        var route2 = GivenAggRoute(ports[1], "Tom", "/tom");
+        var configuration = GivenConfiguration(route1, route2);
+        configuration.Aggregates[0].Aggregator = nameof(FakeDefinedAggregator);
+
+        GivenThereIsAServiceRunningOn(ports[0], "{Hello from Laura}");
+        GivenThereIsAServiceRunningOn(ports[1], "{Hello from Tom}");
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunningWithSpecificAggregatorsRegisteredInDi<FakeDefinedAggregator, FakeDep>();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Bye from Laura, Bye from Tom");
+        ThenTheDownstreamUrlPathShouldBe("/", "/");
+    }
+
+    [Fact]
+    [Trait("Bug", "597")] // https://github.com/ThreeMammals/Ocelot/issues/597
+    [Trait("PR", "600")] // https://github.com/ThreeMammals/Ocelot/pull/600
+    [Trait("Release", "11.0.3")] // https://github.com/ThreeMammals/Ocelot/releases/tag/11.0.3
+    public async Task Should_fix_issue_597()
+    {
+        var port = GivenPorts(1)[0];
+        var route1 = GivenAggRoute(port, "key1", "/key1data/{userid}", "/api/values?MailId={userid}");
+        var route2 = GivenAggRoute(port, "key2", "/key2data/{userid}", "/api/values?MailId={userid}");
+        var route3 = GivenAggRoute(port, "key3", "/key3data/{userid}", "/api/values?MailId={userid}");
+        var route4 = GivenAggRoute(port, "key4", "/key4data/{userid}", "/api/values?MailId={userid}");
+        var configuration = GivenConfiguration(route1, route2, route3, route4);
+        configuration.Aggregates[0].UpstreamPathTemplate = "/EmpDetail/IN/{userid}";
+        configuration.Aggregates[0].UpstreamHost = null;
+        configuration.Aggregates.Add(new()
+        {
+            RouteKeys = ["key1", "key2"],
+            UpstreamPathTemplate = "/EmpDetail/US/{userid}",
+        });
+        configuration.GlobalConfiguration.RequestIdKey = "CorrelationID";
+        var expected = "{\"key1\":some_data,\"key2\":some_data}";
+
+        GivenThereIsAServiceRunningOn(port, "some_data"); // uses MapStatus, and status is OK
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway("/EmpDetail/US/1");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync(expected);
+    }
+
+    [Fact]
+    [Trait("Feat", "661")] // https://github.com/ThreeMammals/Ocelot/issues/661
+    [Trait("PR", "704")] // https://github.com/ThreeMammals/Ocelot/pull/704
+    [Trait("Release", "13.2.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/13.2.0
+    public async Task Should_return_response_200_with_advanced_aggregate_configs()
+    {
+        var ports = GivenPorts(3);
+        var route1 = GivenAggRoute(ports[0], "Comments", "/Comments", "/");
+        var route2 = GivenAggRoute(ports[1], "UserDetails", "/UserDetails/{userId}", "/users/{userId}");
+        var route3 = GivenAggRoute(ports[2], "PostDetails", "/PostDetails/{postId}", "/posts/{postId}");
+        var configuration = GivenConfiguration(route1, route2, route3);
+        configuration.Aggregates[0].RouteKeysConfig =
+        [
+            new("UserDetails", "$[*].writerId", "userId"),
+            new("PostDetails", "$[*].postId", "postId"),
+        ];
+        var userDetailsResponseContent = @"{""id"":1,""firstName"":""abolfazl"",""lastName"":""rajabpour""}";
+        var postDetailsResponseContent = @"{""id"":1,""title"":""post1""}";
+        var commentsResponseContent = @"[{""id"":1,""writerId"":1,""postId"":2,""text"":""text1""},{""id"":2,""writerId"":1,""postId"":2,""text"":""text2""}]";
+
+        var expected = $"{{\"Comments\":{commentsResponseContent},\"UserDetails\":{userDetailsResponseContent},\"PostDetails\":{postDetailsResponseContent}}}";
+
+        GivenThereIsAServiceRunningOnPath(ports[0], "/", commentsResponseContent);
+        GivenThereIsAServiceRunningOnPath(ports[1], "/users", userDetailsResponseContent);
+        GivenThereIsAServiceRunningOnPath(ports[2], "/posts", postDetailsResponseContent);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync(expected);
     }
 
     private async Task WhenIMakeLotsOfDifferentRequestsToTheApiGateway()

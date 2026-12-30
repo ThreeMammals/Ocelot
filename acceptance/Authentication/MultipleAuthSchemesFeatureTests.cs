@@ -14,9 +14,6 @@ using System.Text.Encodings.Web;
 
 namespace Ocelot.Acceptance.Authentication;
 
-[Trait("PR", "1870")] // https://github.com/ThreeMammals/Ocelot/pull/1870
-[Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
-[Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580
 public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
 {
     private string[] _serverUrls;
@@ -36,6 +33,10 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
     }
 
     [Theory]
+    [Trait("PR", "1870")] // https://github.com/ThreeMammals/Ocelot/pull/1870
+    [Trait("Feat", "740")] // https://github.com/ThreeMammals/Ocelot/issues/740
+    [Trait("Feat", "1580")] // https://github.com/ThreeMammals/Ocelot/issues/1580
+    [Trait("Release", "23.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/23.0.0
     [InlineData("Test1", "Test2")] // with multiple schemes
     [InlineData(JwtBearerDefaults.AuthenticationScheme, "Test")] // with default scheme
     [InlineData("Test", JwtBearerDefaults.AuthenticationScheme)] // with default scheme
@@ -142,7 +143,7 @@ public sealed class MultipleAuthSchemesFeatureTests : AuthSteps
     }
 
     [Theory]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [InlineData("Basic", "Bearer", "Basic realm=\"api.ocelot.net\",Bearer error=\"invalid_token\"")]
     [InlineData("Bearer", "Custom", "Bearer error=\"invalid_token\",Custom")]

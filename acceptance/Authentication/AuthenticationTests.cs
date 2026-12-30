@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
@@ -12,6 +12,8 @@ namespace Ocelot.Acceptance.Authentication;
 public sealed class AuthenticationTests : AuthSteps
 {
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_401_using_identity_server_access_token()
     {
         var port = PortFinder.GetRandomPort();
@@ -27,6 +29,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_response_200_using_identity_server()
     {
         var port = PortFinder.GetRandomPort();
@@ -45,6 +49,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_response_401_using_identity_server_with_token_requested_for_other_api()
     {
         var port = PortFinder.GetRandomPort();
@@ -73,6 +79,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_201_using_identity_server_access_token()
     {
         var port = PortFinder.GetRandomPort();
@@ -92,6 +100,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Theory]
     [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
     [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     [InlineData(true, HttpStatusCode.OK)]
     [InlineData(false, HttpStatusCode.Unauthorized)]
     public async Task Should_use_global_authentication(bool hasToken, HttpStatusCode status)
@@ -120,6 +129,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Fact]
     [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
     [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task Should_allow_anonymous_route_and_return_200_when_global_auth_options_and_no_token()
     {
         var port = PortFinder.GetRandomPort();
@@ -141,6 +151,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Trait("Feat", "585")] // https://github.com/ThreeMammals/Ocelot/issues/585
     [Trait("Feat", "2316")] // https://github.com/ThreeMammals/Ocelot/issues/2316
     [Trait("PR", "2336")] // https://github.com/ThreeMammals/Ocelot/pull/2336
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task ShouldApplyGlobalAuthenticationOptions_ForStaticRoutes()
     {
         var ports = PortFinder.GetPorts(3);
@@ -192,6 +203,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Trait("Feat", "585")] // https://github.com/ThreeMammals/Ocelot/issues/585
     [Trait("Feat", "2316")] // https://github.com/ThreeMammals/Ocelot/issues/2316
     [Trait("PR", "2336")] // https://github.com/ThreeMammals/Ocelot/pull/2336
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task ShouldApplyGlobalGroupAuthenticationOptions_ForStaticRoutes_WhenRouteOptsHasAKey()
     {
         // 1st route
@@ -266,7 +278,7 @@ public sealed class AuthenticationTests : AuthSteps
     private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_401_Unauthorized_with_WWW_Authenticate_header()
     {
@@ -283,7 +295,7 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_401_Unauthorized_preserving_origin_www_authenticate_headers()
     {
@@ -309,7 +321,7 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_401_Unauthorized_having_configured_bearer_challenge_parameters()
     {
@@ -333,7 +345,7 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_403_Forbidden_having_bearer_insufficient_scope_challenge()
     {
@@ -354,7 +366,7 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_200_OK_hiding_credentials_when_configured()
     {
@@ -381,7 +393,7 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
-    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_403_Forbidden_rejecting_credentials_over_plain_http_when_required()
     {
