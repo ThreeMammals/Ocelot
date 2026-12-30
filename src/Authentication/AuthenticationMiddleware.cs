@@ -167,12 +167,6 @@ public class AuthenticationMiddleware : OcelotMiddleware
         }
 
         ConfigureBearerChallenge(context, route, status);
-
-        // Since the response gets re-created down the pipeline, we store the challenge in the Items, so we can re-apply it when sending the response
-        if (context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var wwwAuthenticate))
-        {
-            context.Items.SetAuthChallenge(wwwAuthenticate);
-        }
     }
 
     private static string[] GetFailedAuthenticationSchemes(AuthenticateResult status, DownstreamRoute route)

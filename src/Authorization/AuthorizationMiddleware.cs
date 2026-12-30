@@ -102,7 +102,6 @@ public class AuthorizationMiddleware : OcelotMiddleware
 
         var challenge = new StringValues($"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
         context.Response.Headers[HeaderNames.WWWAuthenticate] = challenge;
-        context.Items.SetAuthChallenge(challenge);
     }
 
     private static bool IsBearer(string scheme)

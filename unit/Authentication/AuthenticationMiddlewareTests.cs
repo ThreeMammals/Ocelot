@@ -135,7 +135,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         _authentication.Verify(
             a => a.ChallengeAsync(It.IsAny<HttpContext>(), "Test", It.IsAny<AuthenticationProperties>()),
             Times.Once);
-        Assert.Equal(Bearer, _httpContext.Items.AuthChallenge().ToString());
+        Assert.Equal(Bearer, _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]
@@ -413,7 +413,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         await WhenICallTheMiddleware();
 
         // Assert
-        Assert.Equal("Test", _httpContext.Items.AuthChallenge().ToString());
+        Assert.Equal("Test", _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]
@@ -445,7 +445,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         await WhenICallTheMiddleware();
 
         // Assert
-        var challenge = _httpContext.Items.AuthChallenge();
+        var challenge = _httpContext.Response.Headers.WWWAuthenticate;
         Assert.Contains("Basic realm=\"api\"", challenge.ToArray());
         Assert.Contains($"{Bearer} realm=\"api\", error=\"invalid_token\"", challenge.ToArray());
         _authentication.Verify(
@@ -479,7 +479,6 @@ public class AuthenticationMiddlewareTests : UnitTest
 
         // Assert
         Assert.Equal("Bearer error=\"invalid_token\"", _httpContext.Response.Headers.WWWAuthenticate.ToString());
-        Assert.Equal("Bearer error=\"invalid_token\"", _httpContext.Items.AuthChallenge().ToString());
     }
 
     [Fact]
@@ -511,7 +510,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         // Assert
         Assert.Equal(
             "Bearer realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"",
-            _httpContext.Items.AuthChallenge().ToString());
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]
@@ -539,7 +538,7 @@ public class AuthenticationMiddlewareTests : UnitTest
         await middleware.ChallengeAsync(_httpContext, route, status);
 
         // Assert
-        Assert.Equal("Test", _httpContext.Items.AuthChallenge().ToString());
+        Assert.Equal("Test", _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]
@@ -559,7 +558,7 @@ public class AuthenticationMiddlewareTests : UnitTest
             AuthenticateResult.Fail("No credentials"));
 
         // Assert
-        Assert.Equal(default, _httpContext.Items.AuthChallenge());
+        Assert.Empty(_httpContext.Response.Headers.WWWAuthenticate.ToArray());
     }
 
     [Theory]
@@ -666,7 +665,9 @@ public class AuthenticationMiddlewareTests : UnitTest
             AuthenticateResult.Fail("Invalid credentials"));
 
         // Assert
-        Assert.Equal($"{Bearer} realm=\"api.ocelot.net\"", _httpContext.Items.AuthChallenge().ToString());
+        Assert.Equal(
+            $"{Bearer} realm=\"api.ocelot.net\"",
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
     }
 
     [Fact]

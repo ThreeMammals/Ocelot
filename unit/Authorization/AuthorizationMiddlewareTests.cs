@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Authorization;
 using Ocelot.Configuration;
@@ -214,9 +213,6 @@ public class AuthorizationMiddlewareTests : UnitTest
         Assert.Equal(
             "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
             _httpContext.Response.Headers.WWWAuthenticate.ToString());
-        Assert.Equal(
-            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
-            _httpContext.Items.AuthChallenge().ToString());
     }
 
     [Theory]
@@ -242,6 +238,5 @@ public class AuthorizationMiddlewareTests : UnitTest
 
         // Assert
         Assert.False(_httpContext.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
-        Assert.Equal(StringValues.Empty, _httpContext.Items.AuthChallenge());
     }
 }
