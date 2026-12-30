@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
@@ -12,10 +13,12 @@ namespace Ocelot.Authentication;
 
 public class AuthenticationMiddleware : OcelotMiddleware
 {
-    private readonly RequestDelegate _next;
     private const string AuthenticationSchemeProperty = "AuthenticationScheme";
     private const string AuthenticationSchemesProperty = "AuthenticationSchemes";
     private const string AuthenticationFailureReasonProperty = "AuthenticationFailureReason";
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
+    private readonly RequestDelegate _next;
 
     public AuthenticationMiddleware(RequestDelegate next, IOcelotLoggerFactory loggerFactory)
         : base(loggerFactory.CreateLogger<AuthenticationMiddleware>())
@@ -203,7 +206,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
     private static void ConfigureBearerChallenge(HttpContext context, DownstreamRoute route, AuthenticateResult status)
     {
         var bearerConfigured = route.AuthenticationOptions.AuthenticationProviderKeys
-            .Any(s => s.Equals("Bearer", StringComparison.OrdinalIgnoreCase));
+            .Any(s => s.Equals(Bearer, StringComparison.OrdinalIgnoreCase));
         if (!bearerConfigured || !context.Response.Headers.TryGetValue(HeaderNames.WWWAuthenticate, out var challenges))
             return;
 
@@ -235,7 +238,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
             .Where(c => c.IsNotEmpty())
             .Select(challenge =>
             {
-                if (!challenge.TrimStart().StartsWith("Bearer", StringComparison.OrdinalIgnoreCase))
+                if (!challenge.TrimStart().StartsWith(Bearer, StringComparison.OrdinalIgnoreCase))
                     return challenge;
 
                 var value = challenge.Trim();
@@ -245,7 +248,7 @@ public class AuthenticationMiddleware : OcelotMiddleware
                     if (value.Contains(name + "=", StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    var separator = value.Equals("Bearer", StringComparison.OrdinalIgnoreCase)
+                    var separator = value.Equals(Bearer, StringComparison.OrdinalIgnoreCase)
                         ? " " : ", ";
                     value += separator + parameter;
                 }

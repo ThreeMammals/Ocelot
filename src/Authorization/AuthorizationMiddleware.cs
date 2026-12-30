@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration;
@@ -16,9 +17,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
     private readonly IScopesAuthorizer _scopesAuthorizer;
 
     public AuthorizationMiddleware(RequestDelegate next,
-        IClaimsAuthorizer claimsAuthorizer,
-        IScopesAuthorizer scopesAuthorizer,
-        IOcelotLoggerFactory loggerFactory)
+        IClaimsAuthorizer claimsAuthorizer, IScopesAuthorizer scopesAuthorizer, IOcelotLoggerFactory loggerFactory)
         : base(loggerFactory.CreateLogger<AuthorizationMiddleware>())
     {
         _next = next;
@@ -39,7 +38,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
                 Logger.LogWarning(() => $"The '{route.Name()}' route encountered authorization errors due to user scopes:{authorized.Errors.ToErrorString(true)}");
 #endif
                 context.Items.UpsertErrors(authorized.Errors);
-                SetInsufficientScopeChallenge(context, route);
+                SetAuthenticationChallenge(context, route);
                 return;
             }
 
@@ -90,7 +89,7 @@ public class AuthorizationMiddleware : OcelotMiddleware
         }
     }
 
-    private static void SetInsufficientScopeChallenge(HttpContext context, DownstreamRoute route)
+    protected virtual void SetAuthenticationChallenge(HttpContext context, DownstreamRoute route)
     {
         var bearer = route.AuthenticationOptions.AuthenticationProviderKeys
             .FirstOrDefault(IsBearer);
@@ -99,18 +98,15 @@ public class AuthorizationMiddleware : OcelotMiddleware
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         if (bearer.IsEmpty() || scopes.Length == 0)
-        {
             return;
-        }
 
-        var challenge = new StringValues(
-            $"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
+        var challenge = new StringValues($"{Bearer} error=\"insufficient_scope\", scope=\"{string.Join(" ", scopes)}\"");
         context.Response.Headers[HeaderNames.WWWAuthenticate] = challenge;
         context.Items.SetAuthChallenge(challenge);
     }
 
-    private static bool IsBearer(string scheme) =>
-        scheme.Equals(Bearer, StringComparison.OrdinalIgnoreCase);
+    private static bool IsBearer(string scheme)
+        => Bearer.Equals(scheme, StringComparison.OrdinalIgnoreCase);
 
-    private const string Bearer = "Bearer";
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
 }

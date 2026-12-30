@@ -45,14 +45,14 @@ public sealed class AuthorizationTests : AuthorizationSteps
         var route = GivenAuthRoute(port);
         var configuration = GivenConfiguration(route);
         var claims = GivenRouteClaimsRequirement(route, "UserType", OcelotScopes.OcAdmin);
-        var testName = TestName();
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+#pragma warning disable xUnit1051 // Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenIUpdateSubClaim();
-        await GivenIHaveATokenWithClaims(claims, testName);
+        await GivenIHaveATokenWithClaims(claims);
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -69,14 +69,13 @@ public sealed class AuthorizationTests : AuthorizationSteps
         var configuration = GivenConfiguration(route);
         var claims = GivenRouteClaimsRequirement(route, "UserType", OcelotScopes.OcAdmin);
         route.AddClaimsToRequest.Remove("UserType"); // given I don't transform UserType claim
-        var testName = TestName();
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenIUpdateSubClaim();
-        await GivenIHaveATokenWithClaims(claims, testName);
+        await GivenIHaveATokenWithClaims(claims);
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
@@ -89,17 +88,16 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Trait("Release", "1.4.5")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.4.5
     public async Task Should_return_200_OK_using_identity_server_with_allowed_scope()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         string[] allowedScopes = ["api", "api.readOnly", "openid", "offline_access"];
         var route = GivenAuthRoute(port, scopes: allowedScopes);
         var configuration = GivenConfiguration(route);
 
-        await GivenThereIsExternalJwtSigningService(allowedScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(allowedScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveAToken("api.readOnly", null, null, null, testName);
+        await GivenIHaveAToken(scope: "api.readOnly");
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -112,24 +110,21 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Trait("Release", "1.4.5")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.4.5
     public async Task Should_return_403_Forbidden_using_identity_server_with_scope_not_allowed()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         string[] allowedScopes = ["api", "openid", "offline_access"];
         var route = GivenAuthRoute(port, scopes: allowedScopes);
         var configuration = GivenConfiguration(route);
         var allScopes = allowedScopes.Append("api.readOnly").ToArray();
 
-        await GivenThereIsExternalJwtSigningService(allScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(allScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithScope("api.readOnly", testName);
+        await GivenIHaveATokenWithScope("api.readOnly");
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
-        ThenTheResponseHeaderIs(
-            HeaderNames.WWWAuthenticate,
-            "Bearer error=\"insufficient_scope\", scope=\"api openid offline_access\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"insufficient_scope\", scope=\"api openid offline_access\"");
     }
 
     [Fact]
@@ -138,7 +133,6 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Trait("Release", "3.1.6")] // https://github.com/ThreeMammals/Ocelot/releases/tag/3.1.6
     public async Task Should_fix_issue_240()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port);
         var configuration = GivenConfiguration(route);
@@ -152,11 +146,11 @@ public sealed class AuthorizationTests : AuthorizationSteps
             new(nameof(ClaimTypes.Role), "User"),
         };
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithClaims(claims, testName);
+        await GivenIHaveATokenWithClaims(claims);
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -169,7 +163,6 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
     public async Task Should_return_200_OK_authorizing_route_with_url_shaped_claim_type()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port);
         var configuration = GivenConfiguration(route);
@@ -182,11 +175,11 @@ public sealed class AuthorizationTests : AuthorizationSteps
             new(ClaimTypes.Role, "Admin"),
         };
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Omar");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithClaims(claims, testName);
+        await GivenIHaveATokenWithClaims(claims);
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
@@ -199,7 +192,6 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
     public async Task Should_return_403_Forbidden_when_url_shaped_claim_type_missing()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port);
         var configuration = GivenConfiguration(route);
@@ -212,11 +204,11 @@ public sealed class AuthorizationTests : AuthorizationSteps
             new(nameof(ClaimTypes.Role), "Admin"), // wrong form: short "Role" instead of the required URL claim type
         };
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Omar");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithClaims(claims, testName);
+        await GivenIHaveATokenWithClaims(claims);
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
@@ -236,7 +228,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
         configuration.GlobalConfiguration = GivenGlobalAuthConfiguration(allowedScopes: globalScopes);
 
         GivenThereIsAConfiguration(configuration);
-        await GivenThereIsExternalJwtSigningService(globalScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(globalScopes);
         GivenThereIsAServiceRunningOn(port);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         await GivenIHaveAToken("apiGlobal");
@@ -259,7 +251,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
         string[] extraScopes = ["api.read", "openid", "offline_access"];
 
         GivenThereIsAConfiguration(configuration);
-        await GivenThereIsExternalJwtSigningService(extraScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(extraScopes);
         GivenThereIsAServiceRunningOn(port);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         await GivenIHaveATokenWithScope("api.read openid offline_access");
@@ -280,7 +272,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
         var configuration = GivenConfiguration(route);
         string[] extraScopes = ["api.read", "api.write", "openid"];
 
-        await GivenThereIsExternalJwtSigningService(extraScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(extraScopes);
         GivenThereIsAServiceRunningOn(port);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
@@ -344,7 +336,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
         var configuration = GivenConfiguration(route);
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
@@ -378,7 +370,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
 
         var configuration = GivenConfiguration(route);
 
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(NoScopes);
         GivenThereIsAServiceRunningOn(port, "/", ReturnRequestMethod);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
@@ -399,30 +391,27 @@ public sealed class AuthorizationTests : AuthorizationSteps
     }
 
     [Fact]
-    [Trait("PR", "1387")]
-    [Trait("Release", "26.0.0")]
-    public async Task Should_present_insufficient_scope_challenge_when_only_another_scope_is_granted()
+    [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_403_Forbidden_setting_insufficient_scope_challenge_when_only_another_scope_is_granted()
     {
-        var testName = TestName();
         var port = PortFinder.GetRandomPort();
         string[] allowedScopes = ["orders.read", "orders.write"];
         var route = GivenAuthRoute(port, scopes: allowedScopes);
         var configuration = GivenConfiguration(route);
-        var allScopes = allowedScopes.Append("profile.read").ToArray();
 
-        await GivenThereIsExternalJwtSigningService(allScopes, CancelMe);
-        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
+        await GivenThereIsExternalJwtSigningService(allowedScopes);
+#pragma warning restore xUnit1051 // Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken
+        GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Kees");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenIHaveATokenWithScope("profile.read", testName);
+        await GivenIHaveATokenWithScope(OcelotScopes.Api); // not allowed scope!
         GivenIHaveAddedATokenToMyRequest();
 
         await WhenIGetUrlOnTheApiGateway("/");
 
         ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
-        ThenTheResponseHeaderIs(
-            HeaderNames.WWWAuthenticate,
-            "Bearer error=\"insufficient_scope\", scope=\"orders.read orders.write\"");
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, "Bearer error=\"insufficient_scope\", scope=\"orders.read orders.write\"");
     }
 
     private static async Task ReturnRequestMethod(HttpContext context)

@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Ocelot.Errors;
 using Ocelot.Infrastructure.Extensions;
 using Ocelot.Logging;
@@ -78,8 +76,4 @@ public class ResponderMiddleware : OcelotMiddleware
         }
 
     }
-
-    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
-
-    private static bool IsBearer(string scheme) => Bearer.Equals(scheme, StringComparison.OrdinalIgnoreCase);
 }
