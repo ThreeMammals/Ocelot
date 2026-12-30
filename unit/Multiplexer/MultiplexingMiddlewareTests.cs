@@ -632,34 +632,9 @@ public class MultiplexingMiddlewareTests : UnitTest
 
     [Fact]
     [Trait("PR", "1387")]
-    public async Task Invoke_CopiesAuthChallengeToDownstreamContexts()
-    {
-        // Arrange
-        var challenge = new StringValues([Bearer, "Basic"]);
-        _httpContext.Items.SetAuthChallenge(challenge);
-        HttpContext actualContext = null;
-        _middleware = new MultiplexingMiddleware(NextMe, loggerFactory.Object, factory.Object);
-        Task NextMe(HttpContext context)
-        {
-            actualContext = context;
-            return Next(context);
-        }
-        GivenTheFollowing(GivenDefaultRoute(2));
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        Assert.Equal(challenge, actualContext.Items.AuthChallenge());
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
     public void ReadAuthenticationChallenge_ReturnsAllChallengeSources()
     {
         // Arrange
-        var challenge = new StringValues([Bearer, "Basic"]);
-        _httpContext.Items.SetAuthChallenge(challenge);
         _httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Negotiate");
         _httpContext.Items.UpsertDownstreamResponse(
             new DownstreamResponse(
@@ -672,12 +647,12 @@ public class MultiplexingMiddlewareTests : UnitTest
         var actual = ReadAuthenticationChallenge(_httpContext);
 
         // Assert
-        Assert.Equal([Bearer, "Basic", "Digest", "Negotiate"], actual.ToArray());
+        Assert.Equal(["Digest", "Negotiate"], actual.ToArray());
     }
 
     [Fact]
     [Trait("PR", "1387")]
-    public void ReadAuthenticationChallenge_ReturnsContextHeaderWhenItemIsEmpty()
+    public void ReadAuthenticationChallenge_ReturnsContextHeader()
     {
         // Arrange
         _httpContext.Response.Headers.Append(

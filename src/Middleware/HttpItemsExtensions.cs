@@ -2,7 +2,6 @@
 using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Errors;
 using Ocelot.Request.Middleware;
-using Microsoft.Extensions.Primitives;
 
 namespace Ocelot.Middleware;
 
@@ -43,12 +42,6 @@ public static class HttpItemsExtensions
         var errors = new List<Error> { error };
         input.Upsert(nameof(Errors), errors);
     }
-
-    public static void SetAuthChallenge(this IDictionary<object, object> input, StringValues challenge)
-        => input.Upsert(nameof(AuthChallenge), challenge);
-
-    public static StringValues AuthChallenge(this IDictionary<object, object> input)
-        => input.Get<StringValues>(nameof(AuthChallenge));
 
     public static void SetIInternalConfiguration(this IDictionary<object, object> input, IInternalConfiguration config)
     {

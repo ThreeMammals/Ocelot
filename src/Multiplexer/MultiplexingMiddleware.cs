@@ -193,9 +193,6 @@ public class MultiplexingMiddleware : OcelotMiddleware
         target.Items.Add(RequestIdString, source.Items[RequestIdString]);
         target.Items.SetIInternalConfiguration(source.Items.IInternalConfiguration());
         target.Items.UpsertTemplatePlaceholderNameAndValues(placeholders ?? source.Items.TemplatePlaceholderNameAndValues());
-        var challenge = source.Items.AuthChallenge();
-        if (challenge.Count > 0)
-            target.Items.SetAuthChallenge(challenge);
     }
 
     /// <summary>
@@ -249,7 +246,6 @@ public class MultiplexingMiddleware : OcelotMiddleware
     protected virtual StringValues ReadAuthenticationChallenge(HttpContext context)
     {
         var challenges = new List<string>();
-        challenges.AddRange(context.Items.AuthChallenge());
 
         var response = context.Items.DownstreamResponse();
         var header = response?.Headers

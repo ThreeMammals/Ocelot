@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Middleware;
 using System.Net.Http.Headers;
@@ -14,7 +13,7 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
     [Fact]
     [Trait("Feat", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
     [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
-    public async Task Should_copy_auth_challenge_to_every_aggregated_downstream_request()
+    public async Task Should_preserve_auth_challenge_from_pre_authentication_middleware()
     {
         var ports = GivenPorts(2);
         var route1 = GivenAggRoute(ports[0], "Laura", "/laura");
@@ -40,7 +39,7 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
         {
             PreAuthenticationMiddleware = async (context, next) =>
             {
-                context.Items.SetAuthChallenge(new StringValues(Bearer));
+                context.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
                 await next.Invoke();
             },
         };
@@ -54,6 +53,7 @@ public sealed class AuthenticationChallengeTests : AggregationSteps
         ThenTheStatusCodeShouldBeOk();
         authorizationSeen[0].ShouldBeTrue();
         authorizationSeen[1].ShouldBeTrue();
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, Bearer);
     }
 
     [Fact]
