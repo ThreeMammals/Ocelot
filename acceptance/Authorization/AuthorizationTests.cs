@@ -229,7 +229,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Fact]
     [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
     [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_200_OK_authorizing_route_with_url_shaped_claim_type()
     {
         var port = PortFinder.GetRandomPort();
@@ -258,7 +258,7 @@ public sealed class AuthorizationTests : AuthorizationSteps
     [Fact]
     [Trait("Bug", "679")] // https://github.com/ThreeMammals/Ocelot/issues/679
     [Trait("PR", "2414")] // https://github.com/ThreeMammals/Ocelot/pull/2414
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_403_Forbidden_when_url_shaped_claim_type_missing()
     {
         var port = PortFinder.GetRandomPort();

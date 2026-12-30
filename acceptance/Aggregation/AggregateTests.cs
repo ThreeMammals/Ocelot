@@ -403,7 +403,7 @@ public sealed class AggregateTests : AggregationSteps
     [InlineData(nameof(HttpMethods.Trace))]
     [Trait("Feat", "1741")] // https://github.com/ThreeMammals/Ocelot/discussions/1741
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_response_200_with_any_verb_body_sent_not_following_the_REST(string httpVerb)
     {
         var ports = GivenPorts(2);
@@ -455,7 +455,7 @@ public sealed class AggregateTests : AggregationSteps
         nameof(HttpMethods.Post), HttpStatusCode.OK)] // merged: global option
     [Trait("Feat", "1741")] // https://github.com/ThreeMammals/Ocelot/discussions/1741
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_expected_status_for_aggregate_upstream_http_methods(string[] routeMethods, string[] globalMethods, string requestMethod, HttpStatusCode expectedStatus)
     {
         var ports = GivenPorts(2);
@@ -480,7 +480,7 @@ public sealed class AggregateTests : AggregationSteps
     [Fact]
     [Trait("Feat", "1741")] // https://github.com/ThreeMammals/Ocelot/discussions/1741
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_use_default_http_method_overridden_in_custom_aggregates_creator()
     {
         var ports = GivenPorts(2);

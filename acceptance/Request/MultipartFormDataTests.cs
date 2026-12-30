@@ -10,7 +10,7 @@ using System.Text.Json;
 namespace Ocelot.Acceptance.Request;
 
 [Trait("Bug", "714")] // https://github.com/ThreeMammals/Ocelot/issues/714
-[Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+[Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
 public sealed class MultipartFormDataTests : Steps
 {
     private DownstreamData[] _downstream;
