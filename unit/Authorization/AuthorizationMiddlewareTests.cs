@@ -239,4 +239,39 @@ public class AuthorizationMiddlewareTests : UnitTest
         // Assert
         Assert.False(_httpContext.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
     }
+
+    [Fact]
+    public async Task Invoke_AuthenticatedRoute_WhenScopesAreNotAuthorized_ShouldSetUnauthorizedError()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Test"]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(new OkResponse<bool>(false));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.IsType<UnauthorizedError>(Assert.Single(_httpContext.Items.Errors()));
+    }
+
+    [Fact]
+    public async Task Invoke_AuthorizedRoute_WhenClaimsAuthorizerErrors_ShouldUpsertErrors()
+    {
+        // Arrange
+        var expected = new UnauthorizedError("Unable to authorize claims");
+        var route = new DownstreamRouteBuilder()
+            .WithRouteClaimsRequirement(new() { { "scope", "read" } })
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenClaimsAuthorizerReturns(new ErrorResponse<bool>(expected));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.Same(expected, Assert.Single(_httpContext.Items.Errors()));
+    }
 }
