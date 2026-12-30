@@ -248,16 +248,20 @@ public class MultiplexingMiddleware : OcelotMiddleware
 
     protected virtual StringValues ReadAuthenticationChallenge(HttpContext context)
     {
-        var challenge = context.Items.AuthChallenge();
-        if (challenge.Count > 0)
-            return challenge;
+        var challenges = new List<string>();
+        challenges.AddRange(context.Items.AuthChallenge());
 
         var response = context.Items.DownstreamResponse();
         var header = response?.Headers
             .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
-        return header is null
-            ? StringValues.Empty
-            : new([.. header.Values]);
+        if (header is not null)
+            challenges.AddRange(header.Values);
+
+        challenges.AddRange(context.Response.Headers[HeaderNames.WWWAuthenticate]);
+        return new(challenges
+            .Where(challenge => !string.IsNullOrEmpty(challenge))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray());
     }
 
     protected virtual Task MapAsync(HttpContext original, Route route, List<HttpContext> contexts)
@@ -272,8 +276,13 @@ public class MultiplexingMiddleware : OcelotMiddleware
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var challenge = new StringValues(challenges);
-        if (challenge.Count > 0)
-            original.Items.SetAuthChallenge(challenge);
+        var existing = new HashSet<string>(
+            original.Response.Headers[HeaderNames.WWWAuthenticate],
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var value in challenge.Where(value => existing.Add(value)))
+        {
+            original.Response.Headers.Append(HeaderNames.WWWAuthenticate, value);
+        }
 
         // Ensure each context retains its correct aggregate key for proper response mapping
         if (route.DownstreamRouteConfig?.Count > 0)

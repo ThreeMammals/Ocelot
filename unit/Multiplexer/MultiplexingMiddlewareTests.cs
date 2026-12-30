@@ -655,11 +655,12 @@ public class MultiplexingMiddlewareTests : UnitTest
 
     [Fact]
     [Trait("PR", "1387")]
-    public void ReadAuthenticationChallenge_ReturnsItemChallengeFirst()
+    public void ReadAuthenticationChallenge_ReturnsAllChallengeSources()
     {
         // Arrange
         var challenge = new StringValues([Bearer, "Basic"]);
         _httpContext.Items.SetAuthChallenge(challenge);
+        _httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Negotiate");
         _httpContext.Items.UpsertDownstreamResponse(
             new DownstreamResponse(
                 new HttpResponseMessage(HttpStatusCode.Unauthorized)
@@ -671,12 +672,28 @@ public class MultiplexingMiddlewareTests : UnitTest
         var actual = ReadAuthenticationChallenge(_httpContext);
 
         // Assert
-        Assert.Equal(challenge, actual);
+        Assert.Equal([Bearer, "Basic", "Digest", "Negotiate"], actual.ToArray());
     }
 
     [Fact]
     [Trait("PR", "1387")]
-    public void ReadAuthenticationChallenge_ReturnsDownstreamHeaderWhenItemIsEmpty()
+    public void ReadAuthenticationChallenge_ReturnsContextHeaderWhenItemIsEmpty()
+    {
+        // Arrange
+        _httpContext.Response.Headers.Append(
+            HeaderNames.WWWAuthenticate,
+            $"{Bearer} error=\"invalid_token\"");
+
+        // Act
+        var actual = ReadAuthenticationChallenge(_httpContext);
+
+        // Assert
+        Assert.Equal($"{Bearer} error=\"invalid_token\"", actual.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadAuthenticationChallenge_ReturnsDownstreamHeaderWhenOtherSourcesAreEmpty()
     {
         // Arrange
         _httpContext.Items.UpsertDownstreamResponse(
@@ -702,6 +719,25 @@ public class MultiplexingMiddlewareTests : UnitTest
 
         // Assert
         Assert.Equal(StringValues.Empty, actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task MapAsync_CopiesDistinctChallengesToOriginalResponse()
+    {
+        // Arrange
+        var route = GivenDefaultRoute(2);
+        var first = new DefaultHttpContext();
+        first.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
+        var second = new DefaultHttpContext();
+        second.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic");
+        _httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
+
+        // Act
+        await MapAsync(_httpContext, route, [first, second]);
+
+        // Assert
+        Assert.Equal([Bearer, "Basic"], _httpContext.Response.Headers.WWWAuthenticate.ToArray());
     }
 
     private MethodInfo ReadAuthenticationChallenge() => _middleware.GetType().GetMethod(nameof(ReadAuthenticationChallenge), BindingFlags.NonPublic | BindingFlags.Instance);
