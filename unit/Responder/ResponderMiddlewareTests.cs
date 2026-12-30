@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
-using Ocelot.Authorization;
+﻿using Microsoft.AspNetCore.Http;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
 using Ocelot.DownstreamRouteFinder.Finder;
@@ -78,27 +75,6 @@ public class ResponderMiddlewareTests : UnitTest
     }
 
     #region PR 1387 -> https://github.com/ThreeMammals/Ocelot/pull/1387
-    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
-
-    [Fact]
-    [Trait("PR", "1387")]
-    public async Task Should_restore_unauthenticated_challenge_values()
-    {
-        // Arrange
-        var challenge = new StringValues([Bearer, "Basic"]);
-        _httpContext.Items.SetAuthChallenge(challenge);
-        _httpContext.Items.SetError(new UnauthenticatedError("Unauthenticated"));
-        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(401);
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        _responder.Verify(
-            x => x.SetAuthChallengeOnContext(_httpContext,
-                It.Is<StringValues>(value => value.Count == 2 && value[0] == Bearer && value[1] == "Basic")),
-            Times.Once);
-    }
 
     [Fact]
     [Trait("PR", "1387")]

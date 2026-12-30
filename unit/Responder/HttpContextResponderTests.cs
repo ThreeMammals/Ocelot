@@ -174,36 +174,6 @@ public class HttpContextResponderTests : UnitTest
 
     [Fact]
     [Trait("PR", "1387")]
-    public void Should_replace_gateway_www_authenticate_challenge()
-    {
-        // Arrange
-        var context = new DefaultHttpContext();
-        context.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
-
-        // Act
-        _responder.SetAuthChallengeOnContext(context, new StringValues($"{Bearer} error=\"invalid_token\""));
-
-        // Assert
-        var values = context.Response.Headers.WWWAuthenticate;
-        Assert.Equal([$"{Bearer} error=\"invalid_token\""], values.ToArray());
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
-    public void Should_not_set_empty_gateway_www_authenticate_challenge()
-    {
-        // Arrange
-        var context = new DefaultHttpContext();
-
-        // Act
-        _responder.SetAuthChallengeOnContext(context, new StringValues());
-
-        // Assert
-        Assert.Equal(StringValues.Empty, context.Response.Headers.WWWAuthenticate);
-    }
-
-    [Fact]
-    [Trait("PR", "1387")]
     public async Task Should_not_append_empty_downstream_www_authenticate_header()
     {
         // Arrange

@@ -46,11 +46,6 @@ public class ResponderMiddleware : OcelotMiddleware
         }
 
         Logger.LogDebug("No pipeline errors: setting and returning completed response...");
-        var challenge = context.Items.AuthChallenge();
-        if (challenge.Count > 0)
-        {
-            _responder.SetAuthChallengeOnContext(context, challenge);
-        }
         await _responder.SetResponseOnHttpContext(context, response);
     }
 
@@ -64,15 +59,6 @@ public class ResponderMiddleware : OcelotMiddleware
         {
             var response = context.Items.DownstreamResponse();
             await _responder.SetErrorResponseOnContext(context, response);
-        }
-
-        if (errors.Any(e =>
-            e.Code == OcelotErrorCode.UnauthenticatedError ||
-            e.Code == OcelotErrorCode.ScopeNotAuthorizedError))
-        {
-            var challenge = context.Items.AuthChallenge(); // TODO Read challenge value from error?
-            if (challenge.Count > 0)
-                _responder.SetAuthChallengeOnContext(context, challenge);
         }
 
     }

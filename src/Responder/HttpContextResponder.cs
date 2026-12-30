@@ -82,14 +82,6 @@ public class HttpContextResponder : IHttpResponder
         await content.CopyToAsync(context.Response.Body, context.RequestAborted);
     }
 
-    public void SetAuthChallengeOnContext(HttpContext context, StringValues challenge)
-    {
-        if (!StringValues.IsNullOrEmpty(challenge))
-        {
-            context.Response.Headers[HeaderNames.WWWAuthenticate] = challenge;
-        }
-    }
-
     private static void SetStatusCode(HttpContext context, int statusCode)
     {
         if (!context.Response.HasStarted)
