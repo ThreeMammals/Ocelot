@@ -241,6 +241,8 @@ public class AuthorizationMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("Feat", "100")]
+    [Trait("PR", "104")]
     public async Task Invoke_AuthenticatedRoute_WhenScopesAreNotAuthorized_ShouldSetUnauthorizedError()
     {
         // Arrange
@@ -258,6 +260,7 @@ public class AuthorizationMiddlewareTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "1387")]
     public async Task Invoke_AuthorizedRoute_WhenClaimsAuthorizerErrors_ShouldUpsertErrors()
     {
         // Arrange
