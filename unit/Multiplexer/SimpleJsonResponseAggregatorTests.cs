@@ -107,7 +107,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
 
     [Fact]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_aggregate_two_contexts_with_same_key()
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Products").Build();
@@ -130,7 +130,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
 
     [Fact]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_aggregate_multiple_responses_in_array_with_trailing_comma_handling()
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Orders").Build();
@@ -154,7 +154,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
 
     [Fact]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_error_if_error_occurs_in_first_of_multiple_contexts()
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Products").Build();
@@ -177,7 +177,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
 
     [Fact]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_error_if_error_occurs_in_last_of_multiple_contexts()
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Products").Build();
@@ -203,7 +203,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
     [InlineData("")]
     [InlineData("   ")]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_skip_empty_content_in_multiple_context_array_aggregation(string emptyContent)
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Data").Build();
@@ -227,7 +227,7 @@ public class SimpleJsonResponseAggregatorTests : UnitTest
 
     [Fact]
     [Trait("PR", "1389")] // https://github.com/ThreeMammals/Ocelot/pull/1389
-    [Trait("Release", "25.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task Should_return_error_if_single_downstream_context_has_error()
     {
         var downstreamRoute = new DownstreamRouteBuilder().WithKey("Product").Build();

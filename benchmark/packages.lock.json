@@ -496,6 +496,7 @@
         "dependencies": {
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[10.0.16, )",
           "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[10.0.16, )"
         }
@@ -898,6 +899,7 @@
         "dependencies": {
           "FluentValidation": "[12.2.0, )",
           "IPAddressRange": "[6.3.0, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.MiddlewareAnalysis": "[11.0.1, )",
           "Microsoft.AspNetCore.Mvc.NewtonsoftJson": "[11.0.1, )"
         }

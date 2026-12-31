@@ -62,7 +62,22 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   [CookieStickySessions](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/loadbalancer.rst#cookiestickysessions-balancer) load balancer now uses the asynchronous `ILoadBalancerStickySessionStorage` abstraction instead of its private Pub-Sub expiry scheduler. The default `MemoryCacheStickySessionStorage` uses `IMemoryCache` and renews its absolute TTL on each request, while `DistributedCacheStickySessionStorage` provides an `IDistributedCache` implementation with a stable serialized payload. Custom implementations can be registered through `AddStickySessionStorage<T>()` and `AddOcelotStickySessionStorage<T>()`, with long-name aliases available for both `IOcelotBuilder` and `IServiceCollection`.
 
+* [Authentication](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst): The [WWW-Authenticate Header](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#www-authenticate-header) feature was implemented by @KeesV in pull request #1387.
+
+  Ocelot preserves origin challenge headers, emits gateway challenge headers for authentication failures, supports multiple authentication schemes, and provides route/global Bearer realm, error description, resource metadata, HTTPS requirement, and downstream credential-hiding options. Insufficient-scope authorization failures can return a Bearer challenge with the configured required scopes.
+
+  The implementation involved cascading updates to the following Ocelot features:
+
+  * [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst): The [Authentication Options](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/authentication.rst#authenticationoptions-schema) now support `BearerRealm`, `BearerErrorDescription`, `BearerResourceMetadata`, `HideCredentials`, and `RequireHttps`.
+  * [Aggregation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst): Auth challenge values are forwarded across multiplexed downstream contexts and preserved in the final aggregated upstream response.
+  * [Request Proxying](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/request-proxying.rst): Request forwarding now always removes `Proxy-Authorization`. When `HideCredentials` is enabled, `Authorization` is also removed before forwarding the downstream request.
+  * [Responder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/responder.rst): `IHttpResponder` gained `SetAuthChallengeOnContext`, and `HttpContextResponder` now writes challenge values to the upstream response. This is an interface-breaking change for custom responder implementations.
+
 ### :up: What's Updated?
+
+* [Configuration](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/configuration.rst), [Aggregation](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/aggregation.rst), [Request Proxying](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/request-proxying.rst), and [Responder](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/responder.rst) support pull request #1387's authentication-challenge changes.
+
+  Authentication challenge handling now cascades through route/global configuration, multiplexed aggregation, downstream request credential filtering, and upstream response writing.
 
 * The major upgrade of *dynamic routing* under issue #1188 (pull request #1198) involved cascading updates to the following Ocelot features:
 

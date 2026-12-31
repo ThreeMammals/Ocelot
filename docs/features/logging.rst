@@ -230,7 +230,7 @@ Below is an example of the logging when the ``Debug`` level is set for a normal 
       dbug: Ocelot.Requester.Middleware.HttpRequesterMiddleware[0]
             RequestId: 0HNBA3NEIQUNJ:11111111, PreviousRequestId: -
             Setting HTTP response message...
-      dbug: Ocelot.Responder.Middleware.ResponderMiddleware[0]
+      dbug: Ocelot.Responder.ResponderMiddleware[0]
             RequestId: 0HNBA3NEIQUNJ:11111111, PreviousRequestId: -
             No pipeline errors: setting and returning completed response...
       dbug: Ocelot.Errors.Middleware.ExceptionHandlerMiddleware[0]
@@ -246,7 +246,7 @@ Below is an example of the logging when the ``Debug`` level is set for a normal 
       dbug: Ocelot.Requester.Middleware.HttpRequesterMiddleware[0]
             RequestId: 0HNBA3NEIQUNK:AAAAAAAA, PreviousRequestId: 0HNBA3NEIQUNJ:11111111
             Setting HTTP response message...
-      dbug: Ocelot.Responder.Middleware.ResponderMiddleware[0]
+      dbug: Ocelot.Responder.ResponderMiddleware[0]
             RequestId: 0HNBA3NEIQUNK:AAAAAAAA, PreviousRequestId: 0HNBA3NEIQUNJ:11111111
             No pipeline errors: setting and returning completed response...
       dbug: Ocelot.Errors.Middleware.ExceptionHandlerMiddleware[0]

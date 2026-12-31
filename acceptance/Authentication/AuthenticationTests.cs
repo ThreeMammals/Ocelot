@@ -1,21 +1,26 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Testing.Platform.Extensions.Messages;
+using Microsoft.Net.Http.Headers;
 using Ocelot.DependencyInjection;
 
 namespace Ocelot.Acceptance.Authentication;
 
+// For GivenThereIsExternalJwtSigningService methods
+#pragma warning disable xUnit1051 // Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken
+
 public sealed class AuthenticationTests : AuthSteps
 {
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_401_using_identity_server_access_token()
     {
         var port = PortFinder.GetRandomPort();
         var route = GivenAuthRoute(port, method: HttpMethods.Post);
         var configuration = GivenConfiguration(route);
 
-        await GivenThereIsExternalJwtSigningService(Array.Empty<string>(), CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created, string.Empty);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
@@ -24,6 +29,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_response_200_using_identity_server()
     {
         var port = PortFinder.GetRandomPort();
@@ -33,7 +40,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await GivenIHaveAToken();
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
@@ -42,6 +49,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_response_401_using_identity_server_with_token_requested_for_other_api()
     {
         var port = PortFinder.GetRandomPort();
@@ -51,7 +60,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK, "Hello from Laura");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithOtherApiBearerAuthentication);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await GivenIHaveAToken("api2");
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/");
@@ -70,6 +79,8 @@ public sealed class AuthenticationTests : AuthSteps
     }
 
     [Fact]
+    [Trait("PR", "1390")] // https://github.com/ThreeMammals/Ocelot/pull/1390
+    [Trait("Release", "17.0.1")] // https://github.com/ThreeMammals/Ocelot/releases/tag/17.0.1
     public async Task Should_return_201_using_identity_server_access_token()
     {
         var port = PortFinder.GetRandomPort();
@@ -79,7 +90,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.Created);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await GivenIHaveAToken();
         GivenIHaveAddedATokenToMyRequest();
         await WhenIPostUrlOnTheApiGateway("/", "postContent");
@@ -89,6 +100,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Theory]
     [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
     [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     [InlineData(true, HttpStatusCode.OK)]
     [InlineData(false, HttpStatusCode.Unauthorized)]
     public async Task Should_use_global_authentication(bool hasToken, HttpStatusCode status)
@@ -103,7 +115,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await GivenIHaveAddedATokenToMyRequestIfRequired(hasToken);
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(status);
@@ -117,6 +129,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Fact]
     [Trait("PR", "2114")] // https://github.com/ThreeMammals/Ocelot/pull/2114
     [Trait("Feat", "842")] // https://github.com/ThreeMammals/Ocelot/issues/842
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task Should_allow_anonymous_route_and_return_200_when_global_auth_options_and_no_token()
     {
         var port = PortFinder.GetRandomPort();
@@ -128,7 +141,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await WhenIGetUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBeOk();
         await ThenTheResponseBodyAsync();
@@ -138,6 +151,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Trait("Feat", "585")] // https://github.com/ThreeMammals/Ocelot/issues/585
     [Trait("Feat", "2316")] // https://github.com/ThreeMammals/Ocelot/issues/2316
     [Trait("PR", "2336")] // https://github.com/ThreeMammals/Ocelot/pull/2336
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task ShouldApplyGlobalAuthenticationOptions_ForStaticRoutes()
     {
         var ports = PortFinder.GetPorts(3);
@@ -165,7 +179,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOnPath(ports[2], "/noAuthorization");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(withAuth);
-        await GivenThereIsExternalJwtSigningService(scopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(scopes);
         await GivenIHaveAToken(globalOptions.AllowedScopes[0], null, null, null, TestName());
         GivenIHaveAddedATokenToMyRequest();
         await WhenIGetUrlOnTheApiGateway("/route1");
@@ -189,6 +203,7 @@ public sealed class AuthenticationTests : AuthSteps
     [Trait("Feat", "585")] // https://github.com/ThreeMammals/Ocelot/issues/585
     [Trait("Feat", "2316")] // https://github.com/ThreeMammals/Ocelot/issues/2316
     [Trait("PR", "2336")] // https://github.com/ThreeMammals/Ocelot/pull/2336
+    [Trait("Release", "24.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/24.1.0
     public async Task ShouldApplyGlobalGroupAuthenticationOptions_ForStaticRoutes_WhenRouteOptsHasAKey()
     {
         // 1st route
@@ -217,7 +232,7 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOnPath(ports[2], "/noAuthorization");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenThereIsExternalJwtSigningService(scopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService(scopes);
 
         await GivenIHaveAToken("Mr.Who", testName: TestName());
         GivenIHaveAddedATokenToMyRequest();
@@ -240,7 +255,7 @@ public sealed class AuthenticationTests : AuthSteps
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
-    [Trait("Release", "26.0.0")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     [Trait("Bug", "GHSA-3jpf-4rxj-6xx5")] // https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
     [InlineData(null, HttpStatusCode.OK)] // forwarded as OPTIONS, so authentication is skipped
     [InlineData("OPTIONS", HttpStatusCode.OK)]
@@ -256,8 +271,144 @@ public sealed class AuthenticationTests : AuthSteps
         GivenThereIsAServiceRunningOn(port, HttpStatusCode.OK);
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning(WithJwtBearerAuthentication);
-        await GivenThereIsExternalJwtSigningService(NoScopes, CancelMe);
+        await GivenThereIsExternalJwtSigningService();
         await WhenIOptionsUrlOnTheApiGateway("/");
         ThenTheStatusCodeShouldBe(expected);
     }
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_401_Unauthorized_with_WWW_Authenticate_header()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        var configuration = GivenConfiguration(route);
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService();
+        GivenIHaveAddedATokenToMyRequest(null); // no auth token
+        await WhenIGetUrlOnTheApiGateway("/");
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"{Bearer} error=\"invalid_token\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_401_Unauthorized_preserving_origin_www_authenticate_headers()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, allowAnonymous: true);
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        static Task Map401UnauthorizedWithRealmStrategy(HttpContext context)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic realm=\"origin\"");
+            context.Response.Headers.Append(HeaderNames.WWWAuthenticate, $"{Bearer} realm=\"origin\"");
+            return context.Response.WriteAsync(string.Empty, context.RequestAborted);
+        }
+        GivenThereIsAServiceRunningOn(port, "/", Map401UnauthorizedWithRealmStrategy);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"Basic realm=\"origin\",{Bearer} realm=\"origin\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_401_Unauthorized_having_configured_bearer_challenge_parameters()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.BearerRealm = "api.ocelot.net";
+        route.AuthenticationOptions.BearerErrorDescription = "The access token is invalid";
+        route.AuthenticationOptions.BearerResourceMetadata = "https://api.ocelot.net/.well-known/oauth-protected-resource";
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService();
+        GivenIHaveAddedATokenToMyRequest(null);
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate,
+            $"{Bearer} realm=\"api.ocelot.net\", error=\"invalid_token\", error_description=\"The access token is invalid\", resource_metadata=\"https://api.ocelot.net/.well-known/oauth-protected-resource\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_403_Forbidden_having_bearer_insufficient_scope_challenge()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, scopes: ["required"]);
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        await GivenThereIsExternalJwtSigningService(["required"]);
+        await GivenIHaveAToken("read");
+        GivenIHaveAddedATokenToMyRequest();
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+        ThenTheResponseHeaderIs(HeaderNames.WWWAuthenticate, $"{Bearer} error=\"insufficient_scope\", scope=\"required\"");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_200_OK_hiding_credentials_when_configured()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port, allowAnonymous: true);
+        route.AuthenticationOptions.HideCredentials = true;
+        var configuration = GivenConfiguration(route);
+        static Task MapAuthorizationHeaders(HttpContext context)
+        {
+            var authorization = context.Request.Headers.ContainsKey(HeaderNames.Authorization);
+            var proxyAuthorization = context.Request.Headers.ContainsKey("Proxy-Authorization");
+            return context.Response.WriteAsync($"Authorization={authorization};Proxy-Authorization={proxyAuthorization}", context.RequestAborted);
+        }
+        GivenThereIsAServiceRunningOn(port, "/", MapAuthorizationHeaders);
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        ocelotClient.DefaultRequestHeaders.Authorization = new(Bearer, "secret");
+        ocelotClient.DefaultRequestHeaders.TryAddWithoutValidation("Proxy-Authorization", "Basic proxy-secret");
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.OK);
+        await ThenTheResponseBodyShouldBeAsync("Authorization=False;Proxy-Authorization=False");
+    }
+
+    [Fact]
+    [Trait("PR", "1387")] // https://github.com/ThreeMammals/Ocelot/pull/1387
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_return_403_Forbidden_rejecting_credentials_over_plain_http_when_required()
+    {
+        var port = PortFinder.GetRandomPort();
+        var route = GivenAuthRoute(port);
+        route.AuthenticationOptions.RequireHttps = true; // !!!
+        var configuration = GivenConfiguration(route);
+
+        GivenThereIsAConfiguration(configuration);
+        await GivenOcelotIsRunningAsync(WithJwtBearerAuthentication);
+        ocelotClient.DefaultRequestHeaders.Authorization = new(Bearer, "secret");
+
+        await WhenIGetUrlOnTheApiGateway("/");
+
+        ThenTheStatusCodeShouldBe(HttpStatusCode.Forbidden);
+    }
 }
+#pragma warning restore xUnit1051 // Calls to methods which accept CancellationToken should use TestContext.Current.CancellationToken

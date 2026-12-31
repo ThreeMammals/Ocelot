@@ -4,28 +4,36 @@ name: PR
 on: pull_request
 
 jobs:
-  # build-success:
-  #   needs: [build-linux, build-macos, build-windows]
-  #   runs-on: ubuntu-latest
-  #   if: ${{ always() }} # run even Linux / MacOS / Windows build fails
-  #   steps:
-  #     - name: Decide success
-  #       run: |
-  #         linux_result="${{ needs.build-linux.result }}"
-  #         macos_result="${{ needs.build-macos.result }}"
-  #         windows_result="${{ needs.build-windows.result }}"
-  #         if [[ $linux_result == "success" || $macos_result == "success" || $windows_result == "success" ]]; then
-  #           echo "At least one succeeded"
-  #         else
-  #           echo "All failed"
-  #           exit 1
-  #         fi
-  #-----------------------------------------------------------------------------------------------------------------
+  config:
+    runs-on: ubuntu-slim
+    outputs:
+      is_fork: ${{ steps.config.outputs.is_fork }}
+      PR_WORKFLOW_ENABLE_MATRIX_BUILD: ${{ steps.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Read PR workflow configuration
+        id: config
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
+          REPOSITORY_VARIABLE: ${{ vars.PR_WORKFLOW_ENABLE_MATRIX_BUILD }}
+        run: |
+          if [[ "${HEAD_REPOSITORY}" != "" && "${HEAD_REPOSITORY}" != "${BASE_REPOSITORY}" ]]; then
+            echo "is_fork=true" >> "$GITHUB_OUTPUT"
+            PR_WORKFLOW_ENABLE_MATRIX_BUILD="$(jq -r '.PR_WORKFLOW_ENABLE_MATRIX_BUILD // empty' global.json)"
+          else
+            echo "is_fork=false" >> "$GITHUB_OUTPUT"
+            PR_WORKFLOW_ENABLE_MATRIX_BUILD="${REPOSITORY_VARIABLE}"
+          fi
+          echo "PR_WORKFLOW_ENABLE_MATRIX_BUILD=${PR_WORKFLOW_ENABLE_MATRIX_BUILD}" >> "$GITHUB_OUTPUT"
+          echo "PR_WORKFLOW_ENABLE_MATRIX_BUILD=${PR_WORKFLOW_ENABLE_MATRIX_BUILD}"
 
-  # Matrix build job having 2 dimensions (os, ver)
   build:
+    needs: config
+    if: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD != '' }}
     strategy:
-      max-parallel: 1
+      fail-fast: false
       matrix:
         os: [ubuntu, macos, windows]
         framework: [net11] # [net10, net11]
@@ -36,60 +44,59 @@ jobs:
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
-    - name: Checkout
-      uses: actions/checkout@v7
-    - name: SH-scripts
-      id: scripts
-      run: |
-        chmod +x .github/steps/*.sh
-        ls -l .github/steps/*.sh
-        # Extract dotnet version number from framework name, e.g. net10 -> 10
-        frm="${{ matrix.framework }}"
-        clean="${frm#net}"
-        echo "version=$clean" >> $GITHUB_OUTPUT
-    - name: Check .NET ${{ steps.scripts.outputs.version }}
-      id: checkdotnet
-      run: ./.github/steps/check-dotnet.sh ${{ steps.scripts.outputs.version }}
-    - name: Setup .NET ${{ steps.scripts.outputs.version }}
-      # if: steps.checkdotnet.outputs.CHECKDOTNET_installed == 'false'
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: ${{ steps.scripts.outputs.version }}.x
-        cache: true
-        cache-dependency-path: |
-          acceptance/packages.lock.json
-          benchmark/packages.lock.json
-          manual/packages.lock.json
-          src/packages.lock.json
-          testing/packages.lock.json
-          unit/packages.lock.json
-    - name: .NET Info
-      run: dotnet --info
-    - name: Add DNS-records
-      run: ./.github/steps/${{ matrix.os }}.add-dns-records.sh
-    - name: Install certificate
-      run: ./.github/steps/${{ matrix.os }}.install-certificate.sh
-    - name: Restore
-      run: dotnet restore --locked-mode ./Ocelot.slnx
-    - name: Build
-      run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
-    - name: Unit Tests
-      run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
-    - name: Acceptance Tests
-      run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./acceptance/Ocelot.Acceptance.csproj
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: SH-scripts
+        id: scripts
+        run: |
+          chmod +x .github/steps/*.sh
+          ls -l .github/steps/*.sh
+          frm="${{ matrix.framework }}"
+          clean="${frm#net}"
+          echo "version=$clean" >> $GITHUB_OUTPUT
+      - name: Check .NET ${{ steps.scripts.outputs.version }}
+        id: checkdotnet
+        run: ./.github/steps/check-dotnet.sh ${{ steps.scripts.outputs.version }}
+      - name: Setup .NET ${{ steps.scripts.outputs.version }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ steps.scripts.outputs.version }}.x
+          cache: true
+          cache-dependency-path: |
+            acceptance/packages.lock.json
+            benchmark/packages.lock.json
+            manual/packages.lock.json
+            src/packages.lock.json
+            testing/packages.lock.json
+            unit/packages.lock.json
+      - name: .NET Info
+        run: dotnet --info
+      - name: Add DNS-records
+        run: ./.github/steps/${{ matrix.os }}.add-dns-records.sh
+      - name: Install certificate
+        run: ./.github/steps/${{ matrix.os }}.install-certificate.sh
+      - name: Restore
+        run: dotnet restore --locked-mode ./Ocelot.slnx
+      - name: Build
+        run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
+      - name: Unit Tests
+        run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
+      - name: Acceptance Tests
+        run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./acceptance/Ocelot.Acceptance.csproj
 
-  coverage: # build:
-    needs: build
+  coverage:
+    name: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD != '' && 'coverage' || 'build-net11' }}
+    needs: [config, build]
+    if: >-
+      ${{ always() &&
+          (needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD == '' ||
+           needs.build.result != 'skipped') }}
     runs-on: ubuntu-latest
-    # environment: Pull-Request
     env:
-      # COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        # with:
-        #   fetch-depth: 0
       - name: SH-scripts executable
         run: |
           chmod +x .github/steps/*.sh
@@ -110,7 +117,6 @@ jobs:
             src/packages.lock.json
             testing/packages.lock.json
             unit/packages.lock.json
-          # samples/**/packages.lock.json
       - name: .NET Info
         run: dotnet --info
       - name: Add DNS-records
@@ -126,6 +132,7 @@ jobs:
           dotnet test --no-restore --no-build --verbosity normal --framework net11.0 --project ./unit/Ocelot.UnitTests.csproj \
             --results-directory ./artifacts/TestResults --coverlet --coverlet-include "[Ocelot*]*" --coverlet-exclude "[Ocelot.Testing]*"
       - name: Acceptance Tests
+        if: ${{ needs.config.outputs.PR_WORKFLOW_ENABLE_MATRIX_BUILD == '' }}
         run: dotnet test --no-restore --no-build --verbosity minimal --framework net11.0 --project ./acceptance/Ocelot.Acceptance.csproj
       - name: Coverage files
         id: coverage

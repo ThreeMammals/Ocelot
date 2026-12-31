@@ -1,4 +1,5 @@
 {
+  "PR_WORKFLOW_ENABLE_MATRIX_BUILD": "",
   "test": {
     "runner": "Microsoft.Testing.Platform"
   }

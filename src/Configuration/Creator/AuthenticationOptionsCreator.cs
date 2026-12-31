@@ -57,6 +57,11 @@ public class AuthenticationOptionsCreator : IAuthenticationOptionsCreator
         {
             options.AuthenticationProviderKeys = globalOptions.AuthenticationProviderKeys ?? [];
         }
+        options.BearerErrorDescription ??= globalOptions.BearerErrorDescription;
+        options.BearerRealm ??= globalOptions.BearerRealm;
+        options.BearerResourceMetadata ??= globalOptions.BearerResourceMetadata;
+        options.HideCredentials ??= globalOptions.HideCredentials;
+        options.RequireHttps ??= globalOptions.RequireHttps;
 
         return new(options);
     }

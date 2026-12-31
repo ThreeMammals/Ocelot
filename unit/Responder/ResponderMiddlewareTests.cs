@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Ocelot.Configuration;
+using Ocelot.Configuration.Builder;
 using Ocelot.DownstreamRouteFinder.Finder;
+using Ocelot.Errors;
 using Ocelot.Logging;
 using Ocelot.Middleware;
+using Ocelot.RateLimiting;
 using Ocelot.Responder;
-using Ocelot.Responder.Middleware;
 
 namespace Ocelot.UnitTests.Responder;
 
@@ -70,4 +73,28 @@ public class ResponderMiddlewareTests : UnitTest
         _httpContext.Items.Errors().ShouldBeEmpty();
         _responder.VerifyNoOtherCalls();
     }
+
+    #region PR 1387 -> https://github.com/ThreeMammals/Ocelot/pull/1387
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task Should_apply_quota_downstream_response()
+    {
+        // Arrange
+        using var downstream = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        _httpContext.Items.UpsertDownstreamResponse(new DownstreamResponse(downstream));
+        _httpContext.Items.SetError(new QuotaExceededError("Quota exceeded", 429));
+        _codeMapper.Setup(x => x.Map(It.IsAny<List<Error>>())).Returns(429);
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        _responder.Verify(
+            x => x.SetErrorResponseOnContext(_httpContext,
+                It.Is<DownstreamResponse>(response => response.StatusCode == HttpStatusCode.TooManyRequests)),
+            Times.Once);
+    }
+
+    #endregion PR 1387
 }

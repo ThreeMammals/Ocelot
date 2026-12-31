@@ -90,13 +90,25 @@ public class HttpContextResponder : IHttpResponder
         }
     }
 
-    private static void AddHeaderIfDoesntExist(HttpContext context, Header httpResponseHeader)
+    private static void AddHeaderIfDoesntExist(HttpContext context, Header responseHeader)
     {
-        if (!context.Response.Headers.ContainsKey(httpResponseHeader.Key))
+        if (HeaderNames.WWWAuthenticate.Equals(responseHeader.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            AppendHeader(context, responseHeader.Key, new StringValues(responseHeader.Values.ToArray()));
+            return;
+        }
+
+        if (!context.Response.Headers.ContainsKey(responseHeader.Key))
         {
             context.Response.Headers.Append(
-                httpResponseHeader.Key,
-                new StringValues(httpResponseHeader.Values.ToArray()));
+                responseHeader.Key,
+                new([.. responseHeader.Values]));
         }
+    }
+
+    private static void AppendHeader(HttpContext context, string name, StringValues values)
+    {
+        if (!StringValues.IsNullOrEmpty(values))
+            context.Response.Headers.Append(name, values);
     }
 }

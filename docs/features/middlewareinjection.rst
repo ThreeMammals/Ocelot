@@ -40,7 +40,7 @@ Pipeline Configuration
 .. _ClaimsToHeadersMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Headers/Middleware/ClaimsToHeadersMiddleware.cs
 .. _OutputCacheMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Cache/OutputCacheMiddleware.cs
 .. _WebSocketsProxyMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/WebSockets/WebSocketsProxyMiddleware.cs
-.. _ResponderMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Responder/Middleware/ResponderMiddleware.cs
+.. _ResponderMiddleware: https://github.com/ThreeMammals/Ocelot/blob/develop/src/Responder/ResponderMiddleware.cs
 
   Class: :class:`OcelotPipelineConfiguration`
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 using Newtonsoft.Json.Linq;
 using Ocelot.Configuration;
 using Ocelot.Configuration.File;
@@ -241,10 +242,42 @@ public class MultiplexingMiddleware : OcelotMiddleware
     }
 
     public const string CurrentAggregateRouteKeyItem = "CurrentAggregateRouteKey";
-    protected virtual Task MapAsync(HttpContext context, Route route, List<HttpContext> contexts)
+
+    protected virtual StringValues ReadAuthenticationChallenge(HttpContext context)
+    {
+        var challenges = new List<string>();
+
+        var response = context.Items.DownstreamResponse();
+        var header = response?.Headers
+            .FirstOrDefault(h => h.Key.Equals(HeaderNames.WWWAuthenticate, StringComparison.OrdinalIgnoreCase));
+        if (header is not null)
+            challenges.AddRange(header.Values);
+
+        challenges.AddRange(context.Response.Headers[HeaderNames.WWWAuthenticate]);
+        return new(challenges
+            .Where(challenge => !string.IsNullOrEmpty(challenge))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray());
+    }
+
+    protected virtual Task MapAsync(HttpContext original, Route route, List<HttpContext> contexts)
     {
         if (route.DownstreamRoute.Count == 1)
             return Task.CompletedTask;
+
+        // Reforward all distinct authentication challenges from the downstream responses to the original response
+        var challenges = contexts
+            .Select(ReadAuthenticationChallenge)
+            .SelectMany(value => value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var challenge = new StringValues(challenges);
+        var existing = new HashSet<string>(original.Response.Headers[HeaderNames.WWWAuthenticate], StringComparer.OrdinalIgnoreCase);
+        foreach (var value in challenge)
+        {
+            if (!existing.Add(value)) continue;
+            original.Response.Headers.Append(HeaderNames.WWWAuthenticate, value);
+        }
 
         // Ensure each context retains its correct aggregate key for proper response mapping
         if (route.DownstreamRouteConfig?.Count > 0)
@@ -257,7 +290,7 @@ public class MultiplexingMiddleware : OcelotMiddleware
         }
 
         var aggregator = _factory.Get(route);
-        return aggregator.Aggregate(route, context, contexts);
+        return aggregator.Aggregate(route, original, contexts);
     }
 
     protected virtual async Task<Stream> CloneRequestBodyAsync(HttpRequest request, DownstreamRoute route, CancellationToken aborted)

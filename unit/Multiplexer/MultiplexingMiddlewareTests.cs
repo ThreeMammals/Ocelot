@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 using Moq.Protected;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
@@ -7,7 +10,6 @@ using Ocelot.DownstreamRouteFinder.UrlMatcher;
 using Ocelot.Logging;
 using Ocelot.Middleware;
 using Ocelot.Multiplexer;
-using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Reflection;
 using System.Security.Claims;
@@ -17,6 +19,8 @@ namespace Ocelot.UnitTests.Multiplexer;
 
 public class MultiplexingMiddlewareTests : UnitTest
 {
+    private const string Bearer = JwtBearerDefaults.AuthenticationScheme;
+
     private MultiplexingMiddleware _middleware;
     private Route _route;
     private int _count;
@@ -119,7 +123,7 @@ public class MultiplexingMiddlewareTests : UnitTest
         content.Add(new StringContent(fieldValue), fieldName);
         var fileBytes = Encoding.UTF8.GetBytes(fileContent);
         var filePart = new ByteArrayContent(fileBytes);
-        filePart.Headers.ContentType = new MediaTypeHeaderValue(MediaTypeNames.Text.Plain);
+        filePart.Headers.ContentType = new(MediaTypeNames.Text.Plain);
         content.Add(filePart, fileFieldName, fileName);
         var bytes = await content.ReadAsByteArrayAsync(CancelMe);
         using var ms = new MemoryStream(bytes);
@@ -623,6 +627,98 @@ public class MultiplexingMiddlewareTests : UnitTest
         logger.Verify(x => x.LogInformation(It.Is<Func<string>>(f => f() == expectedMessage)), Times.Once);
         logger.Verify(x => x.LogWarning(It.IsAny<Func<string>>()), Times.Never);
     }
+
+    #region PR 1387 -> https://github.com/ThreeMammals/Ocelot/pull/1387
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadAuthenticationChallenge_ReturnsAllChallengeSources()
+    {
+        // Arrange
+        _httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Negotiate");
+        _httpContext.Items.UpsertDownstreamResponse(
+            new DownstreamResponse(
+                new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Headers = { { HeaderNames.WWWAuthenticate, "Digest" } },
+                }));
+
+        // Act
+        var actual = ReadAuthenticationChallenge(_httpContext);
+
+        // Assert
+        Assert.Equal(["Digest", "Negotiate"], actual.ToArray());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadAuthenticationChallenge_ReturnsContextHeader()
+    {
+        // Arrange
+        _httpContext.Response.Headers.Append(
+            HeaderNames.WWWAuthenticate,
+            $"{Bearer} error=\"invalid_token\"");
+
+        // Act
+        var actual = ReadAuthenticationChallenge(_httpContext);
+
+        // Assert
+        Assert.Equal($"{Bearer} error=\"invalid_token\"", actual.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadAuthenticationChallenge_ReturnsDownstreamHeaderWhenOtherSourcesAreEmpty()
+    {
+        // Arrange
+        _httpContext.Items.UpsertDownstreamResponse(
+            new DownstreamResponse(
+                new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Headers = { { HeaderNames.WWWAuthenticate, $"{Bearer} error=\"invalid_token\"" } },
+                }));
+
+        // Act
+        var actual = ReadAuthenticationChallenge(_httpContext);
+
+        // Assert
+        Assert.Equal($"{Bearer} error=\"invalid_token\"", actual.ToString());
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public void ReadAuthenticationChallenge_ReturnsEmptyWithoutResponseOrHeader()
+    {
+        // Arrange, Act
+        var actual = ReadAuthenticationChallenge(_httpContext);
+
+        // Assert
+        Assert.Equal(StringValues.Empty, actual);
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    public async Task MapAsync_CopiesDistinctChallengesToOriginalResponse()
+    {
+        // Arrange
+        var route = GivenDefaultRoute(2);
+        var first = new DefaultHttpContext();
+        first.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
+        var second = new DefaultHttpContext();
+        second.Response.Headers.Append(HeaderNames.WWWAuthenticate, "Basic");
+        _httpContext.Response.Headers.Append(HeaderNames.WWWAuthenticate, Bearer);
+
+        // Act
+        await MapAsync(_httpContext, route, [first, second]);
+
+        // Assert
+        Assert.Equal([Bearer, "Basic"], _httpContext.Response.Headers.WWWAuthenticate.ToArray());
+    }
+
+    private MethodInfo ReadAuthenticationChallenge() => _middleware.GetType().GetMethod(nameof(ReadAuthenticationChallenge), BindingFlags.NonPublic | BindingFlags.Instance);
+    private StringValues ReadAuthenticationChallenge(HttpContext context)
+        => (StringValues)ReadAuthenticationChallenge().Invoke(_middleware, [context]);
+    #endregion PR 1387
 
     private MethodInfo MapAsync() => _middleware.GetType().GetMethod(nameof(MapAsync), BindingFlags.NonPublic | BindingFlags.Instance);
     private Task MapAsync(HttpContext context, Route route, List<HttpContext> contexts)

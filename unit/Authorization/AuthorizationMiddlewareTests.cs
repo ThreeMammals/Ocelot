@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using Ocelot.Authorization;
 using Ocelot.Configuration;
 using Ocelot.Configuration.Builder;
@@ -19,6 +20,7 @@ public class AuthorizationMiddlewareTests : UnitTest
     private readonly AuthorizationMiddleware _middleware;
     private readonly RequestDelegate _next;
     private readonly DefaultHttpContext _httpContext;
+    private const string Bearer = "Bearer";
 
     public AuthorizationMiddlewareTests()
     {
@@ -37,6 +39,27 @@ public class AuthorizationMiddlewareTests : UnitTest
 
     private readonly List<Func<string>> _warnings = new();
     private List<string> GetWarnings() => _warnings.Select(w => w()).ToList();
+
+    [Fact]
+    [Trait("Release", "1.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
+    public async Task Should_call_authorization_service()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
+            .WithUpstreamHttpMethod([HttpMethods.Get])
+            /*.WithAuthenticationOptions(new(new("authScheme")))*/
+            .WithRouteClaimsRequirement(new() { { "k", "v" } })
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenClaimsAuthorizerReturns(new OkResponse<bool>(true));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        ThenClaimsAuthorizerIsCalled();
+    }
 
     [Fact]
     [Trait("Feat", "100")] // https://github.com/ThreeMammals/Ocelot/issues/100
@@ -58,27 +81,6 @@ public class AuthorizationMiddlewareTests : UnitTest
 
         // Assert
         ThenScopesAuthorizerIsCalled();
-    }
-
-    [Fact]
-    [Trait("Release", "1.1.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.1.0
-    public async Task Should_call_authorization_service()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
-            .WithUpstreamHttpMethod([HttpMethods.Get])
-            /*.WithAuthenticationOptions(new(new("authScheme")))*/
-            .WithRouteClaimsRequirement(new() { { "k", "v" } })
-            .Build();
-        GivenTheDownStreamRouteIs(new(), route);
-        GivenClaimsAuthorizerReturns(new OkResponse<bool>(true));
-
-        // Act
-        await _middleware.Invoke(_httpContext);
-
-        // Assert
-        ThenClaimsAuthorizerIsCalled();
     }
 
     [Fact]
@@ -114,36 +116,25 @@ public class AuthorizationMiddlewareTests : UnitTest
         Assert.Equal("No match", actual.Message);
     }
 
-    private static DownstreamRoute GivenOptionsRoute(string downstreamMethod) => new DownstreamRouteBuilder()
-        .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
-        .WithUpstreamHttpMethod([HttpMethods.Options])
-        .WithDownStreamHttpMethod(downstreamMethod)
-        .WithAuthenticationOptions(new(new("authScheme")))
-        .WithRouteClaimsRequirement(new() { { "k", "v" } })
-        .Build();
-
-    private void GivenTheDownStreamRouteIs(List<PlaceholderNameAndValue> templatePlaceholderNameAndValues, DownstreamRoute downstreamRoute)
+    [Fact]
+    [Trait("Feat", "100")] // https://github.com/ThreeMammals/Ocelot/issues/100
+    [Trait("PR", "104")] // https://github.com/ThreeMammals/Ocelot/pull/104
+    [Trait("Release", "1.4.5")] // https://github.com/ThreeMammals/Ocelot/releases/tag/1.4.5
+    public async Task Invoke_AuthenticatedRoute_WhenScopesAreNotAuthorized_ShouldSetUnauthorizedError()
     {
-        _httpContext.Items.UpsertTemplatePlaceholderNameAndValues(templatePlaceholderNameAndValues);
-        _httpContext.Items.UpsertDownstreamRoute(downstreamRoute);
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(null, ["Test"]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(new OkResponse<bool>(false));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.IsType<UnauthorizedError>(Assert.Single(_httpContext.Items.Errors()));
     }
-
-    private void GivenScopesAuthorizerReturns(Response<bool> expected) => _scopesAuthorizer
-            .Setup(x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<List<string>>()))
-            .Returns(expected);
-
-    private void GivenClaimsAuthorizerReturns(Response<bool> expected) => _claimsAuthorizer
-            .Setup(x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<List<PlaceholderNameAndValue>>()))
-            .Returns(expected);
-
-    private void ThenScopesAuthorizerIsCalled(Func<Times> times = null)
-        => _scopesAuthorizer.Verify(
-            x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<List<string>>()),
-            times ?? Times.Once);
-    private void ThenClaimsAuthorizerIsCalled(Func<Times> times = null)
-        => _claimsAuthorizer.Verify(
-            x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<List<PlaceholderNameAndValue>>()),
-            times ?? Times.Once);
 
     [Theory]
     [Trait("PR", "2446")] // https://github.com/ThreeMammals/Ocelot/pull/2446
@@ -189,4 +180,105 @@ public class AuthorizationMiddlewareTests : UnitTest
         ThenClaimsAuthorizerIsCalled(Times.Never);
         Assert.Empty(_httpContext.Items.Errors());
     }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_add_bearer_insufficient_scope_challenge()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                ["read:items", "write:items"],
+                [Bearer]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(
+            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.Equal(
+            "Bearer error=\"insufficient_scope\", scope=\"read:items write:items\"",
+            _httpContext.Response.Headers.WWWAuthenticate.ToString());
+    }
+
+    [Theory]
+    [InlineData("Basic", new[] { "read:items" })]
+    [InlineData("Bearer", null)]
+    [Trait("PR", "1387")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Should_not_add_insufficient_scope_challenge(
+        string scheme,
+        string[] scopes)
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithAuthenticationOptions(new AuthenticationOptions(
+                scopes?.ToList(),
+                [scheme]))
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenScopesAuthorizerReturns(
+            new ErrorResponse<bool>(new ScopeNotAuthorizedError("Insufficient scope")));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.False(_httpContext.Response.Headers.ContainsKey(HeaderNames.WWWAuthenticate));
+    }
+
+    [Fact]
+    [Trait("PR", "1387")]
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
+    public async Task Invoke_AuthorizedRoute_WhenClaimsAuthorizerErrors_ShouldUpsertErrors()
+    {
+        // Arrange
+        var expected = new UnauthorizedError("Unable to authorize claims");
+        var route = new DownstreamRouteBuilder()
+            .WithRouteClaimsRequirement(new() { { "scope", "read" } })
+            .Build();
+        GivenTheDownStreamRouteIs(new(), route);
+        GivenClaimsAuthorizerReturns(new ErrorResponse<bool>(expected));
+
+        // Act
+        await _middleware.Invoke(_httpContext);
+
+        // Assert
+        Assert.Same(expected, Assert.Single(_httpContext.Items.Errors()));
+    }
+
+    private static DownstreamRoute GivenOptionsRoute(string downstreamMethod) => new DownstreamRouteBuilder()
+        .WithUpstreamPathTemplate(new UpstreamPathTemplateBuilder().Build())
+        .WithUpstreamHttpMethod([HttpMethods.Options])
+        .WithDownStreamHttpMethod(downstreamMethod)
+        .WithAuthenticationOptions(new(new("authScheme")))
+        .WithRouteClaimsRequirement(new() { { "k", "v" } })
+        .Build();
+
+    private void GivenTheDownStreamRouteIs(List<PlaceholderNameAndValue> templatePlaceholderNameAndValues, DownstreamRoute downstreamRoute)
+    {
+        _httpContext.Items.UpsertTemplatePlaceholderNameAndValues(templatePlaceholderNameAndValues);
+        _httpContext.Items.UpsertDownstreamRoute(downstreamRoute);
+    }
+
+    private void GivenScopesAuthorizerReturns(Response<bool> expected) => _scopesAuthorizer
+            .Setup(x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<List<string>>()))
+            .Returns(expected);
+
+    private void GivenClaimsAuthorizerReturns(Response<bool> expected) => _claimsAuthorizer
+            .Setup(x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<List<PlaceholderNameAndValue>>()))
+            .Returns(expected);
+
+    private void ThenScopesAuthorizerIsCalled(Func<Times> times = null)
+        => _scopesAuthorizer.Verify(
+            x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<List<string>>()),
+            times ?? Times.Once);
+    private void ThenClaimsAuthorizerIsCalled(Func<Times> times = null)
+        => _claimsAuthorizer.Verify(
+            x => x.Authorize(It.IsAny<ClaimsPrincipal>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<List<PlaceholderNameAndValue>>()),
+            times ?? Times.Once);
 }

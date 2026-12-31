@@ -75,7 +75,7 @@ class MyMiddlewares
 
         // Call original middleware
         Task @delegate(HttpContext c) => next();
-        var @base = new Responder.Middleware.ResponderMiddleware(@delegate, responder, loggerFactory, codeMapper);
+        var @base = new ResponderMiddleware(@delegate, responder, loggerFactory, codeMapper);
         await @base.Invoke(context); // next.Invoke()
     }
 }

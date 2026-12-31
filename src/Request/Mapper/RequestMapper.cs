@@ -11,8 +11,10 @@ public class RequestMapper : IRequestMapper
     private static readonly HashSet<string> UnsupportedHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
         HeaderNames.Host,
-        HeaderNames.TransferEncoding
+        HeaderNames.TransferEncoding,
+        HeaderNames.ProxyAuthorization
     };
+
     private static readonly HashSet<string> ContentHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
         HeaderNames.ContentDisposition,
@@ -35,7 +37,7 @@ public class RequestMapper : IRequestMapper
             VersionPolicy = downstreamRoute.DownstreamHttpVersionPolicy,
         };
 
-        MapHeaders(request, requestMessage);
+        MapHeaders(request, requestMessage, downstreamRoute);
         return requestMessage;
     }
 
@@ -73,12 +75,8 @@ public class RequestMapper : IRequestMapper
 
         foreach (var key in matchingHeaders)
         {
-            if (!request.Headers.TryGetValue(key, out var value))
-            {
-                continue;
-            }
-
-            content.Headers.TryAddWithoutValidation(key, value.ToArray());
+            content.Headers.TryAddWithoutValidation(key,
+                [.. request.Headers[key]]);
         }
     }
 
@@ -89,17 +87,26 @@ public class RequestMapper : IRequestMapper
     // TODO Review this method, request.GetEncodedUrl() could throw a NullReferenceException
     private static Uri MapUri(HttpRequest request) => new(request.GetEncodedUrl());
 
-    private static void MapHeaders(HttpRequest request, HttpRequestMessage requestMessage)
+    private static void MapHeaders(HttpRequest request, HttpRequestMessage requestMessage, DownstreamRoute route)
     {
         foreach (var header in request.Headers)
         {
-            if (IsSupportedHeader(header))
+            if (IsSupportedHeader(header, route))
             {
-                requestMessage.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+                requestMessage.Headers.TryAddWithoutValidation(header.Key, [.. header.Value]);
             }
         }
     }
 
-    private static bool IsSupportedHeader(KeyValuePair<string, StringValues> header) =>
-        !UnsupportedHeaders.Contains(header.Key);
+    private static bool IsSupportedHeader(KeyValuePair<string, StringValues> header, DownstreamRoute route)
+    {
+        if (UnsupportedHeaders.Contains(header.Key))
+            return false;
+
+        if (route?.AuthenticationOptions?.HideCredentials == true
+            && HeaderNames.Authorization.Equals(header.Key, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
 }

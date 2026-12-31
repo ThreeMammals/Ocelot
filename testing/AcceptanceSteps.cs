@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
@@ -330,24 +331,23 @@ public class AcceptanceSteps : IDisposable
     public void ThenTheResponseHeaderIs(string key, string value)
     {
         ThenTheResponseHeaderExists(key);
-        var header = response?.Headers.GetValues(key) ?? [];
+        var header = new StringValues(response?.Headers.GetValues(key)?.ToArray());
         header.Any(string.IsNullOrEmpty).ShouldBeFalse();
-        string.Join(';', header).ShouldBe(value);
+        header.ToString().ShouldBe(value);
     }
 
     public void ThenTheResponseContentHeaderIs(string key, string value)
     {
         ThenTheResponseContentHeaderExists(key);
-        var header = response?.Content.Headers.GetValues(key) ?? [];
+        var header = new StringValues(response?.Content.Headers.GetValues(key)?.ToArray());
         header.Any(string.IsNullOrEmpty).ShouldBeFalse();
-        string.Join(';', header).ShouldBe(value);
+        header.ToString().ShouldBe(value);
     }
 
     public string ThenTheResponseHeaderExists(string key)
     {
         response.ShouldNotBeNull().Headers.Contains(key).ShouldBeTrue();
-        var header = response.Headers.GetValues(key);
-        return string.Join(';', header);
+        return new StringValues(response.Headers.GetValues(key)?.ToArray()).ToString();
     }
 
     public void ThenTheResponseHeaderExists(string key, bool exists)
@@ -356,8 +356,7 @@ public class AcceptanceSteps : IDisposable
     public string ThenTheResponseContentHeaderExists(string key)
     {
         response.ShouldNotBeNull().Content.Headers.Contains(key).ShouldBeTrue();
-        var header = response.Content.Headers.GetValues(key);
-        return string.Join(';', header);
+        return new StringValues(response.Content.Headers.GetValues(key)?.ToArray()).ToString();
     }
 
     public void ThenTheResponseContentHeaderExists(string key, bool exists)

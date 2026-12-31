@@ -1,11 +1,17 @@
 .. _scheme: https://learn.microsoft.com/en-us/aspnet/core/security/authentication/#authentication-scheme
 .. _Program: https://github.com/ThreeMammals/Ocelot/blob/main/samples/Basic/Program.cs
+.. _401 Unauthorized: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401
+.. _403 Forbidden: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
 
 Authentication
 ==============
 .. contents:: Table of Contents
    :depth: 2
    :local:
+
+About
+-----
+  Class: :class:`AuthenticationMiddleware`
 
 In order to authenticate routes and subsequently use any of Ocelot's claims based features such as authorization or modifying the request with values from the token,
 users must register authentication services in their `Program`_ as usual but they provide a `scheme`_ 
@@ -45,7 +51,12 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
     "AllowAnonymous": false, // nullable boolean
     "AllowedScopes": [], // array of strings
     "AuthenticationProviderKey": "", // deprecated! -> use AuthenticationProviderKeys
-    "AuthenticationProviderKeys": [] // array of strings
+    "AuthenticationProviderKeys": [], // array of strings
+    "BearerErrorDescription": "", // optional description for invalid Bearer credentials
+    "BearerRealm": "", // optional Bearer realm
+    "BearerResourceMetadata": "", // optional OAuth protected resource metadata URL
+    "HideCredentials": false, // remove credential headers before forwarding
+    "RequireHttps": false // reject credential-bearing requests over plain HTTP
   }
 
 .. list-table::
@@ -60,7 +71,7 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
       For more details, refer to the ":ref:`Configuration and AllowAnonymous <authentication-configuration>`" section.
   * - ``AllowedScopes``
     - If specified, enables authorization based on the ``scope`` claim after successful authentication by a configured authentication provider.
-      For more details, refer to the ":ref:`authentication-allowed-scopes`" section.
+      For more details, refer to the ":ref:`Allowed Scopes<authentication-allowed-scopes>`" section.
   * - ``AuthenticationProviderKey``
     - Maps a configured authentication provider, identified by a key (scheme), to a route that requires authentication.
       *Note: This option is deprecated—see the warning below.*
@@ -68,6 +79,18 @@ Not all of these options need to be configured; however, the ``AuthenticationPro
   * - ``AuthenticationProviderKeys``
     - Maps all configured authentication providers, identified by their schemes, to a route that requires authentication.
       For more details, refer to the ":ref:`Multiple Authentication Schemes <authentication-multiple>`" section.
+  * - ``BearerErrorDescription``
+    - Optional description appended to invalid-token Bearer challenges.
+  * - ``BearerRealm``
+    - Optional realm parameter appended to Bearer challenges.
+  * - ``BearerResourceMetadata``
+    - Optional `RFC 9728 <https://www.rfc-editor.org/info/rfc9728/>`_ protected-resource metadata URL appended to Bearer challenges.
+  * - ``HideCredentials``
+    - When ``true``, Ocelot removes ``Authorization`` and ``Proxy-Authorization`` headers before forwarding the request downstream.
+      This is recommended when Ocelot validates credentials at the gateway and replaces them with verified identity context.
+  * - ``RequireHttps``
+    - When ``true``, requests carrying ``Authorization`` or ``Proxy-Authorization`` on an authenticated route must use HTTPS.
+      Plain HTTP credential-bearing requests are rejected with `403 Forbidden`_.
 
 .. warning::
   The ``AuthenticationProviderKey`` option is deprecated in version `24.1`_! Use the ``AuthenticationProviderKeys`` array option instead.
@@ -95,7 +118,7 @@ When Ocelot runs it will look at this routes ``AuthenticationProviderKey`` and c
 If there isn't then Ocelot will not start up. If there is then the route will use that provider when it executes.
 
 If a route is authenticated, Ocelot will invoke whatever scheme is associated with it while executing the authentication middleware.
-If the request fails authentication, Ocelot returns a HTTP status code `401 Unauthorized <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401>`_.
+If the request fails authentication, Ocelot returns a HTTP status code `401 Unauthorized`_ and generates a :ref:`WWW-Authenticate challenge <authentication-www-authenticate>`.
 
 .. _authentication-multiple:
 
@@ -124,12 +147,19 @@ We then map these schemes to a route in the configuration as shown below.
 .. code-block:: json
 
   "AuthenticationOptions": {
-    "AuthenticationProviderKeys": [ "Bearer", "MyKey" ] // The order matters!
-    "AllowedScopes": []
+    "AuthenticationProviderKeys": [ "Bearer", "MyKey" ], // The order matters!
+    "AllowedScopes": [],
+    "BearerRealm": "api.ocelot.net",
+    "BearerErrorDescription": "The access token is invalid",
+    "BearerResourceMetadata": "https://api.ocelot.net/.well-known/oauth-protected-resource"
   }
 
 Afterward, Ocelot applies all steps that are specified for ``AuthenticationProviderKey`` as :ref:`Single Authentication Scheme <authentication-scheme>`.
 The order of the keys in an array definition does matter! We use a "First One Wins" authentication strategy.
+
+.. note::
+  If the request fails authentication, Ocelot returns a HTTP status code `401 Unauthorized`_ and generates a :ref:`WWW-Authenticate challenge <authentication-www-authenticate>`.
+  Since version `26.0`_, Ocelot has added support for multiple failed authentication schemes, with ``Basic`` emitted before other schemes and separate challenge fields maintained.
 
 .. _authentication-configuration:
 
@@ -234,10 +264,33 @@ However, for the “my-service” service, authorization with the ``my-service``
   2. Prior to version `24.1`_, global and dynamic route ``AuthenticationOptions`` were not available.
   Starting with version `24.1`_, global configuration is supported for both static and dynamic routes.
 
+  3.   Authentication challenge options are merged per option.
+  A route-level value overrides the corresponding global value; a missing route-level value inherits the global value.
+  For example, a global Bearer realm and route-level Bearer challenge settings can be combined:
+
+  .. code-block:: json
+
+    "GlobalConfiguration": {
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "BearerRealm": "api.ocelot.net",
+        "BearerResourceMetadata": "https://api.ocelot.net/.well-known/oauth-protected-resource"
+      }
+    }
+
+  A route can override only the description or HTTPS requirement:
+
+  .. code-block:: json
+
+    "AuthenticationOptions": {
+      "BearerErrorDescription": "The route access token is invalid",
+      "RequireHttps": true
+    }
+ 
 .. _authentication-allowed-scopes:
 
-Allowed Scopes
---------------
+Allowed Scopes [#f5]_
+---------------------
 
   | Option: ``AllowedScopes``
   | Middleware: :ref:`authorization-middleware`
@@ -247,9 +300,9 @@ the authorization middleware in Ocelot retrieves all user claims (from the token
 This provides a way to restrict access to a route on a per-scope basis.
 
 .. note::
-  [#f5]_ Depending on the authentication provider, incoming tokens embed the '``scope``' claim value in the body either as an array or as a single space-separated string of multiple values.
+  Depending on the authentication provider, incoming tokens embed the '``scope``' claim value in the body either as an array or as a single space-separated string of multiple values.
   For instance, :ref:`authentication-identity-server` use an array, whereas most :ref:`authentication-jwt-tokens` providers generate a space-separated list of scopes, in accordance with `RFC 8693`_, as stated in section "`4.2. "scope" (Scopes) Claim`_".
-  Since version `24.1`_, Ocelot supports `RFC 8693`_ (OAuth 2.0 Token Exchange) for the ``scope`` claim in the ``ScopesAuthorizer`` service, also known as the ``IScopesAuthorizer`` service in the DI container.
+  Since version `24.1`_, Ocelot supports `RFC 8693`_ (OAuth 2.0 Token Exchange) for the ``scope`` claim in the :class:`ScopesAuthorizer` service, also known as the :class:`IScopesAuthorizer` service in the DI container.
 
 .. note::
   Starting with version `24.1`_, specifying global *allowed scopes* is exclusively supported.
@@ -261,6 +314,7 @@ This provides a way to restrict access to a route on a per-scope basis.
 
 ``OPTIONS`` Requests [#f6]_
 ---------------------------
+.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
 
 Ocelot does not authenticate or authorize ``OPTIONS`` requests, so that CORS preflight requests, which never carry credentials, can reach the downstream service.
 This exemption applies only when the request is forwarded downstream as ``OPTIONS``.
@@ -454,10 +508,59 @@ Register the custom pool in DI container (replace default):
       .AddOcelot(builder.Configuration)
       .Services.AddOcelotRequester<MyMessageInvokerPool>();
 
+.. _authentication-www-authenticate:
+
+``WWW-Authenticate`` Header [#f8]_
+-----------------------------------
+  | About: `WWW-Authenticate header <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/WWW-Authenticate>`_
+  | RFC 9110: `WWW-Authenticate <https://www.rfc-editor.org/info/rfc9110/#section-11.6.1>`_ | `Challenge and Response <https://www.rfc-editor.org/info/rfc9110/#section-11.3>`_
+  | MS Learn: `Extract authentication parameters from WWW-Authenticate headers <https://learn.microsoft.com/en-us/entra/msal/dotnet/advanced/extract-authentication-parameters>`_
+
+When authentication fails for an authenticated route, Ocelot asks the registered authentication scheme to challenge the request.
+Ocelot preserves the challenge generated by ASP.NET Core and returns it with the upstream response.
+If a registered scheme does not emit a challenge, Ocelot falls back to the scheme name.
+For example, a missing or invalid Bearer credential may return:
+
+.. code-block:: http
+
+  HTTP/1.1 401 Unauthorized
+  WWW-Authenticate: Bearer realm="api.ocelot.net", error="invalid_token", error_description="The access token is invalid"
+
+The challenge can include route-level or global options:
+
+* ``BearerRealm`` adds ``realm``.
+* ``BearerErrorDescription`` adds ``error_description`` for invalid Bearer credentials.
+* ``BearerResourceMetadata`` adds ``resource_metadata`` for an OAuth protected resource metadata URL.
+* ``RequireHttps`` rejects credential-bearing requests on plain HTTP with `403 Forbidden`_.
+
+For multiple failed authentication schemes, Basic schemes are ordered before other schemes.
+The challenge values are preserved as separate header values:
+
+.. code-block:: http
+
+  HTTP/1.1 401 Unauthorized
+  WWW-Authenticate: Basic realm="api.ocelot.net"
+  WWW-Authenticate: Bearer error="invalid_token"
+
+This behavior applies only when Ocelot itself performs authentication.
+When Ocelot forwards a response issued by an origin service, it preserves the origin's ``WWW-Authenticate`` header values.
+The upstream ``Authorization`` header is forwarded unless ``AuthenticationOptions.HideCredentials`` is enabled.
+
 Roadmap
 -------
 
-Nothing is currently in the stack, but the Ocelot team is rethinking a new version of the ":doc:`../features/administration`" feature, which is closely dependent on authentication.
+1. The Ocelot team is rethinking a new version of the ":doc:`../features/administration`" feature, which is closely dependent on authentication.
+
+2. The following authentication and challenge hardening items are not implemented yet:
+
+  * Strip or overwrite spoofable identity headers at ingress, then inject only verified claims:
+    ``X-User-Id``, ``X-Scopes``, and deployment-specific identity headers.
+  * Redact ``Authorization``, ``Proxy-Authorization``, ``Cookie``, and ``Set-Cookie`` values from logs and tracing.
+  * Require TLS for credential-bearing gateway-to-backend hops and fail closed for plaintext credentials.
+  * Support explicit OAuth/JWT validation policy checks for issuer, audience, algorithms, key rotation,
+    short token lifetime, and fail-closed behavior.
+  * Standardize origin and gateway enforcement to avoid double authentication and conflicting challenge realms.
+  * Emit and preserve multiple challenge fields consistently across HTTP/1.1 and HTTP/2.
 
 We invite you to add more examples if you have integrated with other identity providers and the integration solution is working.
 Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussions/categories/show-and-tell>`_" discussion in the repository.
@@ -468,14 +571,15 @@ Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussion
 .. [#f2] The ":ref:`Multiple Authentication Schemes <authentication-multiple>`" feature was requested in issues `740`_, `1580`_ and delivered as a part of `23.0`_ release.
 .. [#f3] The global ":ref:`Configuration and AllowAnonymous <authentication-configuration>`" feature for static routes was requested in issues `842`_ and `1414`_, implemented in pull request `2114`_, and officially released in version `24.1`_.
 .. [#f4] The ":ref:`Global Configuration <authentication-global-configuration>`" feature for dynamic routes was requested in issues `585`_ and `2316`_, implemented in pull request `2336`_, and released in version `24.1`_.
-.. [#f5] The ":ref:`authentication-allowed-scopes`" feature fully supports `RFC 8693`_ (OAuth 2.0 Token Exchange) for the ``scope`` claim in the ``ScopesAuthorizer`` service, which is part of the :ref:`authorization-middleware`.
+.. [#f5] The ":ref:`Allowed Scopes <authentication-allowed-scopes>`" feature fully supports `RFC 8693`_ (OAuth 2.0 Token Exchange) for the ``scope`` claim in the ``ScopesAuthorizer`` service, which is part of the :ref:`authorization-middleware`.
   Refer to section `4.2. "scope" (Scopes) Claim`_.
   This enhancement was requested in bug `913`_, fixed in pull request `1478`_, and the patch was rolled out as part of the `24.1`_ release.
 .. [#f6] The ``OPTIONS`` exemption was introduced for authentication in version `12.0.1`_ by issue 633_ and pull request 634_, then extended to authorization in version `13.5.1`_ by issue 993_ and pull request 996_.
   The ``DownstreamHttpMethod`` transformation was added in version `14.0.8`_.
   Together, these features allowed an unauthenticated ``OPTIONS`` request to be transformed into another downstream method, so versions from `14.0.8`_ through `25.0.3`_ were affected by advisory `GHSA-3jpf-4rxj-6xx5`_.
   Pull request 2446_ fixes the bypass and is scheduled for release in version `26.0`_.
-.. [#f7] The ":ref:`Pass Through Authentication <authentication-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `25.1`_.
+.. [#f7] The ":ref:`Pass Through Authentication <authentication-pass-through>`" feature was requested in issues [239_, 657_, 2121_], implemented in pull request 1521_, and released as part of version `26.0`_.
+.. [#f8] The ":ref:`WWW-Authenticate Header <authentication-www-authenticate>`" feature was introduced in pull request 1387_, and released in version `26.0`_.
 
 .. _RFC 8693: https://datatracker.ietf.org/doc/html/rfc8693
 .. _4.2. "scope" (Scopes) Claim: https://datatracker.ietf.org/doc/html/rfc8693#name-scope-scopes-claim
@@ -483,24 +587,26 @@ Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussion
 .. _239: https://github.com/ThreeMammals/Ocelot/issues/239
 .. _446: https://github.com/ThreeMammals/Ocelot/issues/446
 .. _585: https://github.com/ThreeMammals/Ocelot/issues/585
+.. _633: https://github.com/ThreeMammals/Ocelot/issues/633
 .. _657: https://github.com/ThreeMammals/Ocelot/issues/657
 .. _740: https://github.com/ThreeMammals/Ocelot/issues/740
 .. _842: https://github.com/ThreeMammals/Ocelot/issues/842
 .. _913: https://github.com/ThreeMammals/Ocelot/issues/913
+.. _993: https://github.com/ThreeMammals/Ocelot/issues/993
 .. _1414: https://github.com/ThreeMammals/Ocelot/issues/1414
-.. _1478: https://github.com/ThreeMammals/Ocelot/pull/1478
-.. _1521: https://github.com/ThreeMammals/Ocelot/pull/1521
 .. _1580: https://github.com/ThreeMammals/Ocelot/issues/1580
-.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
-.. _2114: https://github.com/ThreeMammals/Ocelot/pull/2114
 .. _2121: https://github.com/ThreeMammals/Ocelot/issues/2121
 .. _2316: https://github.com/ThreeMammals/Ocelot/issues/2316
-.. _2336: https://github.com/ThreeMammals/Ocelot/pull/2336
-.. _633: https://github.com/ThreeMammals/Ocelot/issues/633
+
 .. _634: https://github.com/ThreeMammals/Ocelot/pull/634
-.. _993: https://github.com/ThreeMammals/Ocelot/issues/993
 .. _996: https://github.com/ThreeMammals/Ocelot/pull/996
-.. _GHSA-3jpf-4rxj-6xx5: https://github.com/ThreeMammals/Ocelot/security/advisories/GHSA-3jpf-4rxj-6xx5
+.. _1387: https://github.com/ThreeMammals/Ocelot/pull/1387
+.. _1478: https://github.com/ThreeMammals/Ocelot/pull/1478
+.. _1521: https://github.com/ThreeMammals/Ocelot/pull/1521
+.. _2114: https://github.com/ThreeMammals/Ocelot/pull/2114
+.. _2446: https://github.com/ThreeMammals/Ocelot/pull/2446
+.. _2336: https://github.com/ThreeMammals/Ocelot/pull/2336
+
 .. _12.0.1: https://github.com/ThreeMammals/Ocelot/releases/tag/12.0.1
 .. _13.5.1: https://github.com/ThreeMammals/Ocelot/releases/tag/13.5.1
 .. _14.0.8: https://github.com/ThreeMammals/Ocelot/releases/tag/14.0.8
@@ -509,5 +615,4 @@ Please open a "`Show and tell <https://github.com/ThreeMammals/Ocelot/discussion
 .. _25.0: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.0
 .. _25.0.2: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.2
 .. _25.0.3: https://github.com/ThreeMammals/Ocelot/releases/tag/25.0.3
-.. _25.1: https://github.com/ThreeMammals/Ocelot/releases/tag/25.1.0
 .. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
