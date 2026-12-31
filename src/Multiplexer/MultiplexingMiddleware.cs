@@ -272,11 +272,10 @@ public class MultiplexingMiddleware : OcelotMiddleware
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var challenge = new StringValues(challenges);
-        var existing = new HashSet<string>(
-            original.Response.Headers[HeaderNames.WWWAuthenticate],
-            StringComparer.OrdinalIgnoreCase);
-        foreach (var value in challenge.Where(value => existing.Add(value)))
+        var existing = new HashSet<string>(original.Response.Headers[HeaderNames.WWWAuthenticate], StringComparer.OrdinalIgnoreCase);
+        foreach (var value in challenge)
         {
+            if (!existing.Add(value)) continue;
             original.Response.Headers.Append(HeaderNames.WWWAuthenticate, value);
         }
 

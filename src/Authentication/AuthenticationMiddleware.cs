@@ -103,11 +103,9 @@ public class AuthenticationMiddleware : OcelotMiddleware
         }
 
         var properties = CreateAuthenticationProperties(failedSchemes);
-        return result == null
-            ? AuthenticateResult.Fail("No authentication result", properties)
-            : result.Failure != null
-                ? AuthenticateResult.Fail(result.Failure, properties)
-                : AuthenticateResult.Fail("No authentication result", properties);
+        return result?.Failure != null
+            ? AuthenticateResult.Fail(result.Failure, properties)
+            : AuthenticateResult.Fail("No authentication result", properties);
     }
 
     private static AuthenticateResult AddAuthenticationScheme(AuthenticateResult result, string scheme)
