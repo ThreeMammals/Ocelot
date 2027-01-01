@@ -106,21 +106,23 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
         using var releaseFirstPoll = new ManualResetEventSlim(false);
         _repo.Setup(x => x.Get()).Returns(() =>
         {
-            if (Interlocked.Increment(ref callCount) == 1)
-            {
-                firstPollStarted.Set();
-                Assert.True(releaseFirstPoll.Wait(TimeSpan.FromSeconds(2)), "The first poll was not released in time.");
-            }
+            Interlocked.Increment(ref callCount);
+            firstPollStarted.Set();
+            // Keep the first poll in progress until the overlapping timer tick has been asserted.
+            releaseFirstPoll.Wait();
 
             return _initialFileConfig;
         });
 
+        Task firstPoll = null;
         try
         {
             // Act
-            await _poller.StartAsync(CancelMe);
+            firstPoll = Task.Run(_poller.Poll);
             Assert.True(firstPollStarted.Wait(TimeSpan.FromSeconds(2), CancelMe));
-            await Task.Delay(PollingDelayInMs * 2, CancelMe); // allow overlapping tick while first poll is blocked
+            var onTimer = typeof(FileConfigurationPoller)
+                .GetMethod("OnTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            onTimer!.Invoke(_poller, [null]); // simulate the overlapping timer tick deterministically
 
             // Assert
             Assert.Equal(1, Volatile.Read(ref callCount));
@@ -128,7 +130,10 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
         finally
         {
             releaseFirstPoll.Set();
-            await _poller.StopAsync(CancelMe);
+            if (firstPoll is not null)
+            {
+                await firstPoll;
+            }
         }
     }
 
