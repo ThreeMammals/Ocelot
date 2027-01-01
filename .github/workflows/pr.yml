@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, macos, windows]
-        framework: [net10, net11]
+        framework: [net11]
         arch: [x64]
         include:
           - os: windows
