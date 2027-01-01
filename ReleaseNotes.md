@@ -120,6 +120,10 @@ https://www.nuget.org/packages/Ocelot/{0}
 
   Previously, [routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst) support was partial for *Service Fabric* requests: conditional logic in `DownstreamUrlCreatorMiddleware` could bypass normal routing behavior, especially [Query Placeholders](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#routing-query-placeholders). This pull request refactors downstream URL formatting and adds acceptance coverage for *Service Fabric* routing. [Placeholders](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#routing-placeholders), [Query Placeholders](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst#routing-query-placeholders), upstream-host/header routing, path/query transformations, catch-all routing, and the remaining routing scenarios are now expected to use the complete Ocelot [Routing](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/routing.rst) pipeline. This support should currently be considered pilot functionality. Users relying on *Service Fabric* routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it. This begins the [Service Fabric](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/features/servicefabric.rst) provider upgrade tracked by epic #2434; applications that rely on *Service Fabric* should expect additional **breaking changes** as that work continues.
 
+* [Build and CI](https://github.com/ThreeMammals/Ocelot/blob/develop/docs/building/building.rst): ARM64 architecture support is now validated by @MugundanMCW in pull request #2462.
+
+  Ocelot CI builds and tests x64 and ARM64 variants on Windows, Linux, and macOS. ARM64 publish checks use `win-arm64`, `linux-arm64`, and `osx-arm64` runtime identifiers. The published Ocelot package remains architecture-neutral, with managed assemblies for the supported .NET 10 and .NET 11 target frameworks.
+
 ### :package: Patches
 
 [RFC 9110]: https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5

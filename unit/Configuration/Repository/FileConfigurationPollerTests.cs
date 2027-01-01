@@ -106,21 +106,23 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
         using var releaseFirstPoll = new ManualResetEventSlim(false);
         _repo.Setup(x => x.Get()).Returns(() =>
         {
-            if (Interlocked.Increment(ref callCount) == 1)
-            {
-                firstPollStarted.Set();
-                Assert.True(releaseFirstPoll.Wait(TimeSpan.FromSeconds(2)), "The first poll was not released in time.");
-            }
+            Interlocked.Increment(ref callCount);
+            firstPollStarted.Set();
+            // Keep the first poll in progress until the overlapping timer tick has been asserted.
+            releaseFirstPoll.Wait();
 
             return _initialFileConfig;
         });
 
+        Task firstPoll = null;
         try
         {
             // Act
-            await _poller.StartAsync(CancelMe);
+            firstPoll = Task.Run(_poller.Poll);
             Assert.True(firstPollStarted.Wait(TimeSpan.FromSeconds(2), CancelMe));
-            await Task.Delay(PollingDelayInMs * 2, CancelMe); // allow overlapping tick while first poll is blocked
+            var onTimer = typeof(FileConfigurationPoller)
+                .GetMethod("OnTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            onTimer!.Invoke(_poller, [null]); // simulate the overlapping timer tick deterministically
 
             // Assert
             Assert.Equal(1, Volatile.Read(ref callCount));
@@ -128,7 +130,10 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
         finally
         {
             releaseFirstPoll.Set();
-            await _poller.StopAsync(CancelMe);
+            if (firstPoll is not null)
+            {
+                await firstPoll;
+            }
         }
     }
 
@@ -479,27 +484,33 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
     public async Task StopAsync_Should_prevent_new_callbacks_and_complete()
     {
         // Arrange - start with a reasonable polling interval
+        var pollStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(100);
         var pollCount = 0;
 
         _repo.Setup(x => x.Get()).Returns(() =>
         {
             Interlocked.Increment(ref pollCount);
+            pollStarted.TrySetResult();
             return _initialFileConfig;
         });
 
         await _poller.StartAsync(CancelMe);
-        await Task.Delay(250, CancelMe); // let several polls happen -> 100 + 100 + 50 buffer = 250 ms
-        var countBefore = Volatile.Read(ref pollCount); // expect at least 2 polls to have occurred
+        // Wait for a real callback instead of relying on a 250 ms delay, which can race on slower runners.
+        await pollStarted.Task.WaitAsync(TimeSpan.FromSeconds(2), CancelMe);
 
         // Act
-        await _poller.StopAsync(CancelMe); // time marker is 250 ms
+        await _poller.StopAsync(CancelMe);
+        // StopAsync has drained in-flight callbacks, so this is the stable baseline for subsequent assertions.
+        var countAfterStop = Volatile.Read(ref pollCount);
 
-        await Task.Delay(200, CancelMe); // wait to verify no new polls occur, time marker is 450 ms
+        // Wait beyond another polling interval to detect callbacks that escaped cancellation.
+        await Task.Delay(200, CancelMe);
 
         // Assert
         var actual = Volatile.Read(ref pollCount);
-        Assert.Equal(countBefore, actual); // No new polls should occur after StopAsync
+        // No new polls should occur after StopAsync.
+        Assert.Equal(countAfterStop, actual);
     }
 
     [Fact]
@@ -644,39 +655,45 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
     [Fact]
     public async Task StopAsync_Should_log_warning_when_timer_disposal_exceeds_timeout()
     {
-        // Arrange: set up a callback that blocks longer than StopAsync's 5-second internal wait
-        _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(500);
-        var pollStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var allowPollToComplete = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Arrange - start a callback quickly and keep it running past the configured disposal wait
+        _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        var pollStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pollCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var allowPollToComplete = new ManualResetEventSlim(false);
+        var shortTimeoutPoller = new TestFileConfigurationPoller(
+            _factory.Object,
+            _repo.Object,
+            _config.Object,
+            _internalConfigRepo.Object,
+            _internalConfigCreator.Object);
 
         _repo.Setup(x => x.Get()).Returns(() =>
         {
-            pollStarted.TrySetResult(true);
-            // Block for up to 7 seconds (longer than the 5-second timeout inside StopAsync)
-            allowPollToComplete.Task.Wait(TimeSpan.FromSeconds(7));
+            pollStarted.TrySetResult();
+            // Hold the timer callback until StopAsync has crossed its 5-second wait.
+            allowPollToComplete.Wait();
+            pollCompleted.TrySetResult();
             return _initialFileConfig;
         });
 
-        await _poller.StartAsync(CancelMe);
+        await shortTimeoutPoller.StartAsync(CancelMe);
 
-        // Wait for the first poll to start
-        Assert.True(
-            await Task.WhenAny(pollStarted.Task, Task.Delay(TimeSpan.FromSeconds(2), CancelMe)) == pollStarted.Task,
-            "Poll callback did not start within 2 seconds.");
+        // Waiting for the callback avoids relying on runner scheduling and fixed startup delays.
+        await pollStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancelMe);
 
         try
         {
-            // Act: StopAsync should time out because the poll callback is still running
+            // Act - StopAsync times out because the poll callback is deliberately still running
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            await _poller.StopAsync(CancelMe);
+            await shortTimeoutPoller.StopAsync(CancelMe);
             stopwatch.Stop();
 
-            // Assert: StopAsync should complete after roughly 5 seconds (its internal WaitOne timeout)
+            // Assert - StopAsync waits for the configured timer-disposal timeout
             Assert.True(
-                stopwatch.ElapsedMilliseconds >= 4500,
-                $"StopAsync should have waited ~5 s for the timer callback, but elapsed only {stopwatch.ElapsedMilliseconds} ms.");
+                stopwatch.Elapsed >= TimeSpan.FromMilliseconds(900),
+                $"StopAsync should have waited ~1 s for the timer callback, but elapsed only {stopwatch.ElapsedMilliseconds} ms.");
 
-            // LogWarning should be called because WaitOne timed out
+            // WaitOne timed out, so the warning records the incomplete disposal.
             _logger.Verify(
                 x => x.LogWarning(It.IsAny<Func<string>>()),
                 Times.AtLeastOnce, "LogWarning should be called when timer disposal times out.");
@@ -686,9 +703,24 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
             // Release the blocked callback so its background thread can exit cleanly.
             // This also allows the production-code background cleanup task to dispose timerStopped
             // without ObjectDisposedException.
-            allowPollToComplete.TrySetResult(true);
-            await Task.Delay(500, CancellationToken.None); // give background cleanup time to finish
+            allowPollToComplete.Set();
+            await pollCompleted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
         }
+    }
+
+    private sealed class TestFileConfigurationPoller : FileConfigurationPoller
+    {
+        public TestFileConfigurationPoller(
+            IOcelotLoggerFactory factory,
+            IFileConfigurationRepository repo,
+            IFileConfigurationPollerOptions options,
+            IInternalConfigurationRepository internalConfigRepo,
+            IInternalConfigurationCreator internalConfigCreator)
+            : base(factory, repo, options, internalConfigRepo, internalConfigCreator)
+        {
+        }
+
+        protected override TimeSpan TimerDisposalTimeout => TimeSpan.FromSeconds(1);
     }
 
     [Fact]

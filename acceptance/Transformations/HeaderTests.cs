@@ -62,11 +62,7 @@ public sealed class HeaderTests : Steps
         GivenThereIsAServiceReturningAHeaderBack(port, HttpStatusCode.Found, "Location", $"{DownstreamUrl(port)}/pay/Receive");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning();
-#if NET10_0_OR_GREATER
         await WhenIGetUrlOnTheApiGatewayWithAllowAutoRedirect("/", DoNotAllowAutoRedirect.AllowAutoRedirect.Value);
-#else
-        await WhenIGetUrlOnTheApiGateway("/");
-#endif
         ThenTheStatusCodeShouldBe(HttpStatusCode.Redirect);
         ThenTheResponseHeaderIs("Location", "http://localhost:5000/pay/Receive");
     }
@@ -83,11 +79,7 @@ public sealed class HeaderTests : Steps
         GivenThereIsAServiceReturningAHeaderBack(port, HttpStatusCode.Found, "Location", $"{DownstreamUrl(port)}/pay/Receive");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning();
-#if NET10_0_OR_GREATER
         await WhenIGetUrlOnTheApiGatewayWithAllowAutoRedirect("/", DoNotAllowAutoRedirect.AllowAutoRedirect.Value);
-#else
-        await WhenIGetUrlOnTheApiGateway("/");
-#endif
         ThenTheStatusCodeShouldBe(HttpStatusCode.Redirect);
         ThenTheResponseHeaderIs("Location", "http://localhost:5000/pay/Receive");
     }
@@ -105,11 +97,7 @@ public sealed class HeaderTests : Steps
         GivenThereIsAServiceReturningAHeaderBack(port, HttpStatusCode.Found, "Location", $"{DownstreamUrl(port)}/pay/Receive");
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning();
-#if NET10_0_OR_GREATER
         await WhenIGetUrlOnTheApiGatewayWithAllowAutoRedirect("/", DoNotAllowAutoRedirect.AllowAutoRedirect.Value);
-#else
-        await WhenIGetUrlOnTheApiGateway("/");
-#endif
         ThenTheStatusCodeShouldBe(HttpStatusCode.Redirect);
         ThenTheResponseHeaderIs("Location", "http://anotherapp.azurewebsites.net/pay/Receive");
     }

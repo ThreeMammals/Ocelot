@@ -36,8 +36,32 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, macos, windows]
-        framework: [net11] # [net10, net11]
-    runs-on: ${{ matrix.os }}-latest
+        arch: [x64, arm64]
+        framework: [net11]
+        include:
+          - os: ubuntu
+            arch: x64
+            runner: ubuntu-latest
+          - os: ubuntu
+            arch: arm64
+            runner: ubuntu-26.04-arm
+            rid: linux-arm64
+          - os: macos
+            arch: x64
+            runner: macos-26-intel
+          - os: macos
+            arch: arm64
+            runner: macos-latest
+            rid: osx-arm64
+          - os: windows
+            arch: x64
+            runner: windows-latest
+          - os: windows
+            arch: arm64
+            runner: windows-11-arm
+            rid: win-arm64
+    name: build (${{ matrix.os }}-${{ matrix.arch }}, ${{ matrix.framework }})
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
@@ -79,6 +103,11 @@ jobs:
         run: dotnet restore --locked-mode ./Ocelot.slnx
       - name: Build
         run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
+      - name: Publish ${{ matrix.os }} ${{ matrix.arch }}
+        if: ${{ matrix.arch == 'arm64' }}
+        run: |
+          dotnet restore --force-evaluate --runtime ${{ matrix.rid }} ./src/Ocelot.csproj
+          dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime ${{ matrix.rid }} --self-contained false --configuration Debug --output ./artifacts/${{ matrix.rid }}/${{ matrix.framework }}
       - name: Unit Tests
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
       - name: Acceptance Tests

@@ -428,11 +428,7 @@ public sealed class AggregateTests : AggregationSteps
         ThenTheStatusCodeShouldBeOk();
         if (httpVerb.Equals(HttpMethods.Head, StringComparison.OrdinalIgnoreCase))
         {
-#if NET10_0_OR_GREATER
             await ThenTheResponseBodyShouldBeEmpty();
-#else
-            await ThenTheResponseBodyShouldBeAsync("{\"Service1\":,\"Service2\":}");
-#endif
         }
         else
         {

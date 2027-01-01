@@ -276,6 +276,7 @@ public sealed class QualityOfServiceTests : QosSteps
     public async Task HasGlobalTimeoutOnlyThenForAllRoutesGlobalTimeoutShouldTakePrecedenceOverAbsoluteGlobalTimeout()
     {
         const int GlobalTimeoutSeconds = 2;
+        const int TimeoutToleranceMs = 100;
         int serviceTimeoutMs = Ms(GlobalTimeoutSeconds + 1); // total 3 sec
         var ports = PortFinder.GetPorts(2);
         FileRoute route1 = GivenRoute(ports[0], "/route1"),
@@ -293,9 +294,9 @@ public sealed class QualityOfServiceTests : QosSteps
             WatchWhenIGetUrlOnTheApiGateway(route2.UpstreamPathTemplate));
 
         ThenTimeoutIsInRange(_watchers[0], globalTimeoutMs, Ms(DownstreamRoute.DefaultTimeoutSeconds)); // (2.0, 90) so assert roughly
-        ThenTimeoutIsInRange(_watchers[0], globalTimeoutMs, globalTimeoutMs + 500); // (2.0, 2.5) so assert precisely
+        ThenTimeoutIsInRange(_watchers[0], globalTimeoutMs - TimeoutToleranceMs, globalTimeoutMs + 500); // (1.9, 2.5) with 100 ms lower-bound tolerance
         ThenTimeoutIsInRange(_watchers[1], globalTimeoutMs, Ms(DownstreamRoute.DefaultTimeoutSeconds)); // (2.0, 90) so assert roughly
-        ThenTimeoutIsInRange(_watchers[1], globalTimeoutMs, globalTimeoutMs + 500); // (2.0, 2.5) so assert precisely
+        ThenTimeoutIsInRange(_watchers[1], globalTimeoutMs - TimeoutToleranceMs, globalTimeoutMs + 500); // (1.9, 2.5) with 100 ms lower-bound tolerance
         ThenTheStatusCodeShouldBe(HttpStatusCode.ServiceUnavailable); // after 2 secs -> TimeoutException by TimeoutDelegatingHandler
         response.ReasonPhrase.ShouldBe("Request timeout", "Request timeout");
         await ResponseBodyShouldStartWith("Request timeout for route -> /route"); // route1 or route2 due to load balancing

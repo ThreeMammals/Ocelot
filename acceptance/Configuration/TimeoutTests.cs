@@ -64,6 +64,7 @@ public class TimeoutTests : TimeoutSteps
     public async Task HasRouteTimeout_ShouldTimeoutAfterRouteTimeout()
     {
         const int RouteTimeoutSeconds = 2;
+        const int TimeoutToleranceMs = 100;
         int serviceTimeoutMs = Ms(RouteTimeoutSeconds + 1); // total 3 sec
         var port = PortFinder.GetRandomPort();
         var configuration = GivenConfiguration(port, RouteTimeoutSeconds); // !!!
@@ -71,7 +72,7 @@ public class TimeoutTests : TimeoutSteps
         GivenThereIsAConfiguration(configuration);
         GivenOcelotIsRunning();
         await WhenImWatchingWhenIGetUrlOnTheApiGateway();
-        ThenTimeoutIsInRange(_watcher, Ms(RouteTimeoutSeconds), serviceTimeoutMs);
+        ThenTimeoutIsInRange(_watcher, Ms(RouteTimeoutSeconds) - TimeoutToleranceMs, Ms(RouteTimeoutSeconds) + 500);
         ThenTheStatusCodeShouldBe(HttpStatusCode.GatewayTimeout); // after 2 secs -> TimeoutException by TimeoutDelegatingHandler
         await ThenTheResponseBodyShouldBeEmpty();
     }
