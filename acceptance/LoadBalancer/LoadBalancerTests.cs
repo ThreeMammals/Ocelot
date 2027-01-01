@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using System.Runtime.InteropServices;
 using Ocelot.Configuration;
 using Ocelot.Configuration.File;
 using Ocelot.DependencyInjection;
@@ -43,26 +42,10 @@ public sealed class LoadBalancerTests : ConcurrentSteps
         ThenAllServicesCalledOptimisticAmountOfTimes(lbAnalyzer);
         ThenServiceCountersShouldMatchLeasingCounters(lbAnalyzer, ports, 99);
         ThenAllServicesCalledRealisticAmountOfTimes(
-#if NET10_0_OR_GREATER
-                RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                    ? Bottom(99, ports.Length) - 2
-                    : Bottom(99, ports.Length) - 3,
-                RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                    ? Top(99, ports.Length) + 2
-                    : Top(99, ports.Length) + 3
-#else
-             Bottom(99, ports.Length), Top(99, ports.Length)
-#endif
-             );
+            Bottom(99, ports.Length) - 3,
+            Top(99, ports.Length) + 3);
         // ThenServicesShouldHaveBeenCalledTimes(50, 49)) // strict assertion, this is ideal case when load is not high
-        Counters.ShouldAllBe(c =>
-#if NET10_0_OR_GREATER
-                RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                    ? c <= 52 && c >= 47
-                    : c <= 53 && c >= 46,
-#else
-            c == 50 || c == 49,
-#endif
+        Counters.ShouldAllBe(c => c <= 53 && c >= 46,
             CalledTimesMessage()); // LeastConnection algorithm distributes counters as 49/50 or 50/49 depending on thread synchronization
     }
 

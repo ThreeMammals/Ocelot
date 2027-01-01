@@ -7,21 +7,13 @@ namespace Ocelot.Acceptance.Request;
 [Trait("TODO", "Update me!")]
 public sealed class StreamContentTests : Steps
 {
-#if NET10_0_OR_GREATER
     // TODO Require fixing for net10.0 TFM or streaming feature review.
     [Fact(DisplayName = "TODO " + nameof(Should_stream_with_content_length))]
-#else
-    [Fact]
-#endif
     [Trait("PR", "1972")] // https://github.com/ThreeMammals/Ocelot/pull/1972
     public async Task Should_stream_with_content_length()
     {
-#if NET10_0_OR_GREATER
         Xunit.TestContext.Current.AddWarning(".NET 10 SDK can't handle 1GB — seems like a web server setting is limiting it.");
         var contentSize = 1024L * 1024L; // * 1024L; // 1GB
-#else
-        var contentSize = 1024L * 1024L * 1024L; // 1GB
-#endif
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, HttpMethod.Post);
         var configuration = GivenConfiguration(route);
@@ -35,22 +27,14 @@ public sealed class StreamContentTests : Steps
     }
 
 
-#if NET10_0_OR_GREATER
     // TODO Require fixing for net10.0 TFM or streaming feature review.
     [Fact(DisplayName = "TODO " + nameof(Should_stream_with_chunked_content))]
-#else
-    [Fact]
-#endif
     [Trait("Feat", "928")] // https://github.com/ThreeMammals/Ocelot/issues/928
     [Trait("PR", "1972")] // https://github.com/ThreeMammals/Ocelot/pull/1972
     public async Task Should_stream_with_chunked_content()
     {
-#if NET10_0_OR_GREATER
         Xunit.TestContext.Current.AddWarning(".NET 10 SDK can't handle 1GB — seems like a web server setting is limiting it.");
         var contentSize = 1024L * 1024L; // * 1024L; // 1GB
-#else
-        var contentSize = 1024L * 1024L * 1024L; // 1GB
-#endif
         var port = PortFinder.GetRandomPort();
         var route = GivenRoute(port, HttpMethod.Post);
         var configuration = GivenConfiguration(route);
