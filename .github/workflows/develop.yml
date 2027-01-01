@@ -16,21 +16,21 @@ jobs:
           - os: macos
             framework: net10
             arch: x64
-            runner: macos-15-intel
+            runner: macos-26-intel
           - os: macos
             framework: net11
             arch: x64
-            runner: macos-15-intel
+            runner: macos-26-intel
           - os: macos
             framework: net10
             arch: arm64
-            runner: macos-15
+            runner: macos-latest
             publish_name: macOS
             publish_rid: osx-arm64
           - os: macos
             framework: net11
             arch: arm64
-            runner: macos-15
+            runner: macos-latest
             publish_name: macOS
             publish_rid: osx-arm64
           - os: windows
