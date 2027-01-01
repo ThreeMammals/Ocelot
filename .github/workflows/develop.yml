@@ -18,7 +18,7 @@ jobs:
             runner: ubuntu-latest
           - os: ubuntu
             arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             publish_name: Linux
             publish_rid: linux-arm64
           - os: macos
