@@ -179,6 +179,8 @@ To be added...
 .. _1337: https://github.com/ThreeMammals/Ocelot/pull/1337
 .. _@iam-black: https://github.com/iam-black
 .. _RequireClaim(claimType): https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authorization.authorizationpolicybuilder.requireclaim
+.. _2462: https://github.com/ThreeMammals/Ocelot/pull/2462
+.. _@MugundanMCW: https://github.com/MugundanMCW
 
 * The major upgrade of :doc:`../features/dynamic-routing` under issue 1188_ (pull request 1198_) involved cascading updates to the following Ocelot features:
 
@@ -250,6 +252,12 @@ To be added...
   Users relying on :doc:`../features/servicefabric` routing should test their routes and report any missing or incorrect behavior so the Ocelot team can improve it.
   This begins the :doc:`../features/servicefabric` provider upgrade tracked by epic 2434_;
   applications that rely on :doc:`../features/servicefabric` should expect additional :ref:`breaking-changes` as that work continues.
+
+* :doc:`../building/building`: ARM64 architecture support was validated by `@MugundanMCW`_ in pull request `2462`_.
+
+  Ocelot CI builds and tests x64 and ARM64 variants on Windows, Linux, and macOS.
+  ARM64 publish checks use ``win-arm64``, ``linux-arm64``, and ``osx-arm64`` runtime identifiers.
+  The Ocelot NuGet package remains architecture-neutral, with managed assemblies for the supported .NET 10 and .NET 11 target frameworks.
 
 📦 Patches Included
 ---------------------

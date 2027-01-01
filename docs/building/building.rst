@@ -152,6 +152,20 @@ The `Ocelot`_ project utilizes `GitHub Actions`_ as a CI/CD provider, offering s
 Starting from version `24.0`_, all pull requests, development commits, and releases are built using `GitHub Actions`_ workflows.
 There are three `workflows`_: one for pull requests (`PR`_), one for the ``develop`` branch (`Develop`_), and one for the ``main`` branch (`Release`_).
 
+Architecture support
+~~~~~~~~~~~~~~~~~~~~
+
+The build matrices test ``net10.0`` and ``net11.0`` applications on x64 runners and validate ARM64 builds on Windows, Linux, and macOS ARM64 runners.
+The pull-request workflow tests the .NET 11 target, while the ``develop`` and ``Release`` workflows test both .NET 10 and .NET 11.
+Each matrix entry is named by operating system and architecture, for example ``build (ubuntu-arm64, net11)``,
+and ARM64-specific publish steps use the ``win-arm64``, ``linux-arm64``, or ``osx-arm64`` runtime identifier.
+These publish steps verify dependencies and native assets for the target platform; they publish temporary output inside the GitHub Actions workspace and do not replace the normal NuGet assembly.
+
+The `Ocelot`_ NuGet package remains architecture-neutral.
+It contains managed assemblies for the supported ``net10.0`` and ``net11.0`` target frameworks.
+No ARM64-specific DLL or separate ARM64 NuGet package is required for the managed package because the .NET runtime JIT-compiles the architecture-neutral IL on the target device.
+Native ARM64 support is therefore validated through native runner build, test, and publish jobs across Windows, Linux, and macOS.
+
   **Note**: Each workflow has a dedicated status badge in the `Ocelot README`_:
   the |ReleaseButton|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/actions/workflows/release.yml}{Release}` button and
   the |DevelopButton|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/actions/workflows/develop.yml}{Develop}` button,
