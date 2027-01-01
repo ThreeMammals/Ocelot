@@ -14,15 +14,39 @@ jobs:
         framework: [net10, net11]
         arch: [x64]
         include:
+          - os: macos
+            framework: net10
+            arch: x64
+            runner: macos-15-intel
+          - os: macos
+            framework: net11
+            arch: x64
+            runner: macos-15-intel
+          - os: macos
+            framework: net10
+            arch: arm64
+            runner: macos-15
+            publish_name: macOS
+            publish_rid: osx-arm64
+          - os: macos
+            framework: net11
+            arch: arm64
+            runner: macos-15
+            publish_name: macOS
+            publish_rid: osx-arm64
           - os: windows
             framework: net10
             arch: arm64
             runner: windows-11-arm
+            publish_name: Windows
+            publish_rid: win-arm64
           - os: windows
             framework: net11
             arch: arm64
             runner: windows-11-arm
-    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ matrix.os == 'windows' && format(', {0}', matrix.arch) || '' }})
+            publish_name: Windows
+            publish_rid: win-arm64
+    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ (matrix.os == 'windows' || matrix.os == 'macos') && format(', {0}', matrix.arch) || '' }})
     runs-on: ${{ matrix.runner || format('{0}-{1}', matrix.os, fromJSON(vars.OS_VERSION)[matrix.os] || 'latest') }}
     defaults:
       run:
@@ -66,11 +90,11 @@ jobs:
       run: dotnet restore --locked-mode ./Ocelot.slnx
     - name: Build
       run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
-    - name: Publish Windows ARM64
+    - name: Publish ${{ matrix.publish_name }} ARM64
       if: ${{ matrix.arch == 'arm64' }}
       run: |
-        dotnet restore --force-evaluate --runtime win-arm64 ./src/Ocelot.csproj
-        dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime win-arm64 --self-contained false --configuration Debug --output ./artifacts/windows-arm64/${{ matrix.framework }}
+        dotnet restore --force-evaluate --runtime ${{ matrix.publish_rid }} ./src/Ocelot.csproj
+        dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime ${{ matrix.publish_rid }} --self-contained false --configuration Debug --output ./artifacts/${{ matrix.publish_rid }}/${{ matrix.framework }}
     - name: Unit Tests
       run: dotnet test --no-restore --no-build --verbosity normal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
     - name: Acceptance Tests
