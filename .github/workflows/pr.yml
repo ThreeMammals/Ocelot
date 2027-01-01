@@ -40,10 +40,6 @@ jobs:
         arch: [x64]
         include:
           - os: windows
-            framework: net10
-            arch: arm64
-            runner: windows-11-arm
-          - os: windows
             framework: net11
             arch: arm64
             runner: windows-11-arm
