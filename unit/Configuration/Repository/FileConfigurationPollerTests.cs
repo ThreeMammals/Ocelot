@@ -655,11 +655,17 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
     [Fact]
     public async Task StopAsync_Should_log_warning_when_timer_disposal_exceeds_timeout()
     {
-        // Arrange - start a callback quickly and keep it running past StopAsync's 5-second wait
+        // Arrange - start a callback quickly and keep it running past the configured disposal wait
         _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var pollStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pollCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var allowPollToComplete = new ManualResetEventSlim(false);
+        var shortTimeoutPoller = new TestFileConfigurationPoller(
+            _factory.Object,
+            _repo.Object,
+            _config.Object,
+            _internalConfigRepo.Object,
+            _internalConfigCreator.Object);
 
         _repo.Setup(x => x.Get()).Returns(() =>
         {
@@ -670,7 +676,7 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
             return _initialFileConfig;
         });
 
-        await _poller.StartAsync(CancelMe);
+        await shortTimeoutPoller.StartAsync(CancelMe);
 
         // Waiting for the callback avoids relying on runner scheduling and fixed startup delays.
         await pollStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancelMe);
@@ -679,13 +685,13 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
         {
             // Act - StopAsync times out because the poll callback is deliberately still running
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            await _poller.StopAsync(CancelMe);
+            await shortTimeoutPoller.StopAsync(CancelMe);
             stopwatch.Stop();
 
-            // Assert - StopAsync waits for its 5-second timer-disposal timeout
+            // Assert - StopAsync waits for the configured timer-disposal timeout
             Assert.True(
-                stopwatch.ElapsedMilliseconds >= 4500,
-                $"StopAsync should have waited ~5 s for the timer callback, but elapsed only {stopwatch.ElapsedMilliseconds} ms.");
+                stopwatch.Elapsed >= TimeSpan.FromMilliseconds(900),
+                $"StopAsync should have waited ~1 s for the timer callback, but elapsed only {stopwatch.ElapsedMilliseconds} ms.");
 
             // WaitOne timed out, so the warning records the incomplete disposal.
             _logger.Verify(
@@ -700,6 +706,21 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
             allowPollToComplete.Set();
             await pollCompleted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
         }
+    }
+
+    private sealed class TestFileConfigurationPoller : FileConfigurationPoller
+    {
+        public TestFileConfigurationPoller(
+            IOcelotLoggerFactory factory,
+            IFileConfigurationRepository repo,
+            IFileConfigurationPollerOptions options,
+            IInternalConfigurationRepository internalConfigRepo,
+            IInternalConfigurationCreator internalConfigCreator)
+            : base(factory, repo, options, internalConfigRepo, internalConfigCreator)
+        {
+        }
+
+        protected override TimeSpan TimerDisposalTimeout => TimeSpan.FromSeconds(1);
     }
 
     [Fact]

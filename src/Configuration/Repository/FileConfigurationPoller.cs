@@ -26,6 +26,7 @@ public class FileConfigurationPoller : IFileConfigurationPoller, IHostedService,
     private readonly IFileConfigurationPollerOptions _options;
     private readonly IInternalConfigurationRepository _internalConfigRepo;
     private readonly IInternalConfigurationCreator _internalConfigCreator;
+    protected virtual TimeSpan TimerDisposalTimeout => TimeSpan.FromSeconds(5);
 
     public FileConfigurationPoller(
         IOcelotLoggerFactory factory,
@@ -74,7 +75,7 @@ public class FileConfigurationPoller : IFileConfigurationPoller, IHostedService,
 
         // Await asynchronously so callers are not blocked while waiting for in-flight callbacks.
         var completed = await Task.Run(
-            () => timerStopped.WaitOne(TimeSpan.FromSeconds(5)),
+            () => timerStopped.WaitOne(TimerDisposalTimeout),
             CancellationToken.None) // do not cancel the wait; we must always let cleanup run
             .ConfigureAwait(false);
 
