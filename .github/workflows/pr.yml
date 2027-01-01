@@ -35,36 +35,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu, macos, windows]
-        framework: [net11]
-        arch: [x64, arm64]
-        include:
-          - os: ubuntu
+        os:
+          - name: ubuntu
             arch: x64
             runner: ubuntu-latest
-          - os: ubuntu
+          - name: ubuntu
             arch: arm64
             runner: ubuntu-26.04-arm
-            publish_name: Linux
-            publish_rid: linux-arm64
-          - os: macos
+            rid: linux-arm64
+          - name: macos
             arch: x64
             runner: macos-26-intel
-          - os: macos
+          - name: macos
             arch: arm64
             runner: macos-latest
-            publish_name: macOS
-            publish_rid: osx-arm64
-          - os: windows
+            rid: osx-arm64
+          - name: windows
             arch: x64
             runner: windows-latest
-          - os: windows
+          - name: windows
             arch: arm64
             runner: windows-11-arm
-            publish_name: Windows
-            publish_rid: win-arm64
-    name: build (${{ matrix.os }}, ${{ matrix.framework }}, ${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+            rid: win-arm64
+        framework: [net11]
+    name: build (${{ matrix.os.name }}-${{ matrix.os.arch }}, ${{ matrix.framework }})
+    runs-on: ${{ matrix.os.runner }}
     defaults:
       run:
         shell: bash
@@ -99,18 +94,18 @@ jobs:
       - name: .NET Info
         run: dotnet --info
       - name: Add DNS-records
-        run: ./.github/steps/${{ matrix.os }}.add-dns-records.sh
+        run: ./.github/steps/${{ matrix.os.name }}.add-dns-records.sh
       - name: Install certificate
-        run: ./.github/steps/${{ matrix.os }}.install-certificate.sh
+        run: ./.github/steps/${{ matrix.os.name }}.install-certificate.sh
       - name: Restore
         run: dotnet restore --locked-mode ./Ocelot.slnx
       - name: Build
         run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0
-      - name: Publish ${{ matrix.publish_name }} ARM64
-        if: ${{ matrix.arch == 'arm64' }}
+      - name: Publish ${{ matrix.os.name }} ${{ matrix.os.arch }}
+        if: ${{ matrix.os.arch == 'arm64' }}
         run: |
-          dotnet restore --force-evaluate --runtime ${{ matrix.publish_rid }} ./src/Ocelot.csproj
-          dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime ${{ matrix.publish_rid }} --self-contained false --configuration Debug --output ./artifacts/${{ matrix.publish_rid }}/${{ matrix.framework }}
+          dotnet restore --force-evaluate --runtime ${{ matrix.os.rid }} ./src/Ocelot.csproj
+          dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime ${{ matrix.os.rid }} --self-contained false --configuration Debug --output ./artifacts/${{ matrix.os.rid }}/${{ matrix.framework }}
       - name: Unit Tests
         run: dotnet test --no-restore --no-build --verbosity minimal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
       - name: Acceptance Tests
