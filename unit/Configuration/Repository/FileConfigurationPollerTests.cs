@@ -655,39 +655,39 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
     [Fact]
     public async Task StopAsync_Should_log_warning_when_timer_disposal_exceeds_timeout()
     {
-        // Arrange: set up a callback that blocks longer than StopAsync's 5-second internal wait
-        _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(500);
-        var pollStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var allowPollToComplete = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Arrange - start a callback quickly and keep it running past StopAsync's 5-second wait
+        _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        var pollStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pollCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var allowPollToComplete = new ManualResetEventSlim(false);
 
         _repo.Setup(x => x.Get()).Returns(() =>
         {
-            pollStarted.TrySetResult(true);
-            // Block for up to 7 seconds (longer than the 5-second timeout inside StopAsync)
-            allowPollToComplete.Task.Wait(TimeSpan.FromSeconds(7));
+            pollStarted.TrySetResult();
+            // Hold the timer callback until StopAsync has crossed its 5-second wait.
+            allowPollToComplete.Wait();
+            pollCompleted.TrySetResult();
             return _initialFileConfig;
         });
 
         await _poller.StartAsync(CancelMe);
 
-        // Wait for the first poll to start
-        Assert.True(
-            await Task.WhenAny(pollStarted.Task, Task.Delay(TimeSpan.FromSeconds(2), CancelMe)) == pollStarted.Task,
-            "Poll callback did not start within 2 seconds.");
+        // Waiting for the callback avoids relying on runner scheduling and fixed startup delays.
+        await pollStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancelMe);
 
         try
         {
-            // Act: StopAsync should time out because the poll callback is still running
+            // Act - StopAsync times out because the poll callback is deliberately still running
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             await _poller.StopAsync(CancelMe);
             stopwatch.Stop();
 
-            // Assert: StopAsync should complete after roughly 5 seconds (its internal WaitOne timeout)
+            // Assert - StopAsync waits for its 5-second timer-disposal timeout
             Assert.True(
                 stopwatch.ElapsedMilliseconds >= 4500,
                 $"StopAsync should have waited ~5 s for the timer callback, but elapsed only {stopwatch.ElapsedMilliseconds} ms.");
 
-            // LogWarning should be called because WaitOne timed out
+            // WaitOne timed out, so the warning records the incomplete disposal.
             _logger.Verify(
                 x => x.LogWarning(It.IsAny<Func<string>>()),
                 Times.AtLeastOnce, "LogWarning should be called when timer disposal times out.");
@@ -697,8 +697,8 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
             // Release the blocked callback so its background thread can exit cleanly.
             // This also allows the production-code background cleanup task to dispose timerStopped
             // without ObjectDisposedException.
-            allowPollToComplete.TrySetResult(true);
-            await Task.Delay(500, CancellationToken.None); // give background cleanup time to finish
+            allowPollToComplete.Set();
+            await pollCompleted.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
         }
     }
 
