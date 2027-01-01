@@ -44,8 +44,8 @@ public class TimeoutSteps : AcceptanceSteps
     {
         var expectedLowDuration = TimeSpan.FromMilliseconds(lowDurationMs);
         var expectedHighDuration = TimeSpan.FromMilliseconds(highDurationMs);
-        watcher.Elapsed.ShouldBeGreaterThan(expectedLowDuration);
-        watcher.Elapsed.ShouldBeLessThan(expectedHighDuration);
+        watcher.Elapsed.ShouldBeGreaterThanOrEqualTo(expectedLowDuration);
+        watcher.Elapsed.ShouldBeLessThanOrEqualTo(expectedHighDuration);
     }
     public static void ThenTimeoutIsInRange(Func<Stopwatch> watcher, int lowDurationMs, int highDurationMs)
         => ThenTimeoutIsInRange(watcher.Invoke(), lowDurationMs, highDurationMs);
