@@ -11,43 +11,34 @@ jobs:
       matrix:
         os: [ubuntu, macos, windows]
         framework: [net10, net11]
-        arch: [x64]
+        arch: [x64, arm64]
         include:
-          - os: macos
-            framework: net10
+          - os: ubuntu
             arch: x64
-            runner: macos-26-intel
-          - os: macos
-            framework: net11
-            arch: x64
-            runner: macos-26-intel
-          - os: macos
-            framework: net10
+            runner: ubuntu-latest
+          - os: ubuntu
             arch: arm64
-            runner: macos-latest
-            publish_name: macOS
-            publish_rid: osx-arm64
+            runner: ubuntu-24.04-arm
+            publish_name: Linux
+            publish_rid: linux-arm64
           - os: macos
-            framework: net11
+            arch: x64
+            runner: macos-26-intel
+          - os: macos
             arch: arm64
             runner: macos-latest
             publish_name: macOS
             publish_rid: osx-arm64
           - os: windows
-            framework: net10
-            arch: arm64
-            runner: windows-11-arm
-            publish_name: Windows
-            publish_rid: win-arm64
+            arch: x64
+            runner: windows-latest
           - os: windows
-            framework: net11
             arch: arm64
             runner: windows-11-arm
             publish_name: Windows
             publish_rid: win-arm64
-    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ (matrix.os == 'windows' || matrix.os == 'macos') && format(', {0}', matrix.arch) || '' }})
-    # runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
-    runs-on: ${{ matrix.runner || format('{0}-latest', matrix.os) }}
+    name: build (${{ matrix.os }}, ${{ matrix.framework }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: bash
