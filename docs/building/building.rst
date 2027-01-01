@@ -152,20 +152,6 @@ The `Ocelot`_ project utilizes `GitHub Actions`_ as a CI/CD provider, offering s
 Starting from version `24.0`_, all pull requests, development commits, and releases are built using `GitHub Actions`_ workflows.
 There are three `workflows`_: one for pull requests (`PR`_), one for the ``develop`` branch (`Develop`_), and one for the ``main`` branch (`Release`_).
 
-Architecture support
-~~~~~~~~~~~~~~~~~~~~
-
-The build matrices test ``net10.0`` and ``net11.0`` applications on x64 runners and validate ARM64 builds on Windows, Linux, and macOS ARM64 runners.
-The pull-request workflow tests the .NET 11 target, while the ``develop`` and ``Release`` workflows test both .NET 10 and .NET 11.
-Each matrix entry is named by operating system and architecture, for example ``build (ubuntu-arm64, net11)``,
-and ARM64-specific publish steps use the ``win-arm64``, ``linux-arm64``, or ``osx-arm64`` runtime identifier.
-These publish steps verify dependencies and native assets for the target platform; they publish temporary output inside the GitHub Actions workspace and do not replace the normal NuGet assembly.
-
-The `Ocelot`_ NuGet package remains architecture-neutral.
-It contains managed assemblies for the supported ``net10.0`` and ``net11.0`` target frameworks.
-No ARM64-specific DLL or separate ARM64 NuGet package is required for the managed package because the .NET runtime JIT-compiles the architecture-neutral IL on the target device.
-Native ARM64 support is therefore validated through native runner build, test, and publish jobs across Windows, Linux, and macOS.
-
   **Note**: Each workflow has a dedicated status badge in the `Ocelot README`_:
   the |ReleaseButton|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/actions/workflows/release.yml}{Release}` button and
   the |DevelopButton|:pdf:`\href{https://github.com/ThreeMammals/Ocelot/actions/workflows/develop.yml}{Develop}` button,
@@ -181,6 +167,22 @@ If the code coverage of a newly opened pull request drops below the 80% threshol
 
   **Note 2**: The current code coverage of the `Ocelot`_ project is around 85-86%. The coverage threshold is subject to change in upcoming releases.
   All `Coveralls`_ builds can be viewed by navigating to the `ThreeMammals/Ocelot <https://coveralls.io/github/ThreeMammals/Ocelot>`_ project on Coveralls.io.
+
+.. _b-architecture-support:
+
+Architecture support [#f1]_
+---------------------------
+
+In :ref:`CI/CD <b-with-ci-cd>` environment the build matrices test ``net10.0`` and ``net11.0`` applications on X64 runners and validate ARM64 builds on Windows, Linux, and macOS ARM64 runners.
+The PR_ workflow tests the .NET 11 target, while the Develop_ and Release_ workflows test both .NET 10 and .NET 11.
+Each matrix entry is named by operating system and architecture, for example ``build (ubuntu-arm64, net11)``,
+and ARM64-specific publish steps (named ``Publish {matrix.os} {matrix.arch}``) use the ``win-arm64``, ``linux-arm64``, or ``osx-arm64`` runtime identifier.
+These publish steps verify dependencies and native assets for the target platform; they publish temporary output inside the GitHub Actions workspace and do not replace the normal NuGet assembly.
+
+The `Ocelot <https://www.nuget.org/packages/Ocelot/>`__ NuGet package remains architecture-neutral.
+It contains managed assemblies for the supported ``net10.0`` and ``net11.0`` target frameworks.
+No ARM64-specific DLL or separate ARM64 NuGet package is required for the managed package because the .NET runtime JIT-compiles the architecture-neutral IL on the target device.
+Native ARM64 support is therefore validated through native runner build, test, and publish jobs across Windows, Linux, and macOS.
 
 Documentation
 -------------
@@ -360,3 +362,10 @@ Our CI/CD scripts add a ``threemammals.com`` record to the local OS DNS system.
 A developer can update the local DNS system once and then forget about it.
 After cloning the Ocelot repository and building it, when running the `acceptance`_ tests, just accept this ghost "Three Mammals" network (Windows) and forget about it too.
 Unfortunately, the Visual Studio IDE respects local policies. The scripts only need a local DNS record, and nothing more.
+
+"""" 
+
+.. [#f1] The ":ref:`ARM64 architecture support <b-architecture-support>`" enhancement of workflows was proposed in pull request 2462_ and released in version `26.0`_.
+
+.. _2462: https://github.com/ThreeMammals/Ocelot/pull/2462
+.. _26.0: https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
