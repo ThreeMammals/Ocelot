@@ -479,27 +479,33 @@ public sealed class FileConfigurationPollerTests : UnitTest, IDisposable
     public async Task StopAsync_Should_prevent_new_callbacks_and_complete()
     {
         // Arrange - start with a reasonable polling interval
+        var pollStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _config.Setup(x => x.DelayAsync(It.IsAny<CancellationToken>())).ReturnsAsync(100);
         var pollCount = 0;
 
         _repo.Setup(x => x.Get()).Returns(() =>
         {
             Interlocked.Increment(ref pollCount);
+            pollStarted.TrySetResult();
             return _initialFileConfig;
         });
 
         await _poller.StartAsync(CancelMe);
-        await Task.Delay(250, CancelMe); // let several polls happen -> 100 + 100 + 50 buffer = 250 ms
-        var countBefore = Volatile.Read(ref pollCount); // expect at least 2 polls to have occurred
+        // Wait for a real callback instead of relying on a 250 ms delay, which can race on slower runners.
+        await pollStarted.Task.WaitAsync(TimeSpan.FromSeconds(2), CancelMe);
 
         // Act
-        await _poller.StopAsync(CancelMe); // time marker is 250 ms
+        await _poller.StopAsync(CancelMe);
+        // StopAsync has drained in-flight callbacks, so this is the stable baseline for subsequent assertions.
+        var countAfterStop = Volatile.Read(ref pollCount);
 
-        await Task.Delay(200, CancelMe); // wait to verify no new polls occur, time marker is 450 ms
+        // Wait beyond another polling interval to detect callbacks that escaped cancellation.
+        await Task.Delay(200, CancelMe);
 
         // Assert
         var actual = Volatile.Read(ref pollCount);
-        Assert.Equal(countBefore, actual); // No new polls should occur after StopAsync
+        // No new polls should occur after StopAsync.
+        Assert.Equal(countAfterStop, actual);
     }
 
     [Fact]
