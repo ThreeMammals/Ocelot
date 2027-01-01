@@ -140,6 +140,7 @@
         }
       }
     },
+    "net10.0/win-arm64": {},
     "net11.0": {
       "FluentValidation": {
         "type": "Direct",
@@ -267,6 +268,7 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       }
-    }
+    },
+    "net11.0/win-arm64": {}
   }
 }

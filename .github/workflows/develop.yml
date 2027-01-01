@@ -14,10 +14,14 @@ jobs:
         arch: [x64]
         include:
           - os: windows
+            framework: net10
+            arch: arm64
+            runner: windows-11-arm
+          - os: windows
             framework: net11
             arch: arm64
             runner: windows-11-arm
-    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ matrix.arch == 'arm64' && ', arm64' || '' }})
+    name: build (${{ matrix.os }}, ${{ matrix.framework }}${{ matrix.os == 'windows' && format(', {0}', matrix.arch) || '' }})
     # runs-on: ${{ matrix.os }}-${{ fromJSON(vars.OS_VERSION)[matrix.os] || 'latest' }}
     runs-on: ${{ matrix.runner || format('{0}-latest', matrix.os) }}
     defaults:
@@ -63,6 +67,11 @@ jobs:
       run: dotnet restore --locked-mode ./Ocelot.slnx
     - name: Build
       run: dotnet build --no-restore ./Ocelot.slnx --framework ${{ matrix.framework }}.0          
+    - name: Publish Windows ARM64
+      if: ${{ matrix.arch == 'arm64' }}
+      run: |
+        dotnet restore --locked-mode --runtime win-arm64 ./src/Ocelot.csproj
+        dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime win-arm64 --self-contained false --configuration Debug --output ./artifacts/windows-arm64/${{ matrix.framework }}
     - name: Unit Tests
       run: dotnet test --no-restore --no-build --verbosity normal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
     - name: Acceptance Tests
