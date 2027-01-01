@@ -69,7 +69,7 @@ jobs:
     - name: Publish Windows ARM64
       if: ${{ matrix.arch == 'arm64' }}
       run: |
-        dotnet restore --locked-mode --runtime win-arm64 ./src/Ocelot.csproj
+        dotnet restore --force-evaluate --runtime win-arm64 ./src/Ocelot.csproj
         dotnet publish ./src/Ocelot.csproj --no-restore --framework ${{ matrix.framework }}.0 --runtime win-arm64 --self-contained false --configuration Debug --output ./artifacts/windows-arm64/${{ matrix.framework }}
     - name: Unit Tests
       run: dotnet test --no-restore --no-build --verbosity normal --framework ${{ matrix.framework }}.0 --project ./unit/Ocelot.UnitTests.csproj
