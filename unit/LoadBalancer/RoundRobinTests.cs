@@ -5,6 +5,7 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -36,6 +37,27 @@ public class RoundRobinTests : UnitTest
         Assert.Equal(services[1].HostAndPort, response1.Data);
         Assert.NotNull(response2.Data);
         Assert.Equal(services[2].HostAndPort, response2.Data);
+    }
+
+    [Fact]
+    [Trait("PR", "2462")]
+    public async Task Lease_DifferentLoadBalancersWithSameServiceName_ShouldStartIndependently()
+    {
+        // Arrange
+        const string ServiceName = "shared-service";
+        var services = GivenServices(serviceName: ServiceName);
+        var first = GivenLoadBalancer(services, serviceName: ServiceName);
+        var second = GivenLoadBalancer(services, serviceName: ServiceName);
+
+        // Act
+        var firstResponse = await first.LeaseAsync(_httpContext);
+        var secondResponse = await second.LeaseAsync(_httpContext);
+
+        // Assert
+        Assert.NotNull(firstResponse.Data);
+        Assert.NotNull(secondResponse.Data);
+        Assert.Equal(services[0].HostAndPort, firstResponse.Data);
+        Assert.Equal(services[0].HostAndPort, secondResponse.Data);
     }
 
     [Fact]
@@ -189,10 +211,10 @@ public class RoundRobinTests : UnitTest
         // Arrange
         const int lastIndex = 3;
         var method = typeof(RoundRobin).GetMethod(nameof(TryScanNext), BindingFlags.Instance | BindingFlags.NonPublic);
-        var field = typeof(RoundRobin).GetField("LastIndices", BindingFlags.Static | BindingFlags.NonPublic);
+        var field = typeof(RoundRobin).GetField("LastIndices", BindingFlags.Instance | BindingFlags.NonPublic);
         List<Service> services = GivenServices(lastIndex);
         var roundRobin = GivenLoadBalancer(services);
-        var lastIndices = field.GetValue(roundRobin) as Dictionary<string, int>;
+        var lastIndices = field.GetValue(roundRobin) as ConcurrentDictionary<string, int>;
         lastIndices[nameof(TryScanNext)] = lastIndex;
 
         // Act

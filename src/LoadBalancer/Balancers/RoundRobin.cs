@@ -3,6 +3,7 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
+using System.Collections.Concurrent;
 
 namespace Ocelot.LoadBalancer.Balancers;
 
@@ -22,8 +23,8 @@ public class RoundRobin : ILoadBalancer
         _leasing = new();
     }
 
-    private static readonly Dictionary<string, int> LastIndices = new();
-    private static readonly Lock SyncRoot = new();
+    private readonly ConcurrentDictionary<string, int> LastIndices = new();
+    private readonly Lock SyncRoot = new();
 
     public event EventHandler<LeaseEventArgs> Leased;
     protected virtual void OnLeased(LeaseEventArgs e) => Leased?.Invoke(this, e);
