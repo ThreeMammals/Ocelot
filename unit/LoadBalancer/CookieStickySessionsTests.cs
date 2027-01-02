@@ -8,8 +8,8 @@ using Ocelot.Middleware;
 using Ocelot.Responses;
 using Ocelot.UnitTests.Responder;
 using Ocelot.Values;
+using System.Collections.Concurrent;
 using System.Collections;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Ocelot.UnitTests.LoadBalancer;
@@ -22,7 +22,7 @@ public sealed class CookieStickySessionsTests : UnitTest
     private readonly int _defaultExpiryInMs;
     private readonly DefaultHttpContext _httpContext;
     private readonly Mock<ILoadBalancerStickySessionStorage> _sessionStorage;
-    private readonly Dictionary<string, StickySession> _sessions = new();
+    private readonly ConcurrentDictionary<string, StickySession> _sessions = new();
 
     public CookieStickySessionsTests()
     {
@@ -47,9 +47,9 @@ public sealed class CookieStickySessionsTests : UnitTest
             });
         _sessionStorage
             .Setup(x => x.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns((string key, CancellationToken _) =>
+            .Returns((string key, CancellationToken cancellationToken) =>
             {
-                _sessions.Remove(key);
+                _sessions.TryRemove(key, out StickySession _);
                 return Task.CompletedTask;
             });
         _stickySessions = new TestableCookieStickySessions(
@@ -186,8 +186,14 @@ public sealed class CookieStickySessionsTests : UnitTest
     [Trait("Feat", "336")]
     public void Should_release()
     {
-        // Arrange, Act, Assert
-        _stickySessions.Release(new ServiceHostAndPort(string.Empty, 0));
+        // Arrange
+        var hostAndPort = new ServiceHostAndPort(string.Empty, 0);
+
+        // Act
+        _stickySessions.Release(hostAndPort);
+
+        // Assert
+        _loadBalancer.Verify(x => x.Release(hostAndPort), Times.Once);
     }
 
     [Fact]
@@ -217,44 +223,6 @@ public sealed class CookieStickySessionsTests : UnitTest
     [Fact]
     [Trait("PR", "1405")]
     [Trait("Feat", "1408")]
-    public async Task Should_return_timeout_error_when_storage_lock_is_unavailable()
-    {
-        Arrange();
-        var locker = GetStorageLock();
-        await locker.WaitAsync(CancelMe);
-        try
-        {
-            var result = await _stickySessions.LeaseAsync(_httpContext);
-
-            Assert.True(result.IsError);
-        }
-        finally
-        {
-            locker.Release();
-        }
-    }
-
-    [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
-    public async Task Should_throw_when_update_cannot_acquire_storage_lock()
-    {
-        var session = new StickySession(new ServiceHostAndPort("host", 80), DateTime.UtcNow.AddMinutes(1), "key");
-        var locker = GetStorageLock();
-        await locker.WaitAsync(CancelMe);
-        try
-        {
-            await Assert.ThrowsAsync<TimeoutException>(() => _stickySessions.InvokeUpdate(session.Key, session));
-        }
-        finally
-        {
-            locker.Release();
-        }
-    }
-
-    [Fact]
-    [Trait("PR", "1405")]
-    [Trait("Feat", "1408")]
     public async Task Should_use_injected_session_storage()
     {
         Arrange();
@@ -268,6 +236,86 @@ public sealed class CookieStickySessionsTests : UnitTest
         _sessionStorage.Verify(
             x => x.SetAsync(It.Is<string>(key => key.EndsWith(":321")), It.IsAny<StickySession>(), TimeSpan.FromMilliseconds(_defaultExpiryInMs), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Lease_ConcurrentSameCookie_ShouldLeaseDownstreamOnce()
+    {
+        // Arrange
+        const int Requests = 100;
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey(nameof(Lease_ConcurrentSameCookie_ShouldLeaseDownstreamOnce))
+            .Build();
+        var host = new ServiceHostAndPort("host", 80);
+        _loadBalancer
+            .Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
+            .Returns(async () =>
+            {
+                await Task.Delay(10, CancelMe);
+                return new OkResponse<ServiceHostAndPort>(host);
+            });
+
+        // Act
+        var requests = Enumerable.Range(0, Requests)
+            .Select(_ =>
+            {
+                var context = new DefaultHttpContext();
+                context.Items.UpsertDownstreamRoute(route);
+                var cookies = new FakeCookies();
+                cookies.AddCookie("sessionid", "same-cookie");
+                context.Request.Cookies = cookies;
+                return _stickySessions.LeaseAsync(context);
+            })
+            .ToArray();
+        var responses = await Task.WhenAll(requests);
+
+        // Assert
+        Assert.All(responses, response => Assert.Equal(host, response.Data));
+        _loadBalancer.Verify(x => x.LeaseAsync(It.IsAny<HttpContext>()), Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Lease_DifferentCookies_ShouldNotBlockEachOther()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey(nameof(Lease_DifferentCookies_ShouldNotBlockEachOther))
+            .Build();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstHost = new ServiceHostAndPort("first", 80);
+        var secondHost = new ServiceHostAndPort("second", 80);
+        _loadBalancer
+            .Setup(x => x.LeaseAsync(It.IsAny<HttpContext>()))
+            .Returns((HttpContext context) =>
+            {
+                if (context.Request.Cookies["sessionid"] == "first")
+                {
+                    entered.SetResult();
+                    return release.Task.ContinueWith<Response<ServiceHostAndPort>>(
+                        _ => new OkResponse<ServiceHostAndPort>(firstHost),
+                        CancelMe);
+                }
+
+                return Task.FromResult<Response<ServiceHostAndPort>>(
+                    new OkResponse<ServiceHostAndPort>(secondHost));
+            });
+        var firstContext = CreateContext(route, "first");
+        var secondContext = CreateContext(route, "second");
+
+        // Act
+        var first = _stickySessions.LeaseAsync(firstContext);
+        await entered.Task;
+        var second = await _stickySessions.LeaseAsync(secondContext);
+
+        // Assert
+        Assert.Equal(secondHost, second.Data);
+        Assert.False(first.IsCompleted);
+
+        release.SetResult();
+        Assert.Equal(firstHost, (await first).Data);
     }
 
     private void GivenTheCachedSessionIsExpired()
@@ -300,10 +348,15 @@ public sealed class CookieStickySessionsTests : UnitTest
             .ReturnsAsync(new OkResponse<ServiceHostAndPort>(new ServiceHostAndPort(string.Empty, 80)));
     }
 
-    private static SemaphoreSlim GetStorageLock()
-        => (SemaphoreSlim)typeof(CookieStickySessions)
-            .GetField("Locker", BindingFlags.Static | BindingFlags.NonPublic)
-            .GetValue(null);
+    private static DefaultHttpContext CreateContext(DownstreamRoute route, string cookie)
+    {
+        var context = new DefaultHttpContext();
+        var cookies = new FakeCookies();
+        cookies.AddCookie("sessionid", cookie);
+        context.Request.Cookies = cookies;
+        context.Items.UpsertDownstreamRoute(route);
+        return context;
+    }
 
     private sealed class TestableCookieStickySessions : CookieStickySessions
     {

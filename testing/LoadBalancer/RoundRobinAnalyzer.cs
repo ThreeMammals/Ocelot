@@ -27,5 +27,5 @@ public sealed class RoundRobinAnalyzer : LoadBalancerAnalyzer, ILoadBalancer
     public override string GenerationPrefix => "Generation:";
 
     public override Dictionary<ServiceHostAndPort, int> ToHostCountersDictionary(IEnumerable<IGrouping<ServiceHostAndPort, LeaseEventArgs>> grouping)
-        => grouping.ToDictionary(g => g.Key, g => g.Max(e => e.Lease.Connections));
+        => grouping.ToDictionary(g => g.Key, g => g.Count(e => e.Lease == g.Key));
 }

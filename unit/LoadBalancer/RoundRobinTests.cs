@@ -5,6 +5,7 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -189,10 +190,10 @@ public class RoundRobinTests : UnitTest
         // Arrange
         const int lastIndex = 3;
         var method = typeof(RoundRobin).GetMethod(nameof(TryScanNext), BindingFlags.Instance | BindingFlags.NonPublic);
-        var field = typeof(RoundRobin).GetField("LastIndices", BindingFlags.Static | BindingFlags.NonPublic);
+        var field = typeof(RoundRobin).GetField("LastIndices", BindingFlags.Instance | BindingFlags.NonPublic);
         List<Service> services = GivenServices(lastIndex);
         var roundRobin = GivenLoadBalancer(services);
-        var lastIndices = field.GetValue(roundRobin) as Dictionary<string, int>;
+        var lastIndices = field.GetValue(roundRobin) as ConcurrentDictionary<string, int>;
         lastIndices[nameof(TryScanNext)] = lastIndex;
 
         // Act
@@ -210,31 +211,108 @@ public class RoundRobinTests : UnitTest
         Assert.Equal(1, lastIndices[nameof(TryScanNext)]);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    [Trait("PR", "2324")]
-    [Trait("Feat", "2319")]
-    public void Update_CanIncreaseConnections(bool increase)
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Lease_ShouldUpdateConcurrentConnections()
     {
-        var method = typeof(RoundRobin).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+        // Arrange
         var field = typeof(RoundRobin).GetField("_leasing", BindingFlags.Instance | BindingFlags.NonPublic);
         List<Service> services = GivenServices(1);
         var roundRobin = GivenLoadBalancer(services);
-        Lease item = new(
-            services[0].HostAndPort,
-            increase ? 0 : 1);
-        var leasing = field.GetValue(roundRobin) as List<Lease>;
-        leasing.Add(item);
+        var leasing = field.GetValue(roundRobin) as ConcurrentDictionary<ServiceHostAndPort, int>;
 
         // Act
-        // int Update(ref Lease item, bool increase)
-        object[] parameters = [item, increase];
-        int index = (int)method.Invoke(roundRobin, parameters);
+        await roundRobin.LeaseAsync(_httpContext);
+        await roundRobin.LeaseAsync(_httpContext);
 
-        Lease actual = (Lease)parameters[0];
-        Assert.Equal(0, index);
-        Assert.Equal(increase ? 1 : 0, actual.Connections);
+        // Assert
+        Assert.Equal(2, leasing[services[0].HostAndPort]);
+
+        // Act
+        var updateLeasing = typeof(RoundRobin).GetMethod("UpdateLeasing", BindingFlags.Instance | BindingFlags.NonPublic);
+        updateLeasing.Invoke(roundRobin, [services]);
+
+        // Assert
+        Assert.Equal(2, leasing[services[0].HostAndPort]);
+
+        // Act
+        roundRobin.Release(services[0].HostAndPort);
+
+        // Assert
+        Assert.Equal(1, leasing[services[0].HostAndPort]);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
+    {
+        // Arrange
+        var services = GivenServices(2);
+        var roundRobin = GivenLoadBalancer(services);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int invocations = 0;
+        roundRobin.Leased += (_, _) =>
+        {
+            if (Interlocked.Increment(ref invocations) == 1)
+            {
+                entered.TrySetResult();
+                release.Task.GetAwaiter().GetResult();
+            }
+        };
+
+        // Act
+        var first = Task.Run(() => roundRobin.LeaseAsync(_httpContext));
+        await entered.Task;
+        var second = roundRobin.LeaseAsync(_httpContext);
+
+        // Assert
+        var completed = await second.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        Assert.NotNull(completed.Data);
+        release.SetResult();
+        await first;
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Lease_DifferentLoadBalancersWithSameServiceName_ShouldStartIndependently()
+    {
+        // Arrange
+        const string ServiceName = "shared-service";
+        var services = GivenServices(serviceName: ServiceName);
+        var first = GivenLoadBalancer(services, serviceName: ServiceName);
+        var second = GivenLoadBalancer(services, serviceName: ServiceName);
+
+        // Act
+        var firstResponse = await first.LeaseAsync(_httpContext);
+        var secondResponse = await second.LeaseAsync(_httpContext);
+
+        // Assert
+        Assert.NotNull(firstResponse.Data);
+        Assert.NotNull(secondResponse.Data);
+        Assert.Equal(services[0].HostAndPort, firstResponse.Data);
+        Assert.Equal(services[0].HostAndPort, secondResponse.Data);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Release_UnknownOrZeroHost_ShouldNotChangeConnections()
+    {
+        // Arrange
+        var services = GivenServices(1);
+        var roundRobin = GivenLoadBalancer(services);
+        var unknown = new ServiceHostAndPort("127.0.0.99", 80);
+        var leased = await roundRobin.LeaseAsync(_httpContext);
+        var field = typeof(RoundRobin).GetField("_leasing", BindingFlags.Instance | BindingFlags.NonPublic);
+        var leasing = field.GetValue(roundRobin) as ConcurrentDictionary<ServiceHostAndPort, int>;
+
+        // Act
+        roundRobin.Release(unknown);
+        roundRobin.Release(leased.Data);
+        roundRobin.Release(leased.Data);
+
+        // Assert
+        Assert.Equal(0, leasing[leased.Data]);
     }
 
     private static int[] CountServices(List<Service> services, Response<ServiceHostAndPort>[] responses)

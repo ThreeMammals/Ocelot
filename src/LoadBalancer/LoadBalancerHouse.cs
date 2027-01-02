@@ -8,8 +8,7 @@ namespace Ocelot.LoadBalancer;
 public class LoadBalancerHouse : ILoadBalancerHouse
 {
     private readonly ILoadBalancerFactory _factory;
-    private readonly Dictionary<string, ILoadBalancer> _loadBalancers;
-    private static readonly Lock SyncRoot = new();
+    private readonly ConcurrentDictionary<string, LoadBalancerEntry> _loadBalancers;
 
     public LoadBalancerHouse(ILoadBalancerFactory factory)
     {
@@ -21,12 +20,40 @@ public class LoadBalancerHouse : ILoadBalancerHouse
     {
         try
         {
-            lock (SyncRoot)
+            var key = route.LoadBalancerKey;
+            while (true)
             {
-                return _loadBalancers.TryGetValue(route.LoadBalancerKey, out var loadBalancer) &&
-                        loadBalancer.Type.Equals(route.LoadBalancerOptions.Type, StringComparison.OrdinalIgnoreCase)
-                    ? new OkResponse<ILoadBalancer>(loadBalancer)
-                    : GetResponse(route, config);
+                var candidate = new LoadBalancerEntry(route, config, () => _factory.Get(route, config));
+                var current = _loadBalancers.GetOrAdd(key, candidate);
+                if (!current.Matches(route, config))
+                {
+                    if (_loadBalancers.TryUpdate(key, candidate, current))
+                    {
+                        current = candidate;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                }
+
+                Response<ILoadBalancer> result;
+                try
+                {
+                    result = current.Response.Value;
+                }
+                catch
+                {
+                    _loadBalancers.TryRemove(new(key, current));
+                    throw;
+                }
+
+                if (result.IsError)
+                {
+                    _loadBalancers.TryRemove(new(key, current));
+                }
+
+                return result;
             }
         }
         catch (Exception ex)
@@ -36,16 +63,31 @@ public class LoadBalancerHouse : ILoadBalancerHouse
         }
     }
 
-    private Response<ILoadBalancer> GetResponse(DownstreamRoute route, ServiceProviderConfiguration config)
+    private readonly struct LoadBalancerEntry : IEquatable<LoadBalancerEntry>
     {
-        var result = _factory.Get(route, config);
-        if (result.IsError)
+        public LoadBalancerEntry(DownstreamRoute route, ServiceProviderConfiguration config, Func<Response<ILoadBalancer>> factory)
         {
-            return new ErrorResponse<ILoadBalancer>(result.Errors);
+            _route = route;
+            _config = config;
+            Response = new(factory, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        var balancer = result.Data;
-        _loadBalancers[route.LoadBalancerKey] = balancer; // TODO TryAdd ?
-        return new OkResponse<ILoadBalancer>(balancer);
+        private readonly DownstreamRoute _route;
+        private readonly ServiceProviderConfiguration _config;
+        public Lazy<Response<ILoadBalancer>> Response { get; }
+
+        public bool Matches(DownstreamRoute route, ServiceProviderConfiguration config)
+            => ReferenceEquals(_route, route) && ReferenceEquals(_config, config);
+
+        public bool Equals(LoadBalancerEntry other)
+            => ReferenceEquals(_route, other._route)
+                && ReferenceEquals(_config, other._config)
+                && ReferenceEquals(Response, other.Response);
+
+        public override bool Equals(object obj)
+            => obj is LoadBalancerEntry other && Equals(other);
+
+        public override int GetHashCode()
+            => HashCode.Combine(_route, _config, Response);
     }
 }

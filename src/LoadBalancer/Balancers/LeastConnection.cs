@@ -9,9 +9,9 @@ namespace Ocelot.LoadBalancer.Balancers;
 public class LeastConnection : ILoadBalancer
 {
     private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _services;
-    private readonly List<Lease> _leases;
+    private readonly ConcurrentDictionary<ServiceHostAndPort, int> _leases;
     private readonly string _serviceName;
-    private static readonly Lock SyncRoot = new();
+    private readonly Lock SyncRoot = new();
 
     public string Type => nameof(LeastConnection);
 
@@ -19,7 +19,7 @@ public class LeastConnection : ILoadBalancer
     {
         _services = services;
         _serviceName = serviceName;
-        _leases = new List<Lease>();
+        _leases = new();
     }
 
     public event EventHandler<LeaseEventArgs> Leased;
@@ -30,64 +30,52 @@ public class LeastConnection : ILoadBalancer
         var collection = await _services.Invoke(httpContext.RequestAborted);
         var services = collection?.ToList() ?? [];
         if (services.Count == 0)
-        {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"Services were null/empty in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
-        }
 
+        Lease wanted;
+        Service selectedService;
+        int index;
         lock (SyncRoot)
         {
             //todo - maybe this should be moved somewhere else...? Maybe on a repeater on seperate thread? loop every second and update or something?
             UpdateLeasing(services);
 
-            Lease wanted = GetLeaseWithLeastConnections();
-            _ = Update(ref wanted, true);
+            wanted = GetLeaseWithLeastConnections(services);
 
-            var index = services.FindIndex(s => s.HostAndPort == wanted);
-            OnLeased(new(wanted, services[index], index));
-
-            return new OkResponse<ServiceHostAndPort>(new(wanted.HostAndPort));
+            index = services.FindIndex(s => s.HostAndPort == wanted);
+            selectedService = services[index];
         }
+
+        OnLeased(new(wanted, selectedService, index));
+        return new OkResponse<ServiceHostAndPort>(new(wanted.HostAndPort));
     }
 
     public void Release(ServiceHostAndPort hostAndPort)
     {
-        lock (SyncRoot)
-        {
-            var matchingLease = _leases.Find(l => l == hostAndPort);
-            if (matchingLease != Lease.Null)
-            {
-                _ = Update(ref matchingLease, false);
-            }
-        }
+        if (_leases.TryGetValue(hostAndPort, out var connections) && connections > 0)
+            _leases.AddOrUpdate(hostAndPort, 0, (_, current) => Math.Max(0, current - 1));
     }
 
-    private int Update(ref Lease item, bool increase)
+    private Lease GetLeaseWithLeastConnections(List<Service> services)
     {
-        var index = _leases.IndexOf(item);
-        _ = increase ? item.Connections++ : item.Connections--;
-        _leases[index] = item; // write the value back to the position
-        return index;
-    }
-
-    private Lease GetLeaseWithLeastConnections()
-    {
-        var min = _leases.Min(l => l.Connections);
-        return _leases.Find(l => l.Connections == min);
+        var min = services.Min(service => _leases[service.HostAndPort]);
+        var selected = services.First(service => _leases[service.HostAndPort] == min);
+        var connections = _leases.AddOrUpdate(selected.HostAndPort, 1, (_, current) => current + 1);
+        return new(selected.HostAndPort, connections);
     }
 
     private void UpdateLeasing(List<Service> services)
     {
-        if (_leases.Count > 0)
+        var currentHosts = services.Select(service => service.HostAndPort).ToHashSet();
+        foreach (var hostAndPort in _leases.Keys)
         {
-            _leases.RemoveAll(l => !services.Exists(s => s.HostAndPort == l));
-
-            services.Where(s => !_leases.Exists(l => l == s.HostAndPort))
-                .ToList()
-                .ForEach(s => _leases.Add(new(s.HostAndPort, 0)));
+            if (!currentHosts.Contains(hostAndPort))
+                _ = _leases.TryRemove(hostAndPort, out _);
         }
-        else
+
+        foreach (var service in services)
         {
-            services.ForEach(s => _leases.Add(new(s.HostAndPort)));
+            _ = _leases.TryAdd(service.HostAndPort, 0);
         }
     }
 }
