@@ -40,27 +40,6 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
-    public async Task Lease_DifferentLoadBalancersWithSameServiceName_ShouldStartIndependently()
-    {
-        // Arrange
-        const string ServiceName = "shared-service";
-        var services = GivenServices(serviceName: ServiceName);
-        var first = GivenLoadBalancer(services, serviceName: ServiceName);
-        var second = GivenLoadBalancer(services, serviceName: ServiceName);
-
-        // Act
-        var firstResponse = await first.LeaseAsync(_httpContext);
-        var secondResponse = await second.LeaseAsync(_httpContext);
-
-        // Assert
-        Assert.NotNull(firstResponse.Data);
-        Assert.NotNull(secondResponse.Data);
-        Assert.Equal(services[0].HostAndPort, firstResponse.Data);
-        Assert.Equal(services[0].HostAndPort, secondResponse.Data);
-    }
-
-    [Fact]
     [Trait("PR", "28")]
     [Trait("Feat", "17")]
     public async Task Lease_LoopThroughIndexRangeIndefinitelyButOneSecond_ShouldGoBackToFirstAddressAfterFinishedLast()
@@ -233,6 +212,7 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Lease_ShouldUpdateConcurrentConnections()
     {
         // Arrange
@@ -263,6 +243,7 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
     {
         // Arrange
@@ -290,6 +271,27 @@ public class RoundRobinTests : UnitTest
         Assert.NotNull(completed.Data);
         release.SetResult();
         await first;
+    }
+
+    [Fact]
+    [Trait("PR", "2462")]
+    public async Task Lease_DifferentLoadBalancersWithSameServiceName_ShouldStartIndependently()
+    {
+        // Arrange
+        const string ServiceName = "shared-service";
+        var services = GivenServices(serviceName: ServiceName);
+        var first = GivenLoadBalancer(services, serviceName: ServiceName);
+        var second = GivenLoadBalancer(services, serviceName: ServiceName);
+
+        // Act
+        var firstResponse = await first.LeaseAsync(_httpContext);
+        var secondResponse = await second.LeaseAsync(_httpContext);
+
+        // Assert
+        Assert.NotNull(firstResponse.Data);
+        Assert.NotNull(secondResponse.Data);
+        Assert.Equal(services[0].HostAndPort, firstResponse.Data);
+        Assert.Equal(services[0].HostAndPort, secondResponse.Data);
     }
 
     private static int[] CountServices(List<Service> services, Response<ServiceHostAndPort>[] responses)

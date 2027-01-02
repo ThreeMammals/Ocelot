@@ -76,41 +76,6 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    public async Task Get_ConcurrentRequests_ShouldCreateLoadBalancerOnce()
-    {
-        // Arrange
-        const int Requests = 100;
-        var cancellationToken = TestContext.Current.CancellationToken;
-        using var factoryEntered = new ManualResetEventSlim();
-        using var releaseFactory = new ManualResetEventSlim();
-        var route = new DownstreamRouteBuilder()
-            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
-            .WithLoadBalancerKey("test")
-            .Build();
-        var loadBalancer = new FakeLoadBalancer();
-        _factory
-            .Setup(x => x.Get(route, _serviceProviderConfig))
-            .Returns(() =>
-            {
-                factoryEntered.Set();
-                releaseFactory.Wait(cancellationToken);
-                return new OkResponse<ILoadBalancer>(loadBalancer);
-            });
-
-        // Act
-        var requests = Enumerable.Range(0, Requests)
-            .Select(_ => Task.Run(() => _house.Get(route, _serviceProviderConfig)))
-            .ToArray();
-        factoryEntered.Wait(cancellationToken);
-        releaseFactory.Set();
-        var responses = await Task.WhenAll(requests);
-
-        // Assert
-        Assert.All(responses, response => Assert.Same(loadBalancer, response.Data));
-        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
-    }
-
-    [Fact]
     [Trait("PR", "28")]
     [Trait("Feat", "17")]
     public void Should_store_load_balancers_by_key()
@@ -182,6 +147,99 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2324")]
+    [Trait("Feat", "2319")]
+    public void GetResponse_IsError()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey("test")
+            .Build();
+        var loadBalancer = new FakeLoadBalancer();
+        _factory.Setup(x => x.Get(route, _serviceProviderConfig))
+            .Returns(new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError($"Could not find load balancer creator for Type: FakeLoadBalancer, please check your config specified the correct load balancer and that you have registered a class with the same name.")));
+
+        // Act
+        var result = _house.Get(route, _serviceProviderConfig);
+
+        // Assert
+        Assert.True(result.IsError);
+        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
+        Assert.Null(result.Data);
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
+        Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
+    }
+
+    [Fact]
+    [Trait("PR", "28")]
+    [Trait("Feat", "17")]
+    public void TypesMismatched_ShouldReturnError()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey("test")
+            .Build();
+        var loadBalancer = new FakeLoadBalancer();
+        _factory.Setup(x => x.Get(route, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer));
+
+        // Other route has the same LoadBalancerKey but types are different
+        var route2 = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey(route.LoadBalancerKey)
+            .WithLoadBalancerOptions(new() { Type = "bla-bla" })
+            .Build();
+        _factory.Setup(x => x.Get(route2, _serviceProviderConfig))
+            .Returns(new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError($"Could not find load balancer creator for Type: {route2.LoadBalancerOptions.Type}, please check your config specified the correct load balancer and that you have registered a class with the same name.")));
+
+        // Act
+        var result = _house.Get(route2, _serviceProviderConfig);
+
+        // Assert
+        Assert.True(result.IsError);
+        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
+        Assert.Null(result.Data);
+        _factory.Verify(x => x.Get(route2, _serviceProviderConfig), Times.Once);
+        var error = Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
+        Assert.Equal("Could not find load balancer creator for Type: bla-bla, please check your config specified the correct load balancer and that you have registered a class with the same name.", error.Message);
+    }
+
+    [Fact]
+    [Trait("PR", "2462")]
+    public async Task Get_ConcurrentRequests_ShouldCreateLoadBalancerOnce()
+    {
+        // Arrange
+        const int Requests = 100;
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var factoryEntered = new ManualResetEventSlim();
+        using var releaseFactory = new ManualResetEventSlim();
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var loadBalancer = new FakeLoadBalancer();
+        _factory
+            .Setup(x => x.Get(route, _serviceProviderConfig))
+            .Returns(() =>
+            {
+                factoryEntered.Set();
+                releaseFactory.Wait(cancellationToken);
+                return new OkResponse<ILoadBalancer>(loadBalancer);
+            });
+
+        // Act
+        var requests = Enumerable.Range(0, Requests)
+            .Select(_ => Task.Run(() => _house.Get(route, _serviceProviderConfig)))
+            .ToArray();
+        factoryEntered.Wait(cancellationToken);
+        releaseFactory.Set();
+        var responses = await Task.WhenAll(requests);
+
+        // Assert
+        Assert.All(responses, response => Assert.Same(loadBalancer, response.Data));
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "2462")]
     public void Get_ServiceProviderConfigurationChanged_ShouldReplaceLoadBalancer()
     {
         // Arrange
@@ -218,30 +276,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2324")]
-    [Trait("Feat", "2319")]
-    public void GetResponse_IsError()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithLoadBalancerKey("test")
-            .Build();
-        var loadBalancer = new FakeLoadBalancer();
-        _factory.Setup(x => x.Get(route, _serviceProviderConfig))
-            .Returns(new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError($"Could not find load balancer creator for Type: FakeLoadBalancer, please check your config specified the correct load balancer and that you have registered a class with the same name.")));
-
-        // Act
-        var result = _house.Get(route, _serviceProviderConfig);
-
-        // Assert
-        Assert.True(result.IsError);
-        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
-        Assert.Null(result.Data);
-        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
-        Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
-    }
-
-    [Fact]
+    [Trait("PR", "2462")]
     public void Get_FactoryError_ShouldRetryWithNewEntry()
     {
         // Arrange
@@ -267,6 +302,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Get_FailedEntry_ShouldNotRemoveConcurrentReplacement()
     {
         // Arrange
@@ -308,38 +344,6 @@ public class LoadBalancerHouseTests : UnitTest
         Assert.Same(replacement, cachedReplacement.Data);
         _factory.Verify(x => x.Get(oldRoute, _serviceProviderConfig), Times.Once);
         _factory.Verify(x => x.Get(newRoute, _serviceProviderConfig), Times.Once);
-    }
-
-    [Fact]
-    [Trait("PR", "28")]
-    [Trait("Feat", "17")]
-    public void TypesMismatched_ShouldReturnError()
-    {
-        // Arrange
-        var route = new DownstreamRouteBuilder()
-            .WithLoadBalancerKey("test")
-            .Build();
-        var loadBalancer = new FakeLoadBalancer();
-        _factory.Setup(x => x.Get(route, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer));
-
-        // Other route has the same LoadBalancerKey but types are different
-        var route2 = new DownstreamRouteBuilder()
-            .WithLoadBalancerKey(route.LoadBalancerKey)
-            .WithLoadBalancerOptions(new() { Type = "bla-bla" })
-            .Build();
-        _factory.Setup(x => x.Get(route2, _serviceProviderConfig))
-            .Returns(new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError($"Could not find load balancer creator for Type: {route2.LoadBalancerOptions.Type}, please check your config specified the correct load balancer and that you have registered a class with the same name.")));
-
-        // Act
-        var result = _house.Get(route2, _serviceProviderConfig);
-
-        // Assert
-        Assert.True(result.IsError);
-        Assert.IsType<ErrorResponse<ILoadBalancer>>(result);
-        Assert.Null(result.Data);
-        _factory.Verify(x => x.Get(route2, _serviceProviderConfig), Times.Once);
-        var error = Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
-        Assert.Equal("Could not find load balancer creator for Type: bla-bla, please check your config specified the correct load balancer and that you have registered a class with the same name.", error.Message);
     }
 
     private class FakeLoadBalancer : ILoadBalancer

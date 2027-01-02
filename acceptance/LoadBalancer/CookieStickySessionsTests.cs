@@ -208,6 +208,39 @@ public sealed class CookieStickySessionsTests : Steps
         ThenServiceShouldHaveBeenCalledTimes(1, 0);
     }
 
+    [Fact]
+    [Trait("PR", "2462")]
+    [Trait("Release", "26.0.0")]
+    public async Task ShouldKeepIndependentStickySessions_ForConcurrentCookieValues()
+    {
+        const int Requests = 50;
+        var port1 = PortFinder.GetRandomPort();
+        var port2 = PortFinder.GetRandomPort();
+        var route = GivenStickySessionsRoute([port1, port2]);
+        var cookieName = route.LoadBalancerOptions.Key;
+        var configuration = GivenConfiguration(route);
+        GivenProductServiceIsRunning(0, port1);
+        GivenProductServiceIsRunning(1, port2);
+        GivenThereIsAConfiguration(configuration);
+        GivenOcelotIsRunning();
+
+        var firstCookieRequests = Enumerable.Range(0, Requests)
+            .Select(_ => GetDownstreamPortTask("/", cookieName, "first"))
+            .ToArray();
+        var secondCookieRequests = Enumerable.Range(0, Requests)
+            .Select(_ => GetDownstreamPortTask("/", cookieName, "second"))
+            .ToArray();
+        var ports = await Task.WhenAll(firstCookieRequests.Concat(secondCookieRequests));
+        var firstPorts = ports.Take(Requests).ToArray();
+        var secondPorts = ports.Skip(Requests).ToArray();
+
+        firstPorts.ShouldAllBe(port => port == firstPorts[0]);
+        secondPorts.ShouldAllBe(port => port == secondPorts[0]);
+        secondPorts[0].ShouldNotBe(firstPorts[0]);
+        ThenServiceShouldHaveBeenCalledTimes(0, Requests);
+        ThenServiceShouldHaveBeenCalledTimes(1, Requests);
+    }
+
     private static string CookieName([CallerMemberName] string cookieName = nameof(CookieStickySessionsTests)) => cookieName;
 
     private FileRoute GivenStickySessionsRoute(int[] ports, string upstream = null, [CallerMemberName] string cookieName = null)

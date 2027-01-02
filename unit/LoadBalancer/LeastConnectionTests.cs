@@ -266,6 +266,7 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Lease_DifferentInstancesWithSameServices_ShouldTrackConnectionsIndependently()
     {
         // Arrange
@@ -289,6 +290,7 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Release_EquivalentHostAndPortInstance_ShouldUseConcurrentDictionaryKey()
     {
         // Arrange
@@ -315,6 +317,7 @@ public class LeastConnectionTests : UnitTest
     }
 
     [Fact]
+    [Trait("PR", "2462")]
     public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
     {
         // Arrange
