@@ -59,7 +59,7 @@ public partial class UrlPathPlaceholderNameAndValueFinder : IPlaceholderNameAndV
     /// <returns>A <see cref="List{Group}"/> object (T is <see cref="Group"/>): the matching groups.</returns>
     private static List<Group> FindGroups(string path, string query, string template)
     {
-        template = EscapeExceptBraces(template);
+        template = MakeSlashBeforeQueryOptional(EscapeExceptBraces(template));
         var regexPattern = GenerateRegexPattern(template);
         var testedPath = ShouldSkipQuery(query, template) ? path : $"{path}{query}";
         
@@ -163,5 +163,22 @@ public partial class UrlPathPlaceholderNameAndValueFinder : IPlaceholderNameAndV
         // Path validation is not part of this class, therefore allowing case-insensitive 
         // matching.
         return $"^(?i){escaped}";
+    }
+
+    /// <summary>Makes the forward slash before the query string optional, the same way the <see cref="Configuration.Creator.UpstreamTemplatePatternCreator"/> does for route matching.
+    /// <para>Since the template is escaped, looking for \? not only ?.</para>
+    /// </summary>
+    /// <param name="template">The escaped path template, which always starts with ^(?i).</param>
+    /// <returns>The template where the first /\? or \? is replaced with /?\?.</returns>
+    private static string MakeSlashBeforeQueryOptional(string template)
+    {
+        var index = template.IndexOf(@"\?", StringComparison.Ordinal);
+        if (index < 0)
+        {
+            return template;
+        }
+
+        var start = template[index - 1] == '/' ? index - 1 : index;
+        return string.Concat(template.AsSpan(0, start), @"/?\?", template.AsSpan(index + 2));
     }
 }

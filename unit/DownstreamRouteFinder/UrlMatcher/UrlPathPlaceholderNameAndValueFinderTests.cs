@@ -473,6 +473,33 @@ public class UrlPathPlaceholderNameAndValueFinderTests : UnitTest
         ThenSinglePlaceholderIs("{query}", Empty);
     }
 
+    [Theory]
+    [InlineData("/api/orders/?top={top}", "/api/orders/", "?top=5", "{top}=5")]
+    [InlineData("/api/orders?top={top}", "/api/orders", "?top=5", "{top}=5")]
+    [InlineData("/api/orders/?top={top}", "/api/orders", "?top=5", "{top}=5")]
+    [InlineData("/api/orders/?userId={uid}", "/api/orders", "?userId=5", "{uid}=5")]
+    [InlineData("/api/orders?top={top}", "/api/orders/", "?top=5", "{top}=5")]
+    [InlineData("/api/orders?top={top}&skip={skip}", "/api/orders/", "?top=5&skip=10", "{top}=5", "{skip}=10")]
+    [InlineData("/api/{id}/?top={top}", "/api/7", "?top=5", "{id}=7", "{top}=5")]
+    [InlineData("/api/{id}?top={top}", "/api/7/", "?top=5", "{id}=7", "{top}=5")]
+    [Trait("Bug", "2450")] // https://github.com/ThreeMammals/Ocelot/issues/2450
+    [Trait("PR", "2451")] // https://github.com/ThreeMammals/Ocelot/pull/2451
+    public void Should_find_placeholders_when_path_and_template_differ_by_slash_before_query_string(string template, string path, string query, params string[] expected)
+    {
+        // Arrange
+        var expectedPlaceholders = expected
+            .Select(x => x.Split('='))
+            .Select(x => new PlaceholderNameAndValue(x[0], x[1]))
+            .ToArray();
+
+        // Act
+        _result = _finder.Find(path, query, template);
+
+        // Assert
+        _result.Data.Count.ShouldBe(expectedPlaceholders.Length);
+        ThenTheTemplatesVariablesAre(expectedPlaceholders);
+    }
+
     private void ThenSinglePlaceholderIs(string expectedName, string expectedValue)
     {
         var item = _result.Data.Single(t => t.Name == expectedName);
