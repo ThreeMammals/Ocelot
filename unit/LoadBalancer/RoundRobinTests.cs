@@ -232,31 +232,34 @@ public class RoundRobinTests : UnitTest
         Assert.Equal(1, lastIndices[nameof(TryScanNext)]);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    [Trait("PR", "2324")]
-    [Trait("Feat", "2319")]
-    public void Update_CanIncreaseConnections(bool increase)
+    [Fact]
+    public async Task Lease_ShouldUpdateConcurrentConnections()
     {
-        var method = typeof(RoundRobin).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+        // Arrange
         var field = typeof(RoundRobin).GetField("_leasing", BindingFlags.Instance | BindingFlags.NonPublic);
         List<Service> services = GivenServices(1);
         var roundRobin = GivenLoadBalancer(services);
-        Lease item = new(
-            services[0].HostAndPort,
-            increase ? 0 : 1);
-        var leasing = field.GetValue(roundRobin) as List<Lease>;
-        leasing.Add(item);
+        var leasing = field.GetValue(roundRobin) as ConcurrentDictionary<ServiceHostAndPort, int>;
 
         // Act
-        // int Update(ref Lease item, bool increase)
-        object[] parameters = [item, increase];
-        int index = (int)method.Invoke(roundRobin, parameters);
+        await roundRobin.LeaseAsync(_httpContext);
+        await roundRobin.LeaseAsync(_httpContext);
 
-        Lease actual = (Lease)parameters[0];
-        Assert.Equal(0, index);
-        Assert.Equal(increase ? 1 : 0, actual.Connections);
+        // Assert
+        Assert.Equal(2, leasing[services[0].HostAndPort]);
+
+        // Act
+        var updateLeasing = typeof(RoundRobin).GetMethod("UpdateLeasing", BindingFlags.Instance | BindingFlags.NonPublic);
+        updateLeasing.Invoke(roundRobin, [services]);
+
+        // Assert
+        Assert.Equal(2, leasing[services[0].HostAndPort]);
+
+        // Act
+        roundRobin.Release(services[0].HostAndPort);
+
+        // Assert
+        Assert.Equal(1, leasing[services[0].HostAndPort]);
     }
 
     private static int[] CountServices(List<Service> services, Response<ServiceHostAndPort>[] responses)

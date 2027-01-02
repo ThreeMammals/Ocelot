@@ -89,13 +89,6 @@ public class LeastConnectionTests : UnitTest
         _leastConnection.Release(hostAndPortTwo.Data);
     }
 
-    private async Task LeaseDelayAndRelease()
-    {
-        var hostAndPort = await _leastConnection.LeaseAsync(_httpContext);
-        await Task.Delay(_random.Next(1, 100));
-        _leastConnection.Release(hostAndPort.Data);
-    }
-
     [Fact]
     [Trait("PR", "28")]
     [Trait("Feat", "17")]
@@ -270,6 +263,62 @@ public class LeastConnectionTests : UnitTest
         Assert.NotEmpty(leastConnection.Events);
         var args = Assert.Single(leastConnection.Events);
         Assert.Equal(ServiceName, args.Service.Name);
+    }
+
+    [Fact]
+    public async Task Lease_DifferentInstancesWithSameServices_ShouldTrackConnectionsIndependently()
+    {
+        // Arrange
+        const string ServiceName = "products";
+        var availableServices = new List<Service>
+        {
+            new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
+            new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
+        };
+        var first = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
+        var second = new LeastConnection(_ => Task.FromResult<IEnumerable<Service>>(availableServices), ServiceName);
+
+        // Act
+        await first.LeaseAsync(_httpContext);
+        var firstSecond = await first.LeaseAsync(_httpContext);
+        var secondFirst = await second.LeaseAsync(_httpContext);
+
+        // Assert
+        Assert.Equal(availableServices[1].HostAndPort, firstSecond.Data);
+        Assert.Equal(availableServices[0].HostAndPort, secondFirst.Data);
+    }
+
+    [Fact]
+    public async Task Release_EquivalentHostAndPortInstance_ShouldUseConcurrentDictionaryKey()
+    {
+        // Arrange
+        const string ServiceName = "products";
+        var availableServices = new List<Service>
+        {
+            new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80, Uri.UriSchemeHttp), string.Empty, string.Empty, Array.Empty<string>()),
+            new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80, Uri.UriSchemeHttp), string.Empty, string.Empty, Array.Empty<string>()),
+        };
+        var leastConnection = new LeastConnection(
+            _ => Task.FromResult<IEnumerable<Service>>(availableServices),
+            ServiceName);
+
+        // Act
+        var first = await leastConnection.LeaseAsync(_httpContext);
+        await leastConnection.LeaseAsync(_httpContext);
+        var equivalent = new ServiceHostAndPort(first.Data);
+        leastConnection.Release(equivalent);
+        var next = await leastConnection.LeaseAsync(_httpContext);
+
+        // Assert
+        Assert.Equal(first.Data.GetHashCode(), equivalent.GetHashCode());
+        Assert.Equal(first.Data, next.Data);
+    }
+
+    private async Task LeaseDelayAndRelease()
+    {
+        var hostAndPort = await _leastConnection.LeaseAsync(_httpContext);
+        await Task.Delay(_random.Next(1, 100));
+        _leastConnection.Release(hostAndPort.Data);
     }
 }
 

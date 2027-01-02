@@ -11,7 +11,7 @@ public class RoundRobin : ILoadBalancer
 {
     private readonly Func<CancellationToken, Task<IEnumerable<Service>>> _servicesDelegate;
     private readonly string _serviceName;
-    private readonly List<Lease> _leasing;
+    private readonly ConcurrentDictionary<ServiceHostAndPort, int> _leasing;
 
     public string Type => nameof(RoundRobin);
 
@@ -51,7 +51,14 @@ public class RoundRobin : ILoadBalancer
         }
     }
 
-    public virtual void Release(ServiceHostAndPort hostAndPort) { }
+    public virtual void Release(ServiceHostAndPort hostAndPort)
+    {
+        while (_leasing.TryGetValue(hostAndPort, out var connections))
+        {
+            if (connections == 0 || _leasing.TryUpdate(hostAndPort, connections - 1, connections))
+                break;
+        }
+    }
 
     /// <summary>Capture the count value because another thread might modify the list.</summary>
     /// <param name="services">Mutable collection of services.</param>
@@ -99,28 +106,25 @@ public class RoundRobin : ILoadBalancer
     {
         UpdateLeasing(readme);
         Lease wanted = GetLease(next);
-        _ = Update(ref wanted, true); // perform counting based on Connections
         OnLeased(new(wanted, next, index));
     }
 
-    private int Update(ref Lease item, bool increase)
+    private Lease GetLease(Service @for)
     {
-        var index = _leasing.IndexOf(item);
-        _ = increase ? item.Connections++ : item.Connections--;
-        _leasing[index] = item; // write the value back to the position
-        return index;
+        var connections = _leasing.AddOrUpdate(
+            @for.HostAndPort,
+            1,
+            (_, current) => current + 1);
+        return new(@for.HostAndPort, connections);
     }
-
-    private Lease GetLease(Service @for) => _leasing.Find(l => l == @for.HostAndPort);
 
     private void UpdateLeasing(IList<Service> services)
     {
         // Don't remove leasing data of old services, so keep data during life time of the load balancer
-        // _leasing.RemoveAll(l => services.All(s => s?.HostAndPort != l));
-        var newLeases = services
-            .Where(s => s != null && !_leasing.Exists(l => l == s.HostAndPort))
-            .Select(s => new Lease(s.HostAndPort))
-            .ToArray(); // capture leasing state and produce new collection
-        _leasing.AddRange(newLeases);
+        foreach (var service in services)
+        {
+            if (service != null)
+                _ = _leasing.TryAdd(service.HostAndPort, 0);
+        }
     }
 }
