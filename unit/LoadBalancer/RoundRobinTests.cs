@@ -262,6 +262,36 @@ public class RoundRobinTests : UnitTest
         Assert.Equal(1, leasing[services[0].HostAndPort]);
     }
 
+    [Fact]
+    public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
+    {
+        // Arrange
+        var services = GivenServices(2);
+        var roundRobin = GivenLoadBalancer(services);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int invocations = 0;
+        roundRobin.Leased += (_, _) =>
+        {
+            if (Interlocked.Increment(ref invocations) == 1)
+            {
+                entered.TrySetResult();
+                release.Task.GetAwaiter().GetResult();
+            }
+        };
+
+        // Act
+        var first = Task.Run(() => roundRobin.LeaseAsync(_httpContext));
+        await entered.Task;
+        var second = roundRobin.LeaseAsync(_httpContext);
+
+        // Assert
+        var completed = await second.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        Assert.NotNull(completed.Data);
+        release.SetResult();
+        await first;
+    }
+
     private static int[] CountServices(List<Service> services, Response<ServiceHostAndPort>[] responses)
     {
         var counters = new int[services.Count];

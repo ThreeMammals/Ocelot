@@ -90,6 +90,5 @@ public class CookieStickySessions : ILoadBalancer
         => _storage.SetAsync(key, value, TimeSpan.FromMilliseconds(_options.ExpiryInMs), cancellationToken);
 
     public void Release(ServiceHostAndPort hostAndPort)
-    {
-    }
+        => _loadBalancer.Release(hostAndPort);
 }

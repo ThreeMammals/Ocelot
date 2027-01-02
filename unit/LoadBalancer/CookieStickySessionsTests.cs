@@ -186,8 +186,14 @@ public sealed class CookieStickySessionsTests : UnitTest
     [Trait("Feat", "336")]
     public void Should_release()
     {
-        // Arrange, Act, Assert
-        _stickySessions.Release(new ServiceHostAndPort(string.Empty, 0));
+        // Arrange
+        var hostAndPort = new ServiceHostAndPort(string.Empty, 0);
+
+        // Act
+        _stickySessions.Release(hostAndPort);
+
+        // Assert
+        _loadBalancer.Verify(x => x.Release(hostAndPort), Times.Once);
     }
 
     [Fact]

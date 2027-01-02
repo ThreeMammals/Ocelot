@@ -38,17 +38,22 @@ public class RoundRobin : ILoadBalancer
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreEmptyError($"There were no services in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
         }
 
+        Lease wanted;
+        Service next;
+        int index;
         lock (SyncRoot)
         {
             var readMe = CaptureState(services, out int count);
-            if (!TryScanNext(readMe, out Service next, out int index))
+            if (!TryScanNext(readMe, out next, out index))
             {
                 return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"The service at index {index} was null in {Type} for {_serviceName} during the {nameof(LeaseAsync)} operation. Total services count: {count}."));
             }
 
-            ProcessLeasing(readMe, next, index); // Happy path: Lease now
-            return new OkResponse<ServiceHostAndPort>(next.HostAndPort);
+            wanted = ProcessLeasing(readMe, next); // Happy path: Lease now
         }
+
+        OnLeased(new(wanted, next, index));
+        return new OkResponse<ServiceHostAndPort>(next.HostAndPort);
     }
 
     public virtual void Release(ServiceHostAndPort hostAndPort)
@@ -102,11 +107,10 @@ public class RoundRobin : ILoadBalancer
         return next != null;
     }
 
-    private void ProcessLeasing(Service[] readme, Service next, int index)
+    private Lease ProcessLeasing(Service[] readme, Service next)
     {
         UpdateLeasing(readme);
-        Lease wanted = GetLease(next);
-        OnLeased(new(wanted, next, index));
+        return GetLease(next);
     }
 
     private Lease GetLease(Service @for)

@@ -314,6 +314,43 @@ public class LeastConnectionTests : UnitTest
         Assert.Equal(first.Data, next.Data);
     }
 
+    [Fact]
+    public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
+    {
+        // Arrange
+        const string ServiceName = "products";
+        var availableServices = new List<Service>
+        {
+            new(ServiceName, new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
+            new(ServiceName, new ServiceHostAndPort("127.0.0.2", 80), string.Empty, string.Empty, Array.Empty<string>()),
+        };
+        var leastConnection = new LeastConnection(
+            _ => Task.FromResult<IEnumerable<Service>>(availableServices),
+            ServiceName);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int invocations = 0;
+        leastConnection.Leased += (_, _) =>
+        {
+            if (Interlocked.Increment(ref invocations) == 1)
+            {
+                entered.TrySetResult();
+                release.Task.GetAwaiter().GetResult();
+            }
+        };
+
+        // Act
+        var first = Task.Run(() => leastConnection.LeaseAsync(_httpContext));
+        await entered.Task;
+        var second = leastConnection.LeaseAsync(_httpContext);
+
+        // Assert
+        var completed = await second.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        Assert.NotNull(completed.Data);
+        release.SetResult();
+        await first;
+    }
+
     private async Task LeaseDelayAndRelease()
     {
         var hostAndPort = await _leastConnection.LeaseAsync(_httpContext);

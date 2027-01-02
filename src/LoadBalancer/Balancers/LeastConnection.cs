@@ -35,18 +35,22 @@ public class LeastConnection : ILoadBalancer
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"Services were null/empty in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
         }
 
+        Lease wanted;
+        Service selectedService;
+        int index;
         lock (SyncRoot)
         {
             //todo - maybe this should be moved somewhere else...? Maybe on a repeater on seperate thread? loop every second and update or something?
             UpdateLeasing(services);
 
-            Lease wanted = GetLeaseWithLeastConnections(services);
+            wanted = GetLeaseWithLeastConnections(services);
 
-            var index = services.FindIndex(s => s.HostAndPort == wanted);
-            OnLeased(new(wanted, services[index], index));
-
-            return new OkResponse<ServiceHostAndPort>(new(wanted.HostAndPort));
+            index = services.FindIndex(s => s.HostAndPort == wanted);
+            selectedService = services[index];
         }
+
+        OnLeased(new(wanted, selectedService, index));
+        return new OkResponse<ServiceHostAndPort>(new(wanted.HostAndPort));
     }
 
     public void Release(ServiceHostAndPort hostAndPort)
