@@ -55,11 +55,8 @@ public class LeastConnection : ILoadBalancer
 
     public void Release(ServiceHostAndPort hostAndPort)
     {
-        while (_leases.TryGetValue(hostAndPort, out var connections))
-        {
-            if (connections == 0 || _leases.TryUpdate(hostAndPort, connections - 1, connections))
-                break;
-        }
+        if (_leases.TryGetValue(hostAndPort, out var connections) && connections > 0)
+            _leases.AddOrUpdate(hostAndPort, 0, (_, current) => Math.Max(0, current - 1));
     }
 
     private Lease GetLeaseWithLeastConnections(List<Service> services)

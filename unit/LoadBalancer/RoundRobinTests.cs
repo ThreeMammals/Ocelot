@@ -294,6 +294,27 @@ public class RoundRobinTests : UnitTest
         Assert.Equal(services[0].HostAndPort, secondResponse.Data);
     }
 
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Release_UnknownOrZeroHost_ShouldNotChangeConnections()
+    {
+        // Arrange
+        var services = GivenServices(1);
+        var roundRobin = GivenLoadBalancer(services);
+        var unknown = new ServiceHostAndPort("127.0.0.99", 80);
+        var leased = await roundRobin.LeaseAsync(_httpContext);
+        var field = typeof(RoundRobin).GetField("_leasing", BindingFlags.Instance | BindingFlags.NonPublic);
+        var leasing = field.GetValue(roundRobin) as ConcurrentDictionary<ServiceHostAndPort, int>;
+
+        // Act
+        roundRobin.Release(unknown);
+        roundRobin.Release(leased.Data);
+        roundRobin.Release(leased.Data);
+
+        // Assert
+        Assert.Equal(0, leasing[leased.Data]);
+    }
+
     private static int[] CountServices(List<Service> services, Response<ServiceHostAndPort>[] responses)
     {
         var counters = new int[services.Count];

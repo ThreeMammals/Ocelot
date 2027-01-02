@@ -4,6 +4,8 @@ using Ocelot.LoadBalancer.Balancers;
 using Ocelot.Values;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.LoadBalancer;
+using System.Collections.Concurrent;
+using System.Reflection;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
@@ -352,6 +354,32 @@ public class LeastConnectionTests : UnitTest
         Assert.NotNull(completed.Data);
         release.SetResult();
         await first;
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Release_UnknownOrZeroHost_ShouldNotChangeConnections()
+    {
+        // Arrange
+        var availableServices = new List<Service>
+        {
+            new("products", new ServiceHostAndPort("127.0.0.1", 80), string.Empty, string.Empty, Array.Empty<string>()),
+        };
+        var leastConnection = new LeastConnection(
+            _ => Task.FromResult<IEnumerable<Service>>(availableServices),
+            "products");
+        var unknown = new ServiceHostAndPort("127.0.0.99", 80);
+        var leased = await leastConnection.LeaseAsync(_httpContext);
+        var field = typeof(LeastConnection).GetField("_leases", BindingFlags.Instance | BindingFlags.NonPublic);
+        var leases = field.GetValue(leastConnection) as ConcurrentDictionary<ServiceHostAndPort, int>;
+
+        // Act
+        leastConnection.Release(unknown);
+        leastConnection.Release(leased.Data);
+        leastConnection.Release(leased.Data);
+
+        // Assert
+        Assert.Equal(0, leases[leased.Data]);
     }
 
     private async Task LeaseDelayAndRelease()

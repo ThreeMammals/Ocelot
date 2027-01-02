@@ -58,11 +58,8 @@ public class RoundRobin : ILoadBalancer
 
     public virtual void Release(ServiceHostAndPort hostAndPort)
     {
-        while (_leasing.TryGetValue(hostAndPort, out var connections))
-        {
-            if (connections == 0 || _leasing.TryUpdate(hostAndPort, connections - 1, connections))
-                break;
-        }
+        if (_leasing.TryGetValue(hostAndPort, out var connections) && connections > 0)
+            _leasing.AddOrUpdate(hostAndPort, 0, (_, current) => Math.Max(0, current - 1));
     }
 
     /// <summary>Capture the count value because another thread might modify the list.</summary>

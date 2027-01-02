@@ -7,6 +7,7 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
+using System.Reflection;
 
 namespace Ocelot.UnitTests.LoadBalancer;
 
@@ -344,6 +345,119 @@ public class LoadBalancerHouseTests : UnitTest
         Assert.Same(replacement, cachedReplacement.Data);
         _factory.Verify(x => x.Get(oldRoute, _serviceProviderConfig), Times.Once);
         _factory.Verify(x => x.Get(newRoute, _serviceProviderConfig), Times.Once);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public void Get_FactoryThrows_ShouldRemoveLazyEntryAndReturnUnableToFindError()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("throwing-test")
+            .Build();
+        _factory
+            .Setup(x => x.Get(route, _serviceProviderConfig))
+            .Throws(new InvalidOperationException("factory failure"));
+
+        // Act
+        var first = _house.Get(route, _serviceProviderConfig);
+        var second = _house.Get(route, _serviceProviderConfig);
+
+        // Assert
+        Assert.All([first, second], result =>
+        {
+            Assert.True(result.IsError);
+            Assert.IsType<UnableToFindLoadBalancerError>(result.Errors.Single());
+        });
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Exactly(2));
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public void LoadBalancerEntry_EqualsAndGetHashCode_ShouldBeSupported()
+    {
+        // Arrange
+        var entryType = typeof(LoadBalancerHouse).GetNestedType("LoadBalancerEntry", BindingFlags.NonPublic);
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey("entry-test")
+            .Build();
+        var otherRoute = new DownstreamRouteBuilder()
+            .WithLoadBalancerKey("other-entry-test")
+            .Build();
+        var otherConfig = new ServiceProviderConfiguration
+        {
+            Type = "otherType",
+            Scheme = "otherScheme",
+            Host = "otherHost",
+            Port = 456,
+        };
+        Func<Response<ILoadBalancer>> factory = () => new OkResponse<ILoadBalancer>(new FakeLoadBalancer());
+        var first = Activator.CreateInstance(entryType, route, _serviceProviderConfig, factory);
+        var second = Activator.CreateInstance(entryType, route, _serviceProviderConfig, factory);
+        var otherRouteEntry = Activator.CreateInstance(entryType, otherRoute, _serviceProviderConfig, factory);
+        var otherConfigEntry = Activator.CreateInstance(entryType, route, otherConfig, factory);
+        var equals = entryType.GetMethod("Equals", [typeof(object)]);
+        var hashCode = entryType.GetMethod("GetHashCode", Type.EmptyTypes);
+
+        // Act
+        bool firstEqualsItself = (bool)equals.Invoke(first, [first]);
+        bool firstEqualsSecond = (bool)equals.Invoke(first, [second]);
+        bool firstEqualsWrongObject = (bool)equals.Invoke(first, [new object()]);
+        bool firstEqualsOtherRoute = (bool)equals.Invoke(first, [otherRouteEntry]);
+        bool firstEqualsOtherConfig = (bool)equals.Invoke(first, [otherConfigEntry]);
+        int firstHash = (int)hashCode.Invoke(first, null);
+        int secondHash = (int)hashCode.Invoke(second, null);
+
+        // Assert
+        Assert.True(firstEqualsItself);
+        Assert.False(firstEqualsSecond);
+        Assert.False(firstEqualsWrongObject);
+        Assert.False(firstEqualsOtherRoute);
+        Assert.False(firstEqualsOtherConfig);
+        Assert.NotEqual(0, firstHash);
+        Assert.NotEqual(0, secondHash);
+    }
+
+    [Fact]
+    [Trait("PR", "2465")]
+    public async Task Get_CompetingReplacements_ShouldRetryAndReturnAReplacement()
+    {
+        // Arrange
+        const int Attempts = 10_000;
+        var originalRoute = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("race-test")
+            .Build();
+        var replacementRoutes = Enumerable.Range(0, 2)
+            .Select(i =>
+            {
+                var route = new DownstreamRouteBuilder()
+                    .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), i.ToString(), 0))
+                    .WithLoadBalancerKey("race-test")
+                    .Build();
+                var replacement = new FakeLoadBalancer();
+                _factory
+                    .Setup(x => x.Get(route, _serviceProviderConfig))
+                    .Returns(new OkResponse<ILoadBalancer>(replacement));
+                return route;
+            })
+            .ToArray();
+
+        // Seed a matching entry first.
+        _factory
+            .Setup(x => x.Get(originalRoute, _serviceProviderConfig))
+            .Returns(new OkResponse<ILoadBalancer>(new FakeLoadBalancer()));
+        _ = _house.Get(originalRoute, _serviceProviderConfig);
+
+        // Act
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, Attempts)
+                .Select(i => Task.Run(() =>
+                    _house.Get(replacementRoutes[i % replacementRoutes.Length], _serviceProviderConfig))));
+
+        // Assert
+        Assert.All(responses, response => Assert.False(response.IsError));
     }
 
     private class FakeLoadBalancer : ILoadBalancer
