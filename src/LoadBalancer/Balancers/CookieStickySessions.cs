@@ -4,7 +4,6 @@ using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Middleware;
 using Ocelot.Responses;
 using Ocelot.Values;
-using System.Collections.Concurrent;
 
 namespace Ocelot.LoadBalancer.Balancers;
 
@@ -47,9 +46,8 @@ public class CookieStickySessions : ILoadBalancer
         var serviceName = route.LoadBalancerKey;
         var cookie = context.Request.Cookies[_options.Key];
         var key = $"{serviceName}:{cookie}";
-        var cancellationToken = context.RequestAborted;
         var candidate = new Lazy<Task<Response<ServiceHostAndPort>>>(
-            () => ResolveSessionAsync(context, key, cancellationToken),
+            () => ResolveSessionAsync(context, key, context.RequestAborted),
             LazyThreadSafetyMode.ExecutionAndPublication);
         var pending = _pending.GetOrAdd(key, candidate);
         try

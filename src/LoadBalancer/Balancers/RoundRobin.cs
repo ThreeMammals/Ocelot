@@ -3,7 +3,6 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
-using System.Collections.Concurrent;
 
 namespace Ocelot.LoadBalancer.Balancers;
 
@@ -34,9 +33,7 @@ public class RoundRobin : ILoadBalancer
         var collection = await _servicesDelegate.Invoke(httpContext.RequestAborted);
         var services = collection?.ToList() ?? [];
         if (services.Count == 0)
-        {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreEmptyError($"There were no services in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
-        }
 
         Lease wanted;
         Service next;
@@ -45,9 +42,7 @@ public class RoundRobin : ILoadBalancer
         {
             var readMe = CaptureState(services, out int count);
             if (!TryScanNext(readMe, out next, out index))
-            {
                 return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"The service at index {index} was null in {Type} for {_serviceName} during the {nameof(LeaseAsync)} operation. Total services count: {count}."));
-            }
 
             wanted = ProcessLeasing(readMe, next); // Happy path: Lease now
         }
@@ -85,9 +80,7 @@ public class RoundRobin : ILoadBalancer
         int length = readme.Length, stop = length;
         LastIndices.TryGetValue(_serviceName, out int last);
         if (last >= length)
-        {
             last = 0;
-        }
 
         next = null;
         index = last;
@@ -112,9 +105,7 @@ public class RoundRobin : ILoadBalancer
 
     private Lease GetLease(Service @for)
     {
-        var connections = _leasing.AddOrUpdate(
-            @for.HostAndPort,
-            1,
+        var connections = _leasing.AddOrUpdate(@for.HostAndPort, 1,
             (_, current) => current + 1);
         return new(@for.HostAndPort, connections);
     }

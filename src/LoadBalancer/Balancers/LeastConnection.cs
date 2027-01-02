@@ -3,7 +3,6 @@ using Ocelot.LoadBalancer.Errors;
 using Ocelot.LoadBalancer.Interfaces;
 using Ocelot.Responses;
 using Ocelot.Values;
-using System.Collections.Concurrent;
 
 namespace Ocelot.LoadBalancer.Balancers;
 
@@ -31,9 +30,7 @@ public class LeastConnection : ILoadBalancer
         var collection = await _services.Invoke(httpContext.RequestAborted);
         var services = collection?.ToList() ?? [];
         if (services.Count == 0)
-        {
             return new ErrorResponse<ServiceHostAndPort>(new ServicesAreNullError($"Services were null/empty in {Type} for '{_serviceName}' during {nameof(LeaseAsync)} operation!"));
-        }
 
         Lease wanted;
         Service selectedService;
@@ -63,10 +60,7 @@ public class LeastConnection : ILoadBalancer
     {
         var min = services.Min(service => _leases[service.HostAndPort]);
         var selected = services.First(service => _leases[service.HostAndPort] == min);
-        var connections = _leases.AddOrUpdate(
-            selected.HostAndPort,
-            1,
-            (_, current) => current + 1);
+        var connections = _leases.AddOrUpdate(selected.HostAndPort, 1, (_, current) => current + 1);
         return new(selected.HostAndPort, connections);
     }
 
