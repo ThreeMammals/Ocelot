@@ -66,10 +66,47 @@ public class LoadBalancerHouseTests : UnitTest
         _factory.Setup(x => x.Get(route, _serviceProviderConfig)).Returns(new OkResponse<ILoadBalancer>(loadBalancer));
 
         // Act
-        var result = _house.Get(route, _serviceProviderConfig);
+        var first = _house.Get(route, _serviceProviderConfig);
+        var second = _house.Get(route, _serviceProviderConfig);
 
         // Assert
-        Assert.Equal(loadBalancer, result.Data);
+        Assert.Equal(loadBalancer, first.Data);
+        Assert.Same(first.Data, second.Data);
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
+    }
+
+    [Fact]
+    public async Task Get_ConcurrentRequests_ShouldCreateLoadBalancerOnce()
+    {
+        // Arrange
+        const int Requests = 100;
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var factoryEntered = new ManualResetEventSlim();
+        using var releaseFactory = new ManualResetEventSlim();
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var loadBalancer = new FakeLoadBalancer();
+        _factory
+            .Setup(x => x.Get(route, _serviceProviderConfig))
+            .Returns(() =>
+            {
+                factoryEntered.Set();
+                releaseFactory.Wait(cancellationToken);
+                return new OkResponse<ILoadBalancer>(loadBalancer);
+            });
+
+        // Act
+        var requests = Enumerable.Range(0, Requests)
+            .Select(_ => Task.Run(() => _house.Get(route, _serviceProviderConfig)))
+            .ToArray();
+        factoryEntered.Wait(cancellationToken);
+        releaseFactory.Set();
+        var responses = await Task.WhenAll(requests);
+
+        // Assert
+        Assert.All(responses, response => Assert.Same(loadBalancer, response.Data));
         _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
     }
 
@@ -145,6 +182,42 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
+    public void Get_ServiceProviderConfigurationChanged_ShouldReplaceLoadBalancer()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var updatedConfig = new ServiceProviderConfiguration
+        {
+            Type = "updatedType",
+            Scheme = "myScheme",
+            Host = "myHost",
+            Port = 123,
+            ConfigurationKey = "configKey",
+        };
+        var original = new FakeLoadBalancer();
+        var replacement = new FakeLoadBalancer();
+        _factory
+            .Setup(x => x.Get(route, _serviceProviderConfig))
+            .Returns(new OkResponse<ILoadBalancer>(original));
+        _factory
+            .Setup(x => x.Get(route, updatedConfig))
+            .Returns(new OkResponse<ILoadBalancer>(replacement));
+
+        // Act
+        var first = _house.Get(route, _serviceProviderConfig);
+        var second = _house.Get(route, updatedConfig);
+
+        // Assert
+        Assert.Same(original, first.Data);
+        Assert.Same(replacement, second.Data);
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
+        _factory.Verify(x => x.Get(route, updatedConfig), Times.Once);
+    }
+
+    [Fact]
     [Trait("PR", "2324")]
     [Trait("Feat", "2319")]
     public void GetResponse_IsError()
@@ -166,6 +239,75 @@ public class LoadBalancerHouseTests : UnitTest
         Assert.Null(result.Data);
         _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Once);
         Assert.IsType<CouldNotFindLoadBalancerCreatorError>(result.Errors.Single());
+    }
+
+    [Fact]
+    public void Get_FactoryError_ShouldRetryWithNewEntry()
+    {
+        // Arrange
+        var route = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var loadBalancer = new FakeLoadBalancer();
+        _factory
+            .SetupSequence(x => x.Get(route, _serviceProviderConfig))
+            .Returns(new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError("first")))
+            .Returns(new OkResponse<ILoadBalancer>(loadBalancer));
+
+        // Act
+        var first = _house.Get(route, _serviceProviderConfig);
+        var second = _house.Get(route, _serviceProviderConfig);
+
+        // Assert
+        Assert.True(first.IsError);
+        Assert.False(second.IsError);
+        Assert.Same(loadBalancer, second.Data);
+        _factory.Verify(x => x.Get(route, _serviceProviderConfig), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task Get_FailedEntry_ShouldNotRemoveConcurrentReplacement()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var oldFactoryEntered = new ManualResetEventSlim();
+        using var releaseOldFactory = new ManualResetEventSlim();
+        var oldRoute = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var newRoute = new DownstreamRouteBuilder()
+            .WithLoadBalancerOptions(new LoadBalancerOptions(nameof(FakeLoadBalancer), string.Empty, 0))
+            .WithLoadBalancerKey("test")
+            .Build();
+        var replacement = new FakeLoadBalancer();
+        _factory
+            .Setup(x => x.Get(oldRoute, _serviceProviderConfig))
+            .Returns(() =>
+            {
+                oldFactoryEntered.Set();
+                releaseOldFactory.Wait(cancellationToken);
+                return new ErrorResponse<ILoadBalancer>(new CouldNotFindLoadBalancerCreatorError("old"));
+            });
+        _factory
+            .Setup(x => x.Get(newRoute, _serviceProviderConfig))
+            .Returns(new OkResponse<ILoadBalancer>(replacement));
+
+        // Act
+        var oldRequest = Task.Run(() => _house.Get(oldRoute, _serviceProviderConfig));
+        oldFactoryEntered.Wait(cancellationToken);
+        var replaced = _house.Get(newRoute, _serviceProviderConfig);
+        releaseOldFactory.Set();
+        var failed = await oldRequest;
+        var cachedReplacement = _house.Get(newRoute, _serviceProviderConfig);
+
+        // Assert
+        Assert.True(failed.IsError);
+        Assert.Same(replacement, replaced.Data);
+        Assert.Same(replacement, cachedReplacement.Data);
+        _factory.Verify(x => x.Get(oldRoute, _serviceProviderConfig), Times.Once);
+        _factory.Verify(x => x.Get(newRoute, _serviceProviderConfig), Times.Once);
     }
 
     [Fact]
