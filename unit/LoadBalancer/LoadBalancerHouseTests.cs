@@ -203,7 +203,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Get_ConcurrentRequests_ShouldCreateLoadBalancerOnce()
     {
         // Arrange
@@ -239,7 +239,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public void Get_ServiceProviderConfigurationChanged_ShouldReplaceLoadBalancer()
     {
         // Arrange
@@ -276,7 +276,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public void Get_FactoryError_ShouldRetryWithNewEntry()
     {
         // Arrange
@@ -302,7 +302,7 @@ public class LoadBalancerHouseTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Get_FailedEntry_ShouldNotRemoveConcurrentReplacement()
     {
         // Arrange

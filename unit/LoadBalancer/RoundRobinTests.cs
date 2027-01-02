@@ -212,7 +212,7 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Lease_ShouldUpdateConcurrentConnections()
     {
         // Arrange
@@ -243,7 +243,7 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Lease_BlockedEventSubscriber_ShouldNotBlockOtherLeases()
     {
         // Arrange
@@ -274,7 +274,7 @@ public class RoundRobinTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Lease_DifferentLoadBalancersWithSameServiceName_ShouldStartIndependently()
     {
         // Arrange

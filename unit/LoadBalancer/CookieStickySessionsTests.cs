@@ -239,7 +239,7 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Lease_ConcurrentSameCookie_ShouldLeaseDownstreamOnce()
     {
         // Arrange
@@ -276,7 +276,7 @@ public sealed class CookieStickySessionsTests : UnitTest
     }
 
     [Fact]
-    [Trait("PR", "2462")]
+    [Trait("PR", "2465")]
     public async Task Lease_DifferentCookies_ShouldNotBlockEachOther()
     {
         // Arrange

@@ -209,8 +209,8 @@ public sealed class CookieStickySessionsTests : Steps
     }
 
     [Fact]
-    [Trait("PR", "2462")]
-    [Trait("Release", "26.0.0")]
+    [Trait("PR", "2465")] // https://github.com/ThreeMammals/Ocelot/pull/2465
+    [Trait("Release", "26.0.0")] // https://github.com/ThreeMammals/Ocelot/releases/tag/26.0.0
     public async Task ShouldKeepIndependentStickySessions_ForConcurrentCookieValues()
     {
         const int Requests = 50;
